@@ -115,6 +115,7 @@ a.node:hover { background: rgb(255 255 255 / .3); }
 .lesson h1 { font-size: 1.75rem; letter-spacing: -.015em; }
 .lesson h2 { font-size: 1.05rem; }
 .lesson h3, .console h4 { font-size: .92rem; font-weight: 600; color: var(--soft); }
+.depth { justify-self: start; font-size: .9rem; }
 .learn, .task > div { display: grid; gap: .8rem; min-width: 0; }
 .learn ul { padding-left: 1.2rem; }
 .lesson p code, .lesson li code, .console p code { font-size: .88em; background: var(--night); border-radius: 5px; padding: .1em .36em; overflow-wrap: anywhere; }
