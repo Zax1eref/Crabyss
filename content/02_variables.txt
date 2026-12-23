@@ -1,0 +1,560 @@
+key: variables
+title: Variables | ตัวแปร
+blurb: Give values a name, decide which ones may change, and reuse names safely. | ตั้งชื่อให้ค่า กำหนดว่าค่าไหนเปลี่ยนได้ และใช้ชื่อซ้ำอย่างปลอดภัย
+book: Chapter 3.1
+link: https://doc.rust-lang.org/book/ch03-01-variables-and-mutability.html
+
+#stage Name a value | ตั้งชื่อให้ค่า
+@learn
+`let` gives a value a name. You can then use the name wherever you need the value.
+
+```
+let legs = 10;
+println!("{} legs", legs);
+```
+@learn.th
+`let` ใช้ตั้งชื่อให้ค่า หลังจากนั้นก็ใช้ชื่อแทนค่าได้ทุกที่
+
+```
+let legs = 10;
+println!("{} legs", legs);
+```
+@task
+Create a variable called `depth` with the value 30.
+@task.th
+สร้างตัวแปรชื่อ `depth` ที่มีค่า 30
+@code
+fn main() {
+    // create depth here
+    println!("Depth: {} m", depth);
+}
+@solution
+fn main() {
+    let depth = 30;
+    println!("Depth: {} m", depth);
+}
+@output
+Depth: 30 m
+@need let depth
+@hint
+The shape is `let name = value;`
+@hint.th
+รูปแบบคือ `let ชื่อ = ค่า;`
+
+#stage Names inside text | ชื่อในข้อความ
+@learn
+You can put a variable's name straight into the braces: `{legs}` prints the value of `legs`.
+
+This is shorter than listing the values after the text. It works for names only, not for calculations.
+@learn.th
+เขียนชื่อตัวแปรลงในปีกกาได้เลย `{legs}` จะพิมพ์ค่าของ `legs`
+
+สั้นกว่าการเขียนค่าต่อท้ายข้อความ แต่ใช้ได้กับชื่อเท่านั้น ใส่การคำนวณไม่ได้
+@task
+Print `Ferro has 2 claws` using both variables inside the braces.
+@task.th
+พิมพ์ `Ferro has 2 claws` โดยใส่ตัวแปรทั้งสองลงในปีกกา
+@code
+fn main() {
+    let name = "Ferro";
+    let claws = 2;
+    println!("");
+}
+@solution
+fn main() {
+    let name = "Ferro";
+    let claws = 2;
+    println!("{name} has {claws} claws");
+}
+@output
+Ferro has 2 claws
+@need "{name} has {claws} claws"
+@hint
+Write the sentence, then swap `Ferro` for `{name}` and `2` for `{claws}`.
+@hint.th
+เขียนประโยคก่อน แล้วเปลี่ยน `Ferro` เป็น `{name}` และ `2` เป็น `{claws}`
+
+#stage Allowed to change | เปลี่ยนค่าได้
+@learn
+In Rust a variable cannot change unless you say so. This protects you from changing something by accident.
+
+Write `let mut` when a value should be able to change. `mut` is short for *mutable*.
+@learn.th
+ใน Rust ตัวแปรเปลี่ยนค่าไม่ได้ถ้าคุณไม่ได้อนุญาต ช่วยกันไม่ให้เผลอแก้ค่าโดยไม่ตั้งใจ
+
+ถ้าต้องการให้เปลี่ยนได้ ให้เขียน `let mut` โดย `mut` ย่อมาจาก mutable
+@task
+Run it, read the error, and make the program work without removing any line.
+@task.th
+ลองรัน อ่าน error แล้วทำให้โปรแกรมทำงานได้โดยไม่ลบบรรทัดไหนเลย
+@code
+fn main() {
+    let air = 100;
+    println!("Air: {air}");
+    air = 80;
+    println!("Air: {air}");
+}
+@solution
+fn main() {
+    let mut air = 100;
+    println!("Air: {air}");
+    air = 80;
+    println!("Air: {air}");
+}
+@output
+Air: 100
+Air: 80
+@need let mut air ;; air = 80
+@hint
+Only one word is missing, right after the first `let`.
+@hint.th
+ขาดแค่คำเดียว อยู่หลัง `let` ตัวแรก
+
+#stage Add to it | บวกเพิ่ม
+@learn
+To change a value based on itself, write `count = count + 1;`. The short form `count += 1;` does the same. There are also `-=`, `*=` and `/=`.
+@learn.th
+ถ้าจะเปลี่ยนค่าโดยอิงจากค่าเดิม เขียน `count = count + 1;` หรือแบบสั้น `count += 1;` ก็ได้ผลเหมือนกัน ยังมี `-=`, `*=` และ `/=` ด้วย
+@task
+Start with 5 shells. Find 3 more, then double them all. Use `+=` and `*=`.
+@task.th
+เริ่มด้วยเปลือกหอย 5 อัน เก็บเพิ่มอีก 3 แล้วเพิ่มเป็นสองเท่า ใช้ `+=` และ `*=`
+@code
+fn main() {
+    let mut shells = 5;
+    // find 3 more, then double them
+    println!("{shells} shells");
+}
+@solution
+fn main() {
+    let mut shells = 5;
+    shells += 3;
+    shells *= 2;
+    println!("{shells} shells");
+}
+@output
+16 shells
+@need += 3 ;; *= 2
+@hint
+Two lines: `shells += 3;` and then a similar one with `*=`.
+@hint.th
+สองบรรทัด คือ `shells += 3;` แล้วอีกบรรทัดคล้ายกันที่ใช้ `*=`
+
+#stage A value from others | ค่าที่มาจากค่าอื่น
+@learn
+The right side of `let` can use variables you made before. Rust works out the result first and then names it.
+@learn.th
+ฝั่งขวาของ `let` ใช้ตัวแปรที่สร้างไว้ก่อนหน้าได้ Rust จะคำนวณผลก่อนแล้วจึงตั้งชื่อให้
+@task
+Create `total` from `price` and `count`, so that the line prints `Total: 60`.
+@task.th
+สร้าง `total` จาก `price` และ `count` ให้บรรทัดสุดท้ายพิมพ์ `Total: 60`
+@code
+fn main() {
+    let price = 15;
+    let count = 4;
+
+    println!("Total: {total}");
+}
+@solution
+fn main() {
+    let price = 15;
+    let count = 4;
+    let total = price * count;
+    println!("Total: {total}");
+}
+@output
+Total: 60
+@need price * count
+@hint
+`let total = …` with a multiplication of the two names.
+@hint.th
+`let total = …` โดยเอาสองชื่อมาคูณกัน
+
+#stage Same name again | ใช้ชื่อเดิมอีกครั้ง
+@learn
+You may use `let` again with a name that is already taken. The new variable **shadows** the old one: from here on, the name means the new value.
+
+This is different from `mut`. The old value did not change, it is only hidden.
+@learn.th
+ใช้ `let` กับชื่อที่มีอยู่แล้วอีกครั้งได้ ตัวแปรใหม่จะ **บัง (shadow)** ตัวเก่า ตั้งแต่จุดนี้ไปชื่อนั้นหมายถึงค่าใหม่
+
+ต่างจาก `mut` ตรงที่ค่าเก่าไม่ได้เปลี่ยน แค่ถูกบังไว้
+@task
+Without `mut`, shadow `x` twice: first add 1, then multiply by 2. It should print 12.
+@task.th
+ห้ามใช้ `mut` ให้ shadow `x` สองครั้ง ครั้งแรกบวก 1 ครั้งที่สองคูณ 2 แล้วพิมพ์ได้ 12
+@code
+fn main() {
+    let x = 5;
+
+    println!("{x}");
+}
+@solution
+fn main() {
+    let x = 5;
+    let x = x + 1;
+    let x = x * 2;
+    println!("{x}");
+}
+@output
+12
+@need let x = x + 1 ;; let x = x * 2
+@ban mut
+@hint
+The new value may use the old one: `let x = x + 1;`
+@hint.th
+ค่าใหม่ใช้ค่าเก่าได้: `let x = x + 1;`
+
+#stage From text to number | จากข้อความเป็นตัวเลข
+@learn
+Shadowing can even change the kind of value. A `mut` variable cannot do that: once it holds text, it always holds text.
+
+`.len()` gives the length of a text.
+@learn.th
+shadowing เปลี่ยนชนิดของค่าได้ด้วย แต่ตัวแปร `mut` ทำไม่ได้ ถ้าเก็บข้อความก็ต้องเป็นข้อความตลอด
+
+`.len()` ให้ความยาวของข้อความ
+@task
+Fix the program so `spaces` ends up as the number 3. Keep the name.
+@task.th
+แก้โปรแกรมให้ `spaces` กลายเป็นตัวเลข 3 โดยใช้ชื่อเดิม
+@code
+fn main() {
+    let mut spaces = "   ";
+    spaces = spaces.len();
+    println!("{spaces} spaces");
+}
+@solution
+fn main() {
+    let spaces = "   ";
+    let spaces = spaces.len();
+    println!("{spaces} spaces");
+}
+@output
+3 spaces
+@need let spaces = spaces.len()
+@hint
+Turn the second line into a new variable with `let`, and remove `mut` from the first.
+@hint.th
+เปลี่ยนบรรทัดที่สองเป็นตัวแปรใหม่ด้วย `let` และเอา `mut` ออกจากบรรทัดแรก
+
+#stage Never changes | ไม่เปลี่ยนตลอดไป
+@learn
+A **constant** is a value that is fixed for the whole program. Its name is in capitals, and you must write its type after a colon. `u32` is a whole number that is never negative.
+
+```
+const MAX_SPEED: u32 = 90;
+```
+
+Constants can stand outside `main`.
+@learn.th
+**ค่าคงที่ (constant)** คือค่าที่ตายตัวทั้งโปรแกรม ตั้งชื่อด้วยตัวพิมพ์ใหญ่ และต้องระบุ type หลังเครื่องหมาย `:` โดย `u32` คือเลขจำนวนเต็มที่ไม่ติดลบ
+
+```
+const MAX_SPEED: u32 = 90;
+```
+
+ค่าคงที่เขียนไว้นอก `main` ได้
+@task
+Add a constant `SEAS` with the value 7, above `main`.
+@task.th
+เพิ่มค่าคงที่ `SEAS` ที่มีค่า 7 ไว้เหนือ `main`
+@code
+// your constant here
+
+fn main() {
+    println!("There are {SEAS} seas");
+}
+@solution
+const SEAS: u32 = 7;
+
+fn main() {
+    println!("There are {SEAS} seas");
+}
+@output
+There are 7 seas
+@need const SEAS: u32
+@hint
+Same shape as the example: `const NAME: u32 = value;`
+@hint.th
+รูปแบบเดียวกับตัวอย่าง: `const NAME: u32 = value;`
+
+#stage A small world | โลกใบเล็ก
+@learn
+A pair of braces makes a **block**. A variable lives until the block it was made in ends. Outside the block its name means nothing.
+
+A shadow made inside a block ends there too, and the old value is visible again.
+@learn.th
+ปีกกาหนึ่งคู่คือหนึ่ง **บล็อก** ตัวแปรมีชีวิตอยู่จนจบบล็อกที่สร้างมัน ข้างนอกจะไม่รู้จักชื่อนั้น
+
+ตัวแปรที่ shadow ในบล็อกก็จบที่นั่นเช่นกัน แล้วค่าเก่าจะกลับมาให้เห็น
+@task
+Inside the inner block, shadow `depth` with 200, so the program prints 10, 200 and 10.
+@task.th
+ในบล็อกด้านใน ให้ shadow `depth` ด้วยค่า 200 เพื่อให้พิมพ์ 10, 200 และ 10
+@code
+fn main() {
+    let depth = 10;
+    println!("{depth}");
+    {
+        println!("{depth}");
+    }
+    println!("{depth}");
+}
+@solution
+fn main() {
+    let depth = 10;
+    println!("{depth}");
+    {
+        let depth = 200;
+        println!("{depth}");
+    }
+    println!("{depth}");
+}
+@output
+10
+200
+10
+@need let depth = 200
+@ban mut
+@hint
+Put a new `let` as the first line inside the inner braces.
+@hint.th
+ใส่ `let` ใหม่เป็นบรรทัดแรกในปีกกาด้านใน
+
+#stage Swap places | สลับที่
+@learn
+To swap two values you need a third place to keep one of them for a moment, or one of the values is lost.
+@learn.th
+การสลับค่าสองค่าต้องมีที่พักชั่วคราวเก็บไว้หนึ่งค่า ไม่อย่างนั้นค่าหนึ่งจะหายไป
+@task
+Swap `left` and `right` by assigning to them. Do not write the numbers 1 or 2 again.
+@task.th
+สลับค่า `left` กับ `right` ด้วยการกำหนดค่าใหม่ โดยไม่เขียนเลข 1 หรือ 2 ซ้ำ
+@code
+fn main() {
+    let mut left = 1;
+    let mut right = 2;
+
+    println!("left {left}, right {right}");
+}
+@solution
+fn main() {
+    let mut left = 1;
+    let mut right = 2;
+    let keep = left;
+    left = right;
+    right = keep;
+    println!("left {left}, right {right}");
+}
+@output
+left 2, right 1
+@need left = right
+@hint
+First `let keep = left;`, then give `left` the value of `right`, then use `keep`.
+@hint.th
+เริ่มด้วย `let keep = left;` แล้วให้ `left` รับค่าของ `right` จากนั้นใช้ `keep`
+
+#stage Decide later | ค่อยใส่ค่าทีหลัง
+@learn
+You can name a variable first and give it a value later: `let x;`. Rust makes sure you never read it before it has a value.
+
+Such a variable does not need `mut`, because it still gets a value only once.
+@learn.th
+ตั้งชื่อตัวแปรก่อนแล้วค่อยใส่ค่าทีหลังได้: `let x;` โดย Rust จะคอยดูไม่ให้คุณอ่านมันก่อนที่จะมีค่า
+
+ตัวแปรแบบนี้ไม่ต้องใช้ `mut` เพราะยังได้รับค่าแค่ครั้งเดียว
+@task
+The value is set inside the block but needed outside. Fix it without `mut` and without moving any `println!`.
+@task.th
+ค่าถูกตั้งในบล็อกแต่ต้องใช้ข้างนอก แก้โดยไม่ใช้ `mut` และไม่ย้าย `println!`
+@code
+fn main() {
+    {
+        let base = 20;
+        let result = base * 3;
+        println!("base {base}");
+    }
+    println!("result {result}");
+}
+@solution
+fn main() {
+    let result;
+    {
+        let base = 20;
+        result = base * 3;
+        println!("base {base}");
+    }
+    println!("result {result}");
+}
+@output
+base 20
+result 60
+@need base * 3
+@ban mut
+@hint
+Write `let result;` before the block, and drop the `let` inside.
+@hint.th
+เขียน `let result;` ก่อนบล็อก แล้วเอา `let` ข้างในออก
+
+#stage A block has a value | บล็อกมีค่าได้
+@learn
+A block can produce a value. Its last line, written **without** `;`, is the value of the whole block.
+
+```
+let area = {
+    let side = 4;
+    side * side
+};
+```
+@learn.th
+บล็อกให้ค่าออกมาได้ บรรทัดสุดท้ายที่เขียนโดย **ไม่มี** `;` คือค่าของทั้งบล็อก
+
+```
+let area = {
+    let side = 4;
+    side * side
+};
+```
+@task
+Complete the block so `minutes` is `hours * 60 + extra`, which is 150.
+@task.th
+เติมบล็อกให้ `minutes` เท่ากับ `hours * 60 + extra` ซึ่งได้ 150
+@code
+fn main() {
+    let minutes = {
+        let hours = 2;
+        let extra = 30;
+
+    };
+    println!("{minutes} minutes");
+}
+@solution
+fn main() {
+    let minutes = {
+        let hours = 2;
+        let extra = 30;
+        hours * 60 + extra
+    };
+    println!("{minutes} minutes");
+}
+@output
+150 minutes
+@need hours * 60 + extra
+@hint
+Add the calculation as the last line of the block and leave out the `;`.
+@hint.th
+เติมสูตรเป็นบรรทัดสุดท้ายของบล็อก และไม่ต้องใส่ `;`
+
+#stage Constant maths | คำนวณจากค่าคงที่
+@learn
+A constant can be calculated from other constants. The compiler works it out before the program ever runs. Clear names make the numbers explain themselves.
+@learn.th
+ค่าคงที่คำนวณจากค่าคงที่ตัวอื่นได้ คอมไพเลอร์คำนวณให้เสร็จก่อนโปรแกรมจะรัน ชื่อที่ชัดเจนทำให้ตัวเลขอธิบายตัวเองได้
+@task
+Add `HOUR` (60 times `MINUTE`) and `DAY` (24 times `HOUR`), both `u32`. Do not write 3600 or 86400.
+@task.th
+เพิ่ม `HOUR` (60 เท่าของ `MINUTE`) และ `DAY` (24 เท่าของ `HOUR`) เป็น `u32` ทั้งคู่ ห้ามเขียน 3600 หรือ 86400
+@code
+const MINUTE: u32 = 60;
+
+fn main() {
+    println!("An hour has {HOUR} seconds");
+    println!("A day has {DAY} seconds");
+}
+@solution
+const MINUTE: u32 = 60;
+const HOUR: u32 = 60 * MINUTE;
+const DAY: u32 = 24 * HOUR;
+
+fn main() {
+    println!("An hour has {HOUR} seconds");
+    println!("A day has {DAY} seconds");
+}
+@output
+An hour has 3600 seconds
+A day has 86400 seconds
+@need const HOUR: u32 ;; const DAY: u32
+@ban 3600 ;; 86400
+@hint
+`const HOUR: u32 = 60 * MINUTE;` and one more like it.
+@hint.th
+`const HOUR: u32 = 60 * MINUTE;` แล้วเพิ่มอีกบรรทัดในแบบเดียวกัน
+
+#stage Reading shadows | อ่านเงา
+@learn
+Real code often mixes `mut`, shadowing and blocks. A change with `=` reaches the outer variable. A new `let` does not.
+@learn.th
+โค้ดจริงมักผสม `mut` การ shadow และบล็อก การเปลี่ยนด้วย `=` มีผลถึงตัวแปรด้านนอก แต่ `let` ใหม่ไม่มีผล
+@task
+The program should end with `score 15`, but prints `score 10`. Fix it by removing one word.
+@task.th
+โปรแกรมควรจบด้วย `score 15` แต่กลับพิมพ์ `score 10` แก้ด้วยการลบคำเดียว
+@code
+fn main() {
+    let mut score = 0;
+    score += 10;
+    {
+        let score = score + 5;
+        println!("bonus! {score}");
+    }
+    println!("score {score}");
+}
+@solution
+fn main() {
+    let mut score = 0;
+    score += 10;
+    {
+        score = score + 5;
+        println!("bonus! {score}");
+    }
+    println!("score {score}");
+}
+@output
+bonus! 15
+score 15
+@need score = score + 5
+@ban let score
+@hint
+Inside the block, `let` makes a brand-new `score` that disappears at the `}`.
+@hint.th
+ในบล็อกนั้น `let` สร้าง `score` ตัวใหม่ที่หายไปเมื่อถึง `}`
+
+#stage Dive log | บันทึกการดำน้ำ
+@learn
+You now know `let`, `mut`, shadowing, constants and blocks. Pick the right one for each job.
+@learn.th
+ตอนนี้คุณรู้จัก `let`, `mut`, shadowing, ค่าคงที่ และบล็อกแล้ว เลือกใช้ให้เหมาะกับงาน
+@task
+Write the program: a constant `STEP: u32` of 15, a changeable `depth` that starts at 0 and goes down by `STEP` three times, printing it after each step.
+@task.th
+เขียนโปรแกรมที่มีค่าคงที่ `STEP: u32` เท่ากับ 15 และตัวแปร `depth` ที่เปลี่ยนได้ เริ่มจาก 0 แล้วเพิ่มทีละ `STEP` สามครั้ง โดยพิมพ์ทุกครั้ง
+@code
+// constant here
+
+fn main() {
+
+}
+@solution
+const STEP: u32 = 15;
+
+fn main() {
+    let mut depth = 0;
+    depth += STEP;
+    println!("{depth} m");
+    depth += STEP;
+    println!("{depth} m");
+    depth += STEP;
+    println!("{depth} m");
+}
+@output
+15 m
+30 m
+45 m
+@need const STEP: u32 = 15 ;; let mut depth
+@ban 30 ;; 45
+@hint
+Repeat two lines three times: `depth += STEP;` and `println!("{depth} m");`
+@hint.th
+ทำซ้ำสองบรรทัดนี้สามรอบ: `depth += STEP;` และ `println!("{depth} m");`

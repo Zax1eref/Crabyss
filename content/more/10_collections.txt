@@ -1,0 +1,494 @@
+#more collections-easy-1
+An array has a fixed length that is part of its type. A `Vec` (say "vector") can grow while the program runs, so its values live on the heap, like the letters of a `String`.
+
+```
+let mut queue: Vec<&str> = Vec::new();
+queue.push("Mia");
+queue.push("Tom");
+println!("{queue:?}");      // prints ["Mia", "Tom"]
+println!("{}", queue.len()); // prints 2
+println!("{}", queue[0]);    // prints Mia
+```
+
+Much of what you know from arrays works here too: the index starts at 0, `len()` counts, `{:?}` prints.
+
+All values must have the same type. `Vec<&str>` holds texts and nothing else.
+
+`push` changes the Vec, so the variable has to be `mut`.
+
+Do not confuse the two ways to begin: `Vec::new()` is a function and gives an empty list. `vec![…]` is a macro with square brackets and gives a list that already has something in it.
+@th
+array มีความยาวตายตัวซึ่งเป็นส่วนหนึ่งของชนิด ส่วน `Vec` (อ่านว่า "เวกเตอร์") ยาวขึ้นได้ระหว่างที่โปรแกรมทำงาน ค่าของมันจึงอยู่บน heap เหมือนตัวอักษรของ `String`
+
+[1]
+
+หลายอย่างที่รู้จาก array ใช้ได้ที่นี่ด้วย คือ index เริ่มที่ 0 `len()` ใช้นับ และ `{:?}` ใช้พิมพ์
+
+ทุกค่าต้องเป็นชนิดเดียวกัน `Vec<&str>` เก็บได้แค่ข้อความ
+
+`push` แก้ Vec ตัวแปรจึงต้องเป็น `mut`
+
+อย่าสับสนการเริ่มต้นสองแบบ `Vec::new()` เป็นฟังก์ชันและให้รายการว่าง ส่วน `vec![…]` เป็น macro ที่ใช้วงเล็บเหลี่ยม และให้รายการที่มีของอยู่แล้ว
+
+#more collections-easy-2
+Both ways are right, for different situations:
+
+- `list[i]` says: "I am sure that it exists". If you are wrong, the program stops.
+- `list.get(i)` says: "I am not sure". You get an `Option` and decide yourself.
+
+```
+let shelf = vec!["map", "rope"];
+println!("{:?}", shelf.get(1)); // prints Some("rope")
+println!("{:?}", shelf.get(5)); // prints None
+if let Some(thing) = shelf.get(0) {
+    println!("found a {thing}"); // prints found a map
+}
+```
+
+Use `get` when the number comes from outside, for example from a user.
+
+`get` lends you the value, it does not take it out of the list. So with a list of `i32` you get `Some(&i32)`, a reference in a box. In a `match`, `Some(value)` gives you the reference, and `*value` the number.
+
+An index is never negative, because it has the type `usize`.
+@th
+ทั้งสองแบบถูก แต่ใช้คนละสถานการณ์:
+
+- `list[i]` บอกว่า "ฉันมั่นใจว่ามีอยู่" ถ้าคิดผิด โปรแกรมจะหยุด
+- `list.get(i)` บอกว่า "ฉันไม่แน่ใจ" จะได้ `Option` แล้วเราตัดสินใจเอง
+
+[1]
+
+ใช้ `get` เมื่อตัวเลขมาจากข้างนอก เช่น จากผู้ใช้
+
+`get` แค่ให้ยืมค่า ไม่ได้หยิบออกจากรายการ ถ้าเป็นรายการของ `i32` จึงได้ `Some(&i32)` คือ reference ที่อยู่ในกล่อง ใน `match` ถ้าเขียน `Some(value)` จะได้ reference และ `*value` คือตัวเลข
+
+index ไม่มีทางติดลบ เพราะเป็นชนิด `usize`
+
+#more collections-easy-3
+There are three ways to walk through a Vec, and they follow the rules of ownership:
+
+- `for x in list` takes the Vec. The loop owns it, and afterwards it is gone.
+- `for x in &list` borrows it. `x` is a reference, and the list stays.
+- `for x in &mut list` borrows it for changing.
+
+```
+let names = vec!["Ann", "Bo"];
+for name in &names {
+    println!("hello {name}");
+}
+println!("greeted {}", names.len());
+```
+
+If you forget the `&`, the error does not appear at the loop but further down, where you use the list again: `borrow of moved value`. Below that Rust explains that `into_iter` took it, and suggests the `&`.
+
+So when in doubt, write the `&`. It is nearly always what you want.
+@th
+เดินผ่าน Vec ได้สามแบบ ซึ่งเป็นไปตามกฎความเป็นเจ้าของ:
+
+- `for x in list` เอา Vec ไปเลย ลูปเป็นเจ้าของ และหลังจากนั้นมันก็หายไป
+- `for x in &list` ยืม `x` เป็น reference และรายการยังอยู่
+- `for x in &mut list` ยืมมาแก้
+
+[1]
+
+ถ้าลืม `&` error จะไม่ได้อยู่ตรงลูป แต่ไปอยู่ข้างล่างตรงที่ใช้รายการอีกครั้ง คือ `borrow of moved value` แล้ว Rust จะอธิบายว่า `into_iter` เอามันไป พร้อมแนะนำให้ใส่ `&`
+
+ถ้าไม่แน่ใจให้ใส่ `&` ไว้ก่อน ส่วนใหญ่เป็นแบบที่เราต้องการ
+
+#more collections-easy-4
+In a Vec you find things by position. In a `HashMap` you find them by a key of your choice, like a word in a dictionary:
+
+```
+use std::collections::HashMap;
+
+fn main() {
+    let mut rooms = HashMap::new();
+    rooms.insert("Mia", 101);
+    rooms.insert("Tom", 102);
+    rooms.insert("Mia", 205);
+    println!("{:?}", rooms.get("Mia")); // prints Some(205)
+    println!("{:?}", rooms.get("Zoe")); // prints None
+    println!("{}", rooms.len());        // prints 2
+}
+```
+
+Every key exists only once. The second `insert` for `"Mia"` replaced the old room.
+
+`HashMap` is not used in every program, so you have to fetch it from the standard library with the `use` line at the top.
+
+Finding a key takes the same short time, whether there are ten entries or ten million. The price: a HashMap has no order. If you walk through it, the entries come in any sequence.
+@th
+ใน Vec เราหาของจากตำแหน่ง ใน `HashMap` เราหาจากกุญแจที่เลือกเอง เหมือนหาคำในพจนานุกรม:
+
+[1]
+
+กุญแจแต่ละตัวมีได้แค่ครั้งเดียว `insert` ครั้งที่สองของ `"Mia"` จึงแทนที่ห้องเดิม
+
+ไม่ใช่ทุกโปรแกรมที่ใช้ `HashMap` เราจึงต้องหยิบมันมาจากไลบรารีมาตรฐานด้วยบรรทัด `use` ข้างบน
+
+การหากุญแจใช้เวลาสั้นเท่าเดิม ไม่ว่าจะมีสิบรายการหรือสิบล้านรายการ แลกกับการที่ HashMap ไม่มีลำดับ ถ้าเดินผ่านมัน รายการจะมาในลำดับไหนก็ได้
+
+#more collections-easy-5
+Computers store text as numbers. Rust uses *UTF-8*, where simple letters need one byte and others two to four:
+
+```
+println!("{}", "a".len());             // prints 1
+println!("{}", "ก".len());             // prints 3
+println!("{}", "🦀".len());             // prints 4
+println!("{}", "🦀".chars().count());   // prints 1
+```
+
+What should `text[0]` give you now: the first byte or the first letter? For `ก` the first byte alone is nonsense. Rust avoids the trap by not allowing it and lets you say what you mean:
+
+- `text.chars()` for characters
+- `text.bytes()` for bytes
+
+`chars()` gives an iterator, something that hands out one item after the other. You can put it in a `for`, or count it with `.count()`.
+
+Counting has to walk through the whole text. `len()` is known at once, because it is stored with the text.
+@th
+คอมพิวเตอร์เก็บข้อความเป็นตัวเลข Rust ใช้ *UTF-8* ซึ่งตัวอักษรง่าย ๆ ใช้หนึ่งไบต์ ส่วนตัวอื่นใช้สองถึงสี่ไบต์:
+
+[1]
+
+แล้ว `text[0]` ควรให้อะไร ไบต์แรกหรือตัวอักษรแรก สำหรับ `ก` ไบต์แรกตัวเดียวไม่มีความหมาย Rust เลี่ยงกับดักนี้โดยไม่ยอมให้เขียน และให้เราบอกว่าหมายถึงอะไร:
+
+- `text.chars()` สำหรับตัวอักษร
+- `text.bytes()` สำหรับไบต์
+
+`chars()` ให้ iterator คือสิ่งที่ส่งของให้ทีละชิ้น เอาไปใส่ใน `for` ก็ได้ หรือนับด้วย `.count()` ก็ได้
+
+การนับต้องเดินผ่านข้อความทั้งหมด ส่วน `len()` รู้ได้ทันที เพราะเก็บไว้คู่กับข้อความ
+
+#more collections-medium-1
+Inside this loop `x` is a `&mut i32`, a permission to change one item. To reach the number itself, go through the reference with `*`:
+
+```
+let mut prices = vec![100, 250, 80];
+for p in &mut prices {
+    if *p > 90 {
+        *p -= 10;
+    }
+}
+println!("{prices:?}"); // prints [90, 240, 80]
+```
+
+You need the `*` both times: for reading in the condition and for writing.
+
+What happens if you write `p = 0`? Then you try to replace the reference and not the number, and the types do not match.
+
+In the task the function already receives `list: &mut Vec<i32>`. It is a mutable loan already, so `for x in list` is enough, without another `&mut`.
+
+You could also use an index as in the topic about borrowing. This way is shorter, and it cannot go past the end.
+@th
+ในลูปนี้ `x` เป็น `&mut i32` คือสิทธิ์ในการแก้หนึ่งรายการ ถ้าจะไปถึงตัวเลขต้องผ่าน reference ด้วย `*`:
+
+[1]
+
+ต้องมี `*` ทั้งสองครั้ง คือตอนอ่านในเงื่อนไขและตอนเขียน
+
+ถ้าเขียน `p = 0` จะเกิดอะไรขึ้น แบบนั้นคือพยายามเปลี่ยนตัว reference ไม่ใช่ตัวเลข ชนิดจึงไม่ตรงกัน
+
+ในภารกิจ ฟังก์ชันได้ `list: &mut Vec<i32>` มาแล้ว มันเป็นการยืมมาแก้อยู่แล้ว จึงเขียน `for x in list` ได้เลย ไม่ต้องมี `&mut` อีก
+
+จะใช้ index เหมือนในหัวข้อการยืมก็ได้ แต่วิธีนี้สั้นกว่าและไม่มีทางเลยท้ายรายการ
+
+#more collections-medium-2
+Think of a pile of plates. You put new plates on top, and you also take them from the top. This is called a *stack*.
+
+```
+let mut plates = vec!["blue", "red", "white"];
+println!("{:?}", plates.pop()); // prints Some("white")
+plates.push("green");
+println!("{:?}", plates.pop()); // prints Some("green")
+println!("{plates:?}");         // prints ["blue", "red"]
+```
+
+`pop` really removes the item. It hands it over to you, so you become its owner. That is the difference to `get`, which only lets you look.
+
+`while let` puts a pattern into a `while`. Before each round Rust calls `pop()`. If the answer fits `Some(x)`, the block runs. The first `None` ends the loop. You need no counter and no check for an empty list.
+
+Why is the order reversed at the end? The item that leaves first is the last one, and it is the first to arrive in the new list.
+@th
+นึกถึงจานที่วางซ้อนกัน จานใหม่วางบนสุด และเวลาหยิบก็หยิบจากบนสุด แบบนี้เรียกว่า *stack*
+
+[1]
+
+`pop` เอาของออกจริง ๆ แล้วส่งให้เรา เราจึงเป็นเจ้าของ ต่างจาก `get` ที่แค่ให้ดู
+
+`while let` คือการใส่ pattern ใน `while` ก่อนทุกรอบ Rust เรียก `pop()` ถ้าคำตอบตรงกับ `Some(x)` บล็อกจะทำงาน พอเจอ `None` ครั้งแรกลูปก็จบ ไม่ต้องมีตัวนับและไม่ต้องตรวจว่ารายการว่างหรือยัง
+
+ทำไมตอนจบลำดับถึงกลับกัน เพราะตัวที่ออกก่อนคือตัวสุดท้าย และมันไปถึงรายการใหม่เป็นตัวแรก
+
+#more collections-medium-3
+`split_whitespace` cuts a text at every space, tab and line break. Several spaces in a row count as one, so you never get empty words:
+
+```
+for word in "  the  deep blue ".split_whitespace() {
+    println!("[{word}]");
+}
+```
+
+```text
+[the]
+[deep]
+[blue]
+```
+
+Every word is a `&str`, a slice of the original text. Nothing is copied.
+
+The task is "find the best one" again: remember a champion and compare. As a start you can use the empty text `""`, because every word is longer than that. If the text has no words at all, the answer is the empty text.
+
+For a tie the first one should win, so ask for *longer* (`>`) and not for *at least as long*.
+
+The helpers from the lesson give you new texts and leave the old one alone: `" hi ".trim()` is `"hi"`.
+@th
+`split_whitespace` ตัดข้อความทุกที่ที่มีช่องว่าง แท็บ หรือขึ้นบรรทัดใหม่ ช่องว่างหลายตัวติดกันนับเป็นหนึ่ง จึงไม่มีทางได้คำว่าง:
+
+[1]
+
+[2]
+
+ทุกคำเป็น `&str` คือ slice ของข้อความเดิม ไม่มีการคัดลอก
+
+ภารกิจนี้เป็นการ "หาตัวที่ดีที่สุด" อีกครั้ง คือจำแชมป์ไว้แล้วเปรียบเทียบ เริ่มด้วยข้อความว่าง `""` ได้ เพราะทุกคำยาวกว่ามัน ถ้าข้อความไม่มีคำเลย คำตอบก็คือข้อความว่าง
+
+ถ้าเสมอกันให้ตัวแรกชนะ จึงต้องถามว่า *ยาวกว่า* (`>`) ไม่ใช่ *ยาวอย่างน้อยเท่ากัน*
+
+ตัวช่วยในบทเรียนให้ข้อความใหม่และไม่แตะของเดิม เช่น `" hi ".trim()` ได้ `"hi"`
+
+#more collections-medium-4
+Without `entry` you would have to ask: is the key there? If yes, add one, if no, insert 1. This line does it all:
+
+```
+use std::collections::HashMap;
+
+fn main() {
+    let mut votes: HashMap<&str, u32> = HashMap::new();
+    for name in ["Mia", "Tom", "Mia"] {
+        *votes.entry(name).or_insert(0) += 1;
+    }
+    println!("{:?}", votes.get("Mia")); // prints Some(2)
+    println!("{:?}", votes.get("Tom")); // prints Some(1)
+}
+```
+
+Take it apart from left to right:
+
+- `votes.entry(name)` goes to the place for this key, whether it is filled or empty.
+- `.or_insert(0)` puts a 0 there, but only if it is empty. Then it gives you a `&mut` to the number.
+- `*… += 1` follows the reference and adds one.
+
+For a new key it is 0 + 1, for a known key the old count + 1.
+
+You will see this pattern again and again: counting words, votes, visitors or errors.
+@th
+ถ้าไม่มี `entry` เราต้องถามก่อนว่ามีกุญแจนี้ไหม ถ้ามีก็บวกหนึ่ง ถ้าไม่มีก็ใส่ 1 แต่บรรทัดนี้ทำได้หมด:
+
+[1]
+
+แยกดูจากซ้ายไปขวา:
+
+- `votes.entry(name)` ไปที่ช่องของกุญแจนี้ ไม่ว่าจะมีของหรือว่าง
+- `.or_insert(0)` ใส่ 0 ลงไปเฉพาะตอนที่ว่าง แล้วให้ `&mut` ของตัวเลขนั้นมา
+- `*… += 1` ตาม reference ไปแล้วบวกหนึ่ง
+
+ถ้าเป็นกุญแจใหม่จะได้ 0 + 1 ถ้าเป็นกุญแจเดิมจะได้จำนวนเดิม + 1
+
+รูปแบบนี้จะเจอซ้ำอีกหลายครั้ง ทั้งการนับคำ นับคะแนนเสียง นับผู้เข้าชม หรือนับ error
+
+#more collections-medium-5
+A Vec can only hold one type, because Rust must know how much space each item needs. An enum is one type, but its variants can be very different. The space is as large as the largest variant.
+
+```
+enum Line {
+    Text(String),
+    Gap(u32),
+}
+
+fn main() {
+    let page = vec![Line::Text(String::from("Title")), Line::Gap(2)];
+    let mut height = 0;
+    for line in &page {
+        height += match line {
+            Line::Text(_) => 1,
+            Line::Gap(n) => *n,
+        };
+    }
+    println!("{height}"); // prints 3
+}
+```
+
+The `match` stands on the right of `+=` and gives a number for each item. After its closing brace there is a `;`, because the whole line is an assignment.
+
+The loop borrows, so `n` is a `&u32`. All arms must have the same type, so write `*n` to get the plain number.
+@th
+Vec เก็บได้แค่ชนิดเดียว เพราะ Rust ต้องรู้ว่าแต่ละรายการใช้พื้นที่เท่าไร enum เป็นชนิดเดียวแต่ variant ของมันต่างกันได้มาก พื้นที่จะใหญ่เท่ากับ variant ที่ใหญ่ที่สุด
+
+[1]
+
+`match` อยู่ข้างขวาของ `+=` และให้ตัวเลขของแต่ละรายการ หลังปีกกาปิดมี `;` เพราะทั้งบรรทัดเป็นการใส่ค่า
+
+ลูปยืมมา `n` จึงเป็น `&u32` แต่ทุก arm ต้องเป็นชนิดเดียวกัน จึงเขียน `*n` เพื่อเอาตัวเลขเปล่า ๆ
+
+#more collections-hard-1
+Build a second list and ask before every step: do I have this one already?
+
+```
+let guests = vec!["Mia", "Tom", "Mia"];
+println!("{}", guests.contains(&"Tom")); // prints true
+println!("{}", guests.contains(&"Zoe")); // prints false
+```
+
+`contains` only looks, so it wants a reference. In a loop over a slice of `i32`, the variable `x` already *is* a `&i32`. You can hand it over as it is. If you write `&x`, you get a reference to a reference, and the types do not match.
+
+For `push` it is the other way round. The new list wants to own numbers, so you give it `*x`.
+
+The order stays, because you add at the end and only the first time.
+
+For long lists this gets slow, because `contains` walks through the whole new list every time. A `HashSet` from `std::collections` can answer the same question at once. For a few hundred items you will not notice a difference.
+@th
+ให้สร้างรายการที่สอง แล้วถามก่อนทุกขั้นว่ามีตัวนี้แล้วหรือยัง
+
+[1]
+
+`contains` แค่ดู จึงต้องการ reference ในลูปที่เดินผ่าน slice ของ `i32` ตัวแปร `x` *เป็น* `&i32` อยู่แล้ว ส่งให้ได้เลย ถ้าเขียน `&x` จะได้ reference ของ reference ซึ่งชนิดไม่ตรง
+
+ส่วน `push` จะกลับกัน รายการใหม่อยากเป็นเจ้าของตัวเลข จึงต้องส่ง `*x`
+
+ลำดับยังเหมือนเดิม เพราะเราเติมต่อท้ายและเติมแค่ครั้งแรกที่เจอ
+
+ถ้ารายการยาวมาก วิธีนี้จะช้า เพราะ `contains` เดินผ่านรายการใหม่ทั้งหมดทุกครั้ง `HashSet` จาก `std::collections` ตอบคำถามเดียวกันได้ทันที แต่ถ้ามีไม่กี่ร้อยตัวจะไม่รู้สึกต่างกัน
+
+#more collections-hard-2
+The *median* is the value in the middle when everybody lines up by size. It is often fairer than an average: if one very rich person walks into a room, the average income explodes, but the median hardly moves.
+
+```
+let mut times = vec![31, 12, 58];
+times.sort();
+println!("{times:?}"); // prints [12, 31, 58]
+```
+
+`sort` changes the list itself and gives nothing back. `let sorted = times.sort();` is a common mistake. It would store the empty `()`.
+
+You only borrowed the list in this task, with `&[i32]`. Nobody would like it if a question changed the order of their data. So make a copy first: `to_vec()` gives you a `Vec` of your own.
+
+Now the index of the middle. Whole numbers are cut off when you divide, and that helps. Try `(len - 1) / 2` on paper: for 3 values it gives 1, for 4 values also 1. That is the middle one, or the lower of two.
+@th
+*มัธยฐาน* คือค่าที่อยู่ตรงกลางเมื่อทุกคนเรียงตามขนาด บ่อยครั้งมันยุติธรรมกว่าค่าเฉลี่ย ถ้ามีเศรษฐีเดินเข้ามาในห้อง รายได้เฉลี่ยจะพุ่ง แต่มัธยฐานแทบไม่ขยับ
+
+[1]
+
+`sort` แก้ตัวรายการเองและไม่ส่งอะไรกลับ `let sorted = times.sort();` เป็นข้อผิดพลาดที่พบบ่อย เพราะจะได้แค่ `()` ที่ว่างเปล่า
+
+ในภารกิจนี้เราแค่ยืมรายการมาด้วย `&[i32]` คงไม่มีใครชอบถ้าแค่ถามแล้วลำดับข้อมูลของเขาเปลี่ยนไป จึงต้องทำสำเนาก่อน `to_vec()` ให้ `Vec` ที่เป็นของเราเอง
+
+ต่อไปคือ index ตรงกลาง การหารจำนวนเต็มตัดเศษทิ้งซึ่งช่วยเราพอดี ลอง `(len - 1) / 2` บนกระดาษ ถ้ามี 3 ค่าได้ 1 ถ้ามี 4 ค่าก็ได้ 1 ซึ่งคือตัวกลาง หรือตัวที่น้อยกว่าในสองตัวกลาง
+
+#more collections-hard-3
+This is the counting pattern again. Only the value behind each key is a list instead of a number:
+
+```
+use std::collections::HashMap;
+
+fn main() {
+    let mut by_length: HashMap<usize, Vec<&str>> = HashMap::new();
+    for word in ["sea", "sky", "sand"] {
+        by_length.entry(word.len()).or_insert(Vec::new()).push(word);
+    }
+    println!("{:?}", by_length[&3]); // prints ["sea", "sky"]
+    println!("{:?}", by_length[&4]); // prints ["sand"]
+}
+```
+
+`or_insert(Vec::new())` makes an empty list the first time and gives you a `&mut` to it. `.push(word)` then works directly on the list in the map.
+
+`word.chars().next()` asks for the first character. An empty word has none, so the answer is an `Option`. With `if let Some(c) = …` you get the character and skip empty words in one go.
+
+The map in the task owns its words as `String`. A `&str` becomes a `String` with `.to_string()`.
+@th
+นี่คือรูปแบบการนับอีกครั้ง ต่างกันแค่ค่าของแต่ละกุญแจเป็นรายการแทนตัวเลข:
+
+[1]
+
+`or_insert(Vec::new())` สร้างรายการว่างในครั้งแรกแล้วให้ `&mut` ของมันมา `.push(word)` จึงทำงานกับรายการใน map ได้โดยตรง
+
+`word.chars().next()` ขอตัวอักษรแรก คำว่างไม่มีตัวอักษร คำตอบจึงเป็น `Option` ถ้าใช้ `if let Some(c) = …` จะได้ตัวอักษรและข้ามคำว่างไปในครั้งเดียว
+
+map ในภารกิจเป็นเจ้าของคำในรูป `String` แปลง `&str` เป็น `String` ได้ด้วย `.to_string()`
+
+#more collections-hard-4
+Letters have numbers, and the small ones stand in a row: `a` is 97, `b` is 98, up to `z` with 122.
+
+```
+println!("{}", 'c' as u8);          // prints 99
+println!("{}", 'c' as u8 - b'a');   // prints 2
+println!("{}", (b'a' + 4) as char); // prints e
+```
+
+Subtracting `b'a'` turns the letter into its place in the alphabet, counted from 0. That is the trick of the whole stage:
+
+- Letter to place, 0 to 25.
+- Add the shift.
+- `% 26` sends everything that goes past the end back to the start. It works like a clock, where 11 + 3 is 2.
+- Place back to letter.
+
+If you add without `% 26`, `z` turns into signs such as `}`.
+
+Take care of the order when you calculate with `u8`. It ends at 255. First subtracting `b'a'` and then adding keeps the numbers small.
+
+Everything that is not a small letter goes through unchanged. A `match` with `'a'..='z'` separates the two cases.
+@th
+ตัวอักษรมีตัวเลขประจำตัว และตัวพิมพ์เล็กเรียงต่อกัน `a` คือ 97 `b` คือ 98 ไปจนถึง `z` ที่ 122
+
+[1]
+
+การลบ `b'a'` เปลี่ยนตัวอักษรเป็นลำดับในอักษรที่นับจาก 0 นี่คือหัวใจของด่านนี้:
+
+- เปลี่ยนตัวอักษรเป็นลำดับ 0 ถึง 25
+- บวกจำนวนที่เลื่อน
+- `% 26` ส่งทุกอย่างที่เลยท้ายกลับไปต้น เหมือนนาฬิกาที่ 11 + 3 ได้ 2
+- เปลี่ยนลำดับกลับเป็นตัวอักษร
+
+ถ้าบวกโดยไม่มี `% 26` ตัว `z` จะกลายเป็นเครื่องหมายอย่าง `}`
+
+ระวังลำดับตอนคำนวณด้วย `u8` เพราะเก็บได้ถึง 255 ถ้าลบ `b'a'` ก่อนแล้วค่อยบวก ตัวเลขจะเล็กอยู่เสมอ
+
+ทุกอย่างที่ไม่ใช่ตัวพิมพ์เล็กให้ผ่านไปโดยไม่เปลี่ยน ใช้ `match` กับ `'a'..='z'` แยกสองกรณีนี้
+
+#more collections-hard-5
+The struct hides the map, and the methods are the only way to it. So nobody can sell fish that do not exist.
+
+Begin with the methods that are easy to check: `new` and `stock`. Then use `stock` inside `sell`. Asking your own method is better than writing the same lookup twice.
+
+About keys: the map owns `String` keys, but the methods get a `&str`.
+
+```
+use std::collections::HashMap;
+
+fn main() {
+    let mut ages: HashMap<String, u32> = HashMap::new();
+    ages.insert("Mia".to_string(), 9);
+    let age = match ages.get("Mia") {
+        Some(n) => *n,
+        None => 0,
+    };
+    println!("{age}"); // prints 9
+}
+```
+
+For putting something in, the map needs a `String` of its own. For looking something up, a `&str` is enough.
+
+`sell` first compares and leaves early with `false`. Only when there is enough does it change the number. That is the pattern you know from the bank of pearls.
+@th
+struct ซ่อน map ไว้ และเมธอดเป็นทางเดียวที่เข้าถึงได้ จึงไม่มีใครขายปลาที่ไม่มีอยู่ได้
+
+เริ่มจากเมธอดที่ตรวจง่าย คือ `new` กับ `stock` จากนั้นใช้ `stock` ใน `sell` ถามเมธอดของตัวเองดีกว่าเขียนการค้นหาเดิมสองรอบ
+
+เรื่องกุญแจ map เป็นเจ้าของกุญแจแบบ `String` แต่เมธอดได้ `&str` มา
+
+[1]
+
+ตอนใส่ของ map ต้องมี `String` ของตัวเอง ตอนค้นหาใช้ `&str` ก็พอ
+
+`sell` เปรียบเทียบก่อนแล้วออกไปพร้อม `false` ถ้าไม่พอ จะแก้ตัวเลขก็ต่อเมื่อมีพอเท่านั้น เป็นรูปแบบเดียวกับธนาคารไข่มุก

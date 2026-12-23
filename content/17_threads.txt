@@ -1,0 +1,719 @@
+key: threads
+title: Fearless concurrency | ทำหลายอย่างพร้อมกัน
+blurb: Many things at once, with the compiler watching your back. | หลายงานพร้อมกัน โดยมีคอมไพเลอร์คอยระวังหลังให้
+book: Chapter 16
+link: https://doc.rust-lang.org/book/ch16-00-concurrency.html
+
+#stage A second worker | คนงานคนที่สอง
+@learn
+`thread::spawn(closure)` starts a **thread**: a piece of work that runs at the same time as the rest. It returns a handle. `handle.join().unwrap()` waits until the thread is done.
+
+Without `join` the program may end before the thread has said a word.
+@learn.th
+`thread::spawn(closure)` เริ่ม **thread** คืองานที่ทำไปพร้อมกับส่วนอื่น และคืน handle มาให้ `handle.join().unwrap()` รอจนกว่า thread จะเสร็จ
+
+ถ้าไม่ `join` โปรแกรมอาจจบก่อนที่ thread จะได้พูดอะไร
+@task
+Wait for the thread before `main` prints its last line.
+@task.th
+รอให้ thread เสร็จก่อนที่ `main` จะพิมพ์บรรทัดสุดท้าย
+@code
+use std::thread;
+
+fn main() {
+    let handle = thread::spawn(|| {
+        println!("hello from the thread");
+    });
+
+    println!("all done");
+}
+@solution
+use std::thread;
+
+fn main() {
+    let handle = thread::spawn(|| {
+        println!("hello from the thread");
+    });
+    handle.join().unwrap();
+    println!("all done");
+}
+@output
+hello from the thread
+all done
+@need .join()
+@hint
+`handle.join().unwrap();` between the two.
+@hint.th
+`handle.join().unwrap();` คั่นระหว่างกลาง
+
+#stage An answer from a thread | คำตอบจาก thread
+@learn
+The value of the closure travels back through `join`: `let n = handle.join().unwrap();`. So a thread can do a calculation for you.
+@learn.th
+ค่าของ closure ส่งกลับมาทาง `join`: `let n = handle.join().unwrap();` thread จึงคำนวณให้เราได้
+@task
+Let the thread add up the numbers 1 to 100, and return its answer.
+@task.th
+ให้ thread บวกเลข 1 ถึง 100 แล้วคืนคำตอบ
+@code
+use std::thread;
+
+fn sum_in_thread() -> u32 {
+    let handle = thread::spawn(|| {
+        0
+    });
+    handle.join().unwrap()
+}
+@solution
+use std::thread;
+
+fn sum_in_thread() -> u32 {
+    let handle = thread::spawn(|| {
+        (1..=100).sum()
+    });
+    handle.join().unwrap()
+}
+@checks
+check!(sum_in_thread(), 5050);
+@need thread::spawn
+@hint
+A range is an iterator: `(1..=100).sum()`.
+@hint.th
+ช่วงตัวเลขเป็น iterator อยู่แล้ว: `(1..=100).sum()`
+
+#stage Take it with you | เอาไปด้วย
+@learn
+A thread may run longer than the function that started it, so it cannot simply borrow. `move || …` hands the captured values over to the thread.
+@learn.th
+thread อาจทำงานนานกว่าฟังก์ชันที่เริ่มมัน จึงยืมเฉย ๆ ไม่ได้ `move || …` ยกค่าที่ capture ให้ thread ไปเลย
+@task
+Read the error and fix it.
+@task.th
+อ่าน error แล้วแก้
+@code
+use std::thread;
+
+fn main() {
+    let names = vec!["Ferro", "Coral"];
+    let handle = thread::spawn(|| {
+        println!("{} crabs aboard", names.len());
+    });
+    handle.join().unwrap();
+}
+@solution
+use std::thread;
+
+fn main() {
+    let names = vec!["Ferro", "Coral"];
+    let handle = thread::spawn(move || {
+        println!("{} crabs aboard", names.len());
+    });
+    handle.join().unwrap();
+}
+@output
+2 crabs aboard
+@need move ||
+@hint
+One word in front of `||`.
+@hint.th
+เพิ่มคำเดียวหน้า `||`
+
+#stage Send a message | ส่งข้อความ
+@learn
+A **channel** connects threads: `let (tx, rx) = mpsc::channel();`. `tx.send(x).unwrap()` puts something in at one end, `rx.recv().unwrap()` waits for it at the other.
+@learn.th
+**channel** เชื่อมระหว่าง thread: `let (tx, rx) = mpsc::channel();` `tx.send(x).unwrap()` ใส่ของที่ปลายหนึ่ง `rx.recv().unwrap()` รอรับที่อีกปลาย
+@task
+Send `"land ahoy"` from the thread and print it in `main`.
+@task.th
+ส่ง `"land ahoy"` จาก thread แล้วพิมพ์ใน `main`
+@code
+use std::sync::mpsc;
+use std::thread;
+
+fn main() {
+    let (tx, rx) = mpsc::channel();
+    thread::spawn(move || {
+        // send here
+    });
+    let message: &str = "?";
+    println!("got: {message}");
+}
+@solution
+use std::sync::mpsc;
+use std::thread;
+
+fn main() {
+    let (tx, rx) = mpsc::channel();
+    thread::spawn(move || {
+        tx.send("land ahoy").unwrap();
+    });
+    let message: &str = rx.recv().unwrap();
+    println!("got: {message}");
+}
+@output
+got: land ahoy
+@need .send( ;; .recv()
+@hint
+`tx.send("land ahoy").unwrap();` in the thread and `rx.recv().unwrap()` in place of `"?"`.
+@hint.th
+`tx.send("land ahoy").unwrap();` ใน thread และ `rx.recv().unwrap()` แทน `"?"`
+
+#stage One at a time | ทีละคน
+@learn
+A `Mutex` guards a value: only one thread at a time may touch it. `m.lock().unwrap()` waits for your turn and gives you access. The lock opens again when that access goes out of scope.
+@learn.th
+`Mutex` เฝ้าค่าหนึ่งไว้ ให้แตะได้ทีละ thread `m.lock().unwrap()` รอจนถึงคิวแล้วให้สิทธิ์เข้าถึง และจะปลดล็อกเมื่อสิทธิ์นั้นหมดขอบเขต
+@task
+Add 5 to the guarded number.
+@task.th
+บวก 5 เข้ากับตัวเลขที่ถูกเฝ้าอยู่
+@code
+use std::sync::Mutex;
+
+fn add_five(m: &Mutex<i32>) {
+    m += 5;
+}
+@solution
+use std::sync::Mutex;
+
+fn add_five(m: &Mutex<i32>) {
+    *m.lock().unwrap() += 5;
+}
+@checks
+let m = Mutex::new(10);
+add_five(&m);
+add_five(&m);
+check!(*m.lock().unwrap(), 20);
+@need .lock()
+@hint
+`*m.lock().unwrap() += 5;`
+@hint.th
+`*m.lock().unwrap() += 5;`
+
+#stage A whole crew | ทั้งทีม
+@learn
+Start several threads in a loop and keep their handles in a Vec. Then join them one by one. They run in any order, but joining in order keeps the results in order.
+@learn.th
+เริ่มหลาย thread ในลูปแล้วเก็บ handle ไว้ใน Vec จากนั้น join ทีละตัว thread ทำงานในลำดับไหนก็ได้ แต่ถ้า join ตามลำดับ ผลลัพธ์ก็เรียงตามลำดับ
+@task
+Square every number in its own thread, and return the results in the original order.
+@task.th
+ยกกำลังสองตัวเลขแต่ละตัวใน thread ของมันเอง แล้วคืนผลตามลำดับเดิม
+@code
+use std::thread;
+
+fn squares(numbers: Vec<i32>) -> Vec<i32> {
+    let mut handles = Vec::new();
+    for n in numbers {
+
+    }
+    let mut out = Vec::new();
+
+    out
+}
+@solution
+use std::thread;
+
+fn squares(numbers: Vec<i32>) -> Vec<i32> {
+    let mut handles = Vec::new();
+    for n in numbers {
+        handles.push(thread::spawn(move || n * n));
+    }
+    let mut out = Vec::new();
+    for h in handles {
+        out.push(h.join().unwrap());
+    }
+    out
+}
+@checks
+check!(squares(vec![1, 2, 3, 4]), vec![1, 4, 9, 16]);
+check!(squares(vec![]), Vec::<i32>::new());
+@need thread::spawn ;; .join()
+@hint
+`handles.push(thread::spawn(move || n * n));`, then `out.push(h.join().unwrap());` for each handle.
+@hint.th
+`handles.push(thread::spawn(move || n * n));` แล้ว `out.push(h.join().unwrap());` กับแต่ละ handle
+
+#stage Shared counter | ตัวนับร่วม
+@learn
+Threads cannot share an `Rc`, it is not safe there. `Arc` is the version for threads. Together with a `Mutex`, `Arc<Mutex<i32>>` is a number that all threads may change.
+@learn.th
+thread ใช้ `Rc` ร่วมกันไม่ได้เพราะไม่ปลอดภัย `Arc` คือแบบที่ใช้กับ thread ได้ เมื่อรวมกับ `Mutex` แล้ว `Arc<Mutex<i32>>` คือตัวเลขที่ทุก thread แก้ได้
+@task
+The program uses the wrong pointer. Change it, so the ten threads can count together.
+@task.th
+โปรแกรมใช้ pointer ผิดชนิด แก้ให้ทั้งสิบ thread นับร่วมกันได้
+@code
+use std::rc::Rc;
+use std::sync::Mutex;
+use std::thread;
+
+fn main() {
+    let count = Rc::new(Mutex::new(0));
+    let mut handles = vec![];
+    for _ in 0..10 {
+        let count = Rc::clone(&count);
+        handles.push(thread::spawn(move || {
+            *count.lock().unwrap() += 1;
+        }));
+    }
+    for h in handles {
+        h.join().unwrap();
+    }
+    println!("{}", *count.lock().unwrap());
+}
+@solution
+use std::sync::Arc;
+use std::sync::Mutex;
+use std::thread;
+
+fn main() {
+    let count = Arc::new(Mutex::new(0));
+    let mut handles = vec![];
+    for _ in 0..10 {
+        let count = Arc::clone(&count);
+        handles.push(thread::spawn(move || {
+            *count.lock().unwrap() += 1;
+        }));
+    }
+    for h in handles {
+        h.join().unwrap();
+    }
+    println!("{}", *count.lock().unwrap());
+}
+@output
+10
+@need Arc::new(Mutex::new(0))
+@hint
+`use std::sync::Arc;` and `Arc` wherever it says `Rc`.
+@hint.th
+`use std::sync::Arc;` แล้วเปลี่ยน `Rc` ทุกที่เป็น `Arc`
+
+#stage A stream of messages | ข้อความเป็นสาย
+@learn
+The receiving end can be used in a `for` loop: `for x in rx`. It ends by itself once every sender is gone.
+@learn.th
+ฝั่งรับใช้กับลูป `for` ได้: `for x in rx` ลูปจะจบเองเมื่อผู้ส่งทุกคนหายไปแล้ว
+@task
+Send the numbers 1 to `n` from a thread and return their sum, added up on the receiving side.
+@task.th
+ส่งเลข 1 ถึง `n` จาก thread แล้วคืนผลรวม โดยบวกที่ฝั่งรับ
+@code
+use std::sync::mpsc;
+use std::thread;
+
+fn stream(n: u32) -> u32 {
+    let (tx, rx) = mpsc::channel::<u32>();
+
+    0
+}
+@solution
+use std::sync::mpsc;
+use std::thread;
+
+fn stream(n: u32) -> u32 {
+    let (tx, rx) = mpsc::channel::<u32>();
+    thread::spawn(move || {
+        for i in 1..=n {
+            tx.send(i).unwrap();
+        }
+    });
+    let mut sum = 0;
+    for x in rx {
+        sum += x;
+    }
+    sum
+}
+@checks
+check!(stream(4), 10);
+check!(stream(0), 0);
+check!(stream(100), 5050);
+@need .send( ;; thread::spawn
+@hint
+The thread takes `tx` along with `move`. When it ends, `tx` is dropped and `for x in rx` stops.
+@hint.th
+thread รับ `tx` ไปด้วย `move` เมื่อมันจบ `tx` จะถูกทิ้งและ `for x in rx` ก็หยุด
+
+#stage Borrow in a scope | ยืมในขอบเขต
+@learn
+`thread::scope` promises that its threads end before it does. So they may borrow, with no `move`, no `Arc` and no `join`.
+
+```
+thread::scope(|s| {
+    s.spawn(|| …);
+    s.spawn(|| …);
+});
+```
+@learn.th
+`thread::scope` รับประกันว่า thread ของมันจะจบก่อนตัวมันเอง จึงยืมได้โดยไม่ต้องมี `move`, `Arc` หรือ `join`
+
+```
+thread::scope(|s| {
+    s.spawn(|| …);
+    s.spawn(|| …);
+});
+```
+@task
+Fill both halves of the array at the same time: the left with 1, the right with 2.
+@task.th
+เติมสองครึ่งของ array พร้อมกัน: ซ้ายด้วย 1 ขวาด้วย 2
+@code
+use std::thread;
+
+fn fill(values: &mut [i32]) {
+    let middle = values.len() / 2;
+    let (left, right) = values.split_at_mut(middle);
+
+}
+@solution
+use std::thread;
+
+fn fill(values: &mut [i32]) {
+    let middle = values.len() / 2;
+    let (left, right) = values.split_at_mut(middle);
+    thread::scope(|s| {
+        s.spawn(|| left.fill(1));
+        s.spawn(|| right.fill(2));
+    });
+}
+@checks
+let mut a = [0; 6];
+fill(&mut a);
+check!(a, [1, 1, 1, 2, 2, 2], "fill([0; 6])");
+let mut b = [0; 3];
+fill(&mut b);
+check!(b, [1, 2, 2], "fill([0; 3])");
+@need thread::scope
+@hint
+`s.spawn(|| left.fill(1));` and the same for `right`.
+@hint.th
+`s.spawn(|| left.fill(1));` และทำแบบเดียวกันกับ `right`
+
+#stage Many senders | ผู้ส่งหลายคน
+@learn
+`tx.clone()` makes another sender for the same channel. The receiver stops only when *all* of them are gone, so the original must be dropped too.
+@learn.th
+`tx.clone()` สร้างผู้ส่งอีกคนให้ channel เดียวกัน ฝั่งรับจะหยุดก็ต่อเมื่อผู้ส่ง *ทุกคน* หายไป จึงต้องทิ้งตัวต้นฉบับด้วย
+@task
+This program never ends. Add one line to fix it.
+@task.th
+โปรแกรมนี้ไม่มีวันจบ เพิ่มหนึ่งบรรทัดเพื่อแก้
+@code
+use std::sync::mpsc;
+use std::thread;
+
+fn main() {
+    let (tx, rx) = mpsc::channel();
+    for id in 1..=3 {
+        let tx = tx.clone();
+        thread::spawn(move || {
+            tx.send(id * 10).unwrap();
+        });
+    }
+
+    let mut got: Vec<i32> = rx.iter().collect();
+    got.sort();
+    println!("{got:?}");
+}
+@solution
+use std::sync::mpsc;
+use std::thread;
+
+fn main() {
+    let (tx, rx) = mpsc::channel();
+    for id in 1..=3 {
+        let tx = tx.clone();
+        thread::spawn(move || {
+            tx.send(id * 10).unwrap();
+        });
+    }
+    drop(tx);
+    let mut got: Vec<i32> = rx.iter().collect();
+    got.sort();
+    println!("{got:?}");
+}
+@output
+[10, 20, 30]
+@need drop(tx)
+@hint
+The first `tx` still exists in `main`. Get rid of it with `drop(tx);` after the loop.
+@hint.th
+`tx` ตัวแรกยังอยู่ใน `main` ทิ้งมันด้วย `drop(tx);` หลังลูป
+
+#stage Split the work | แบ่งงาน
+@learn
+`.chunks(n)` cuts a slice into pieces of `n` items. Give each piece to a thread, and add up the partial results at the end.
+
+A scoped thread also has a handle: `let h = s.spawn(…);`
+@learn.th
+`.chunks(n)` ตัด slice เป็นชิ้นละ `n` ตัว ให้แต่ละชิ้นกับหนึ่ง thread แล้วรวมผลย่อยตอนท้าย
+
+thread ใน scope ก็มี handle: `let h = s.spawn(…);`
+@task
+Return the sum, worked out by one thread per chunk of at most 1000 values.
+@task.th
+คืนผลรวม โดยใช้หนึ่ง thread ต่อชิ้นที่มีไม่เกิน 1000 ค่า
+@code
+use std::thread;
+
+fn big_sum(values: &[u64]) -> u64 {
+
+}
+@solution
+use std::thread;
+
+fn big_sum(values: &[u64]) -> u64 {
+    thread::scope(|s| {
+        let mut handles = Vec::new();
+        for chunk in values.chunks(1000) {
+            handles.push(s.spawn(move || chunk.iter().sum::<u64>()));
+        }
+        handles.into_iter().map(|h| h.join().unwrap()).sum()
+    })
+}
+@checks
+let values: Vec<u64> = (1..=5000).collect();
+check!(big_sum(&values), 12502500, "big_sum(1 to 5000)");
+check!(big_sum(&[1, 2, 3]), 6);
+check!(big_sum(&[]), 0);
+@need .chunks( ;; .spawn(
+@hint
+The value of the `scope` closure is the value of the function. `handles.into_iter().map(|h| h.join().unwrap()).sum()` adds up the parts.
+@hint.th
+ค่าของ closure ใน `scope` คือค่าของฟังก์ชัน `handles.into_iter().map(|h| h.join().unwrap()).sum()` รวมส่วนย่อยให้
+
+#stage The stuck lock | ล็อกค้าง
+@learn
+A lock is held as long as its guard lives. Ask for the same lock again while you still hold it, and you wait for yourself, for ever. This is a **deadlock**. The compiler cannot catch it.
+
+Keep locks short: use a block, or `drop(guard)`.
+@learn.th
+ล็อกจะถูกถือไว้ตราบที่ guard ยังอยู่ ถ้าขอล็อกเดิมซ้ำทั้งที่ยังถืออยู่ เราจะรอตัวเองตลอดกาล เรียกว่า **deadlock** คอมไพเลอร์ตรวจเรื่องนี้ไม่ได้
+
+ถือล็อกให้สั้น: ใช้บล็อก หรือ `drop(guard)`
+@task
+Fix `pay` so it cannot lock itself out. `log` must stay as it is.
+@task.th
+แก้ `pay` ไม่ให้ล็อกตัวเอง โดย `log` ต้องคงเดิม
+@code
+use std::sync::Mutex;
+
+struct Bank {
+    pearls: Mutex<i32>,
+}
+
+impl Bank {
+    fn log(&self) -> String {
+        format!("{} pearls left", self.pearls.lock().unwrap())
+    }
+
+    fn pay(&self, n: i32) -> String {
+        let mut pearls = self.pearls.lock().unwrap();
+        *pearls -= n;
+        self.log()
+    }
+}
+@solution
+use std::sync::Mutex;
+
+struct Bank {
+    pearls: Mutex<i32>,
+}
+
+impl Bank {
+    fn log(&self) -> String {
+        format!("{} pearls left", self.pearls.lock().unwrap())
+    }
+
+    fn pay(&self, n: i32) -> String {
+        let mut pearls = self.pearls.lock().unwrap();
+        *pearls -= n;
+        drop(pearls);
+        self.log()
+    }
+}
+@checks
+let bank = Bank { pearls: Mutex::new(50) };
+check!(bank.pay(20), "30 pearls left");
+check!(bank.pay(5), "25 pearls left");
+@need self.log()
+@hint
+The guard must be gone before `self.log()` runs: `drop(pearls);`
+@hint.th
+guard ต้องหายไปก่อนที่ `self.log()` จะทำงาน: `drop(pearls);`
+
+#stage Many readers | ผู้อ่านหลายคน
+@learn
+A `RwLock` tells looking and changing apart: many threads may `.read()` at once, but `.write()` needs it alone. It is the borrowing rule again, checked at run time and across threads.
+@learn.th
+`RwLock` แยกการดูกับการแก้: หลาย thread `.read()` พร้อมกันได้ แต่ `.write()` ต้องใช้คนเดียว เป็นกฎการยืมเดิม แต่ตรวจตอนรันและข้าม thread
+@task
+Write `Scores` around `RwLock<HashMap<String, u32>>`: `new()`, `add(&self, name: &str, n: u32)` and `get(&self, name: &str) -> u32`, which is 0 for unknown names.
+@task.th
+เขียน `Scores` ที่ห่อ `RwLock<HashMap<String, u32>>`: `new()`, `add(&self, name: &str, n: u32)` และ `get(&self, name: &str) -> u32` ซึ่งเป็น 0 ถ้าไม่รู้จักชื่อ
+@code
+use std::collections::HashMap;
+use std::sync::RwLock;
+
+struct Scores {
+    map: RwLock<HashMap<String, u32>>,
+}
+
+@solution
+use std::collections::HashMap;
+use std::sync::RwLock;
+
+struct Scores {
+    map: RwLock<HashMap<String, u32>>,
+}
+
+impl Scores {
+    fn new() -> Self {
+        Self { map: RwLock::new(HashMap::new()) }
+    }
+
+    fn add(&self, name: &str, n: u32) {
+        *self.map.write().unwrap().entry(name.to_string()).or_insert(0) += n;
+    }
+
+    fn get(&self, name: &str) -> u32 {
+        self.map.read().unwrap().get(name).copied().unwrap_or(0)
+    }
+}
+@checks
+let scores = Scores::new();
+std::thread::scope(|s| {
+    for _ in 0..8 {
+        s.spawn(|| scores.add("Ferro", 5));
+    }
+    s.spawn(|| scores.add("Coral", 1));
+});
+check!(scores.get("Ferro"), 40);
+check!(scores.get("Coral"), 1);
+check!(scores.get("Nobody"), 0);
+@need .read() ;; .write()
+@hint
+`self.map.write().unwrap().entry(…)` to add. `.get(name).copied().unwrap_or(0)` to read.
+@hint.th
+`self.map.write().unwrap().entry(…)` เพื่อเพิ่ม และ `.get(name).copied().unwrap_or(0)` เพื่ออ่าน
+
+#stage A worker that listens | คนงานที่คอยฟัง
+@learn
+A common pattern: one thread owns the data, everybody else sends it messages. No lock is needed, because only one thread ever touches the data.
+@learn.th
+รูปแบบที่พบบ่อย: thread หนึ่งเป็นเจ้าของข้อมูล คนอื่นส่งข้อความหามัน ไม่ต้องใช้ล็อก เพราะมีแค่ thread เดียวที่แตะข้อมูล
+@task
+`start()` spawns a worker with a total of 0 and returns a sender. `Add(n)` adds. `Report(reply)` sends the current total back through `reply`.
+@task.th
+`start()` สร้างคนงานที่มียอดรวมเริ่มจาก 0 แล้วคืนผู้ส่ง `Add(n)` บวกเพิ่ม `Report(reply)` ส่งยอดปัจจุบันกลับทาง `reply`
+@code
+use std::sync::mpsc::{self, Sender};
+use std::thread;
+
+enum Job {
+    Add(i32),
+    Report(Sender<i32>),
+}
+
+fn start() -> Sender<Job> {
+
+}
+@solution
+use std::sync::mpsc::{self, Sender};
+use std::thread;
+
+enum Job {
+    Add(i32),
+    Report(Sender<i32>),
+}
+
+fn start() -> Sender<Job> {
+    let (tx, rx) = mpsc::channel();
+    thread::spawn(move || {
+        let mut total = 0;
+        for job in rx {
+            match job {
+                Job::Add(n) => total += n,
+                Job::Report(reply) => reply.send(total).unwrap(),
+            }
+        }
+    });
+    tx
+}
+@checks
+let worker = start();
+worker.send(Job::Add(5)).unwrap();
+worker.send(Job::Add(37)).unwrap();
+let (tx, rx) = mpsc::channel();
+worker.send(Job::Report(tx.clone())).unwrap();
+check!(rx.recv().unwrap(), 42, "the report after adding 5 and 37");
+worker.send(Job::Add(-42)).unwrap();
+worker.send(Job::Report(tx)).unwrap();
+check!(rx.recv().unwrap(), 0, "the report after adding -42");
+@need thread::spawn
+@ban Mutex
+@hint
+In the thread: `let mut total = 0;` and `for job in rx { match job { … } }`. Return `tx` at the end.
+@hint.th
+ใน thread: `let mut total = 0;` และ `for job in rx { match job { … } }` แล้วคืน `tx` ตอนท้าย
+
+#stage The bottom of the sea | ก้นทะเล
+@learn
+You have reached the deepest stage. It needs closures, trait bounds, shared state, channels and threads. Everything you need, you have already used.
+@learn.th
+คุณมาถึงด่านที่ลึกที่สุดแล้ว ด่านนี้ใช้ closure, trait bound, สถานะร่วม, channel และ thread ทุกอย่างที่ต้องใช้คุณเคยใช้มาหมดแล้ว
+@task
+Write `parallel_map(items, workers, f)`. It applies `f` to every item, using `workers` threads that take the next item from a shared queue, and returns the results in the original order. `workers` is at least 1.
+@task.th
+เขียน `parallel_map(items, workers, f)` ที่ใช้ `f` กับทุกรายการ โดยมี thread จำนวน `workers` คอยหยิบงานถัดไปจากคิวร่วม แล้วคืนผลลัพธ์ตามลำดับเดิม โดย `workers` อย่างน้อย 1
+@code
+use std::sync::Mutex;
+use std::thread;
+
+fn parallel_map<T, R>(items: Vec<T>, workers: usize, f: impl Fn(T) -> R + Sync) -> Vec<R>
+where
+    T: Send,
+    R: Send,
+{
+
+}
+@solution
+use std::sync::Mutex;
+use std::thread;
+
+fn parallel_map<T, R>(items: Vec<T>, workers: usize, f: impl Fn(T) -> R + Sync) -> Vec<R>
+where
+    T: Send,
+    R: Send,
+{
+    let queue = Mutex::new(items.into_iter().enumerate());
+    let results = Mutex::new(Vec::new());
+    thread::scope(|s| {
+        for _ in 0..workers {
+            s.spawn(|| loop {
+                let next = queue.lock().unwrap().next();
+                let Some((i, item)) = next else {
+                    break;
+                };
+                let r = f(item);
+                results.lock().unwrap().push((i, r));
+            });
+        }
+    });
+    let mut results = results.into_inner().unwrap();
+    results.sort_by_key(|(i, _)| *i);
+    results.into_iter().map(|(_, r)| r).collect()
+}
+@checks
+check!(parallel_map(vec![1, 2, 3, 4, 5], 3, |n| n * n), vec![1, 4, 9, 16, 25]);
+check!(parallel_map(vec!["a", "bb", "ccc"], 1, |s| s.len()), vec![1, 2, 3]);
+check!(parallel_map(Vec::<i32>::new(), 4, |n| n), Vec::<i32>::new());
+let start = std::time::Instant::now();
+parallel_map(vec![0; 8], 8, |_: i32| thread::sleep(std::time::Duration::from_millis(100)));
+check!(start.elapsed().as_millis() < 600, true, "8 naps of 100 ms on 8 workers take less than 600 ms");
+@need .lock() ;; .spawn(
+@hint
+Queue: `Mutex::new(items.into_iter().enumerate())`. Each worker loops: lock the queue, take `next()`, unlock, run `f`, then push `(i, result)` into a second Mutex. Sort by `i` at the end.
+@hint.th
+คิว: `Mutex::new(items.into_iter().enumerate())` แต่ละคนงานวนลูป: ล็อกคิว หยิบ `next()` ปลดล็อก เรียก `f` แล้ว push `(i, ผลลัพธ์)` ลง Mutex ตัวที่สอง แล้วเรียงตาม `i` ตอนท้าย

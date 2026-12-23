@@ -1,0 +1,492 @@
+#more functions-easy-1
+Making a function and running it are two different things. The `fn` block only describes what should happen. Nothing happens until the function is *called*.
+
+```
+fn main() {
+    println!("start");
+    knock();
+    knock();
+}
+
+fn knock() {
+    println!("knock knock");
+}
+```
+
+Rust begins in `main`. At `knock();` it jumps into the function, runs its lines, and comes back to the line after the call. So the output is `start` and then two times `knock knock`.
+
+The brackets matter. `knock` alone is only the name. `knock()` means: do it now.
+
+It does not matter if the function stands above or below `main`. Rust reads the whole file first.
+
+The advantage of a function: you write the steps once, give them a good name, and change them in a single place.
+@th
+การสร้างฟังก์ชันกับการสั่งให้มันทำงานเป็นคนละเรื่อง บล็อก `fn` แค่บอกว่าต้องทำอะไร จะยังไม่มีอะไรเกิดขึ้นจนกว่าจะ *เรียก* ฟังก์ชัน
+
+[1]
+
+Rust เริ่มที่ `main` พอถึง `knock();` ก็กระโดดเข้าไปในฟังก์ชัน ทำทุกบรรทัดในนั้น แล้วกลับมาที่บรรทัดหลังการเรียก ผลลัพธ์จึงเป็น `start` แล้วตามด้วย `knock knock` สองครั้ง
+
+วงเล็บสำคัญมาก `knock` เฉย ๆ เป็นแค่ชื่อ ส่วน `knock()` แปลว่าให้ทำเดี๋ยวนี้
+
+ฟังก์ชันจะอยู่เหนือหรือใต้ `main` ก็ได้ เพราะ Rust อ่านทั้งไฟล์ก่อน
+
+ข้อดีของฟังก์ชันคือเขียนขั้นตอนครั้งเดียว ตั้งชื่อดี ๆ แล้วเวลาแก้ก็แก้แค่ที่เดียว
+
+#more functions-easy-2
+A parameter is a variable that gets its value from the caller. Every call may bring a different one:
+
+```
+fn main() {
+    feed("eel", 3);
+    feed("ray", 1);
+}
+
+fn feed(animal: &str, fish: i32) {
+    println!("{animal} gets {fish}");
+}
+```
+
+At the first call, `animal` is `"eel"` and `fish` is 3. At the second call the same lines run again with other values. The order counts: the first value goes to the first parameter.
+
+Why do you have to write the types here, when `let` works without? A function is a contract between the one who writes it and the one who uses it. With the types written down, everybody can use it without reading its inside.
+
+If you call `feed("eel")`, Rust says `this function takes 2 arguments but 1 argument was supplied`. *Argument* is the name for the value you hand over.
+@th
+พารามิเตอร์คือตัวแปรที่ได้ค่ามาจากคนเรียก แต่ละครั้งที่เรียกจะส่งค่าต่างกันก็ได้:
+
+[1]
+
+ตอนเรียกครั้งแรก `animal` คือ `"eel"` และ `fish` คือ 3 ตอนเรียกครั้งที่สอง บรรทัดเดิมทำงานอีกครั้งด้วยค่าใหม่ ลำดับมีความสำคัญ ค่าแรกไปที่พารามิเตอร์ตัวแรก
+
+ทำไมตรงนี้ต้องเขียนชนิด ทั้งที่ `let` ไม่ต้อง เพราะฟังก์ชันเป็นข้อตกลงระหว่างคนเขียนกับคนใช้ พอเขียนชนิดไว้ ใคร ๆ ก็ใช้ได้โดยไม่ต้องอ่านข้างใน
+
+ถ้าเรียก `feed("eel")` Rust จะบอกว่า `this function takes 2 arguments but 1 argument was supplied` คำว่า *argument* คือชื่อเรียกค่าที่เราส่งเข้าไป
+
+#more functions-easy-3
+So far your functions printed something. Now they hand a value back, and the caller decides what to do with it:
+
+```
+fn main() {
+    let a = triple(5);
+    println!("{a}");              // prints 15
+    println!("{}", triple(a) + 1); // prints 46
+}
+
+fn triple(n: i32) -> i32 {
+    n * 3
+}
+```
+
+You can picture the call being replaced by its answer: `triple(5)` becomes 15.
+
+The last line follows the rule of blocks that have a value: no `;`, and its result is the value of the function.
+
+Printing and returning are not the same. `println!` shows something to a person. A returned value goes on inside the program and can be stored, compared or calculated with.
+
+When the game calls your function, it compares the returned value with the right one. So do not print anything here, just return.
+@th
+ที่ผ่านมาฟังก์ชันของเราแค่พิมพ์ออกมา ตอนนี้มันจะส่งค่ากลับ แล้วคนเรียกเป็นคนตัดสินใจว่าจะเอาไปทำอะไร:
+
+[1]
+
+ให้นึกภาพว่าการเรียกถูกแทนที่ด้วยคำตอบ `triple(5)` กลายเป็น 15
+
+บรรทัดสุดท้ายใช้กฎเดียวกับบล็อกที่มีค่า คือไม่มี `;` แล้วผลของมันจะเป็นค่าของฟังก์ชัน
+
+การพิมพ์กับการส่งค่ากลับไม่เหมือนกัน `println!` แสดงให้คนดู ส่วนค่าที่ส่งกลับจะไปต่อในโปรแกรม เอาไปเก็บ เปรียบเทียบ หรือคำนวณได้
+
+ตอนที่เกมเรียกฟังก์ชันของคุณ มันจะเอาค่าที่ส่งกลับไปเทียบกับค่าที่ถูก จึงไม่ต้องพิมพ์อะไร แค่ส่งค่ากลับก็พอ
+
+#more functions-easy-4
+The first line of a function has a fixed order. Read it as a sentence:
+
+```
+fn seconds(minutes: u32, extra: u32) -> u32 {
+    minutes * 60 + extra
+}
+
+fn main() {
+    println!("{}", seconds(2, 5)); // prints 125
+}
+```
+
+"The function `seconds` takes `minutes`, a `u32`, and `extra`, a `u32`, and gives back a `u32`."
+
+Each parameter needs its own type, even when they are the same. `fn seconds(minutes, extra: u32)` does not compile.
+
+When you call the function you write only values, no types and no names. The values can also be variables or calculations: `seconds(1 + 1, x)`. They are worked out first and then handed over.
+
+Good parameter names are half of the documentation. Compare `fn f(a: u32, b: u32)` with the line above.
+@th
+บรรทัดแรกของฟังก์ชันมีลำดับตายตัว อ่านเป็นประโยคได้:
+
+[1]
+
+"ฟังก์ชัน `seconds` รับ `minutes` ที่เป็น `u32` กับ `extra` ที่เป็น `u32` แล้วส่ง `u32` กลับมา"
+
+พารามิเตอร์แต่ละตัวต้องมีชนิดของตัวเอง ถึงจะเป็นชนิดเดียวกันก็ตาม `fn seconds(minutes, extra: u32)` จะไม่คอมไพล์
+
+ตอนเรียกฟังก์ชัน เราเขียนแค่ค่า ไม่ต้องเขียนชนิดหรือชื่อ ค่าจะเป็นตัวแปรหรือการคำนวณก็ได้ เช่น `seconds(1 + 1, x)` Rust จะคำนวณให้เสร็จก่อนแล้วค่อยส่งเข้าไป
+
+ชื่อพารามิเตอร์ที่ดีเป็นคำอธิบายไปแล้วครึ่งหนึ่ง ลองเทียบ `fn f(a: u32, b: u32)` กับบรรทัดข้างบน
+
+#more functions-easy-5
+This small mistake is so common that it is worth knowing its message by heart:
+
+```error E0308
+fn next(n: i32) -> i32 {
+    n + 1;
+}
+
+fn main() {
+    println!("{}", next(1));
+}
+```
+
+`n + 1;` means: calculate it and throw the result away. After that the function has nothing left to give back. But `-> i32` promised a number, so Rust complains about `mismatched types`. Below the code it even says `remove this semicolon to return this value`.
+
+A rule of thumb:
+
+- Steps on the way end with `;`.
+- The answer on the last line has none.
+
+There is a word that works with a semicolon too: `return n + 1;`. It leaves the function at once. Rust programmers use it only to leave early and write the last line without it.
+@th
+ข้อผิดพลาดเล็ก ๆ นี้พบบ่อยมากจนควรจำข้อความของมันไว้:
+
+[1]
+
+`n + 1;` แปลว่าคำนวณแล้วทิ้งผลลัพธ์ไป หลังจากนั้นฟังก์ชันก็ไม่เหลืออะไรให้ส่งกลับ แต่ `-> i32` สัญญาไว้ว่าจะให้ตัวเลข Rust จึงแจ้งว่า `mismatched types` และใต้โค้ดยังบอกด้วยว่า `remove this semicolon to return this value`
+
+หลักจำง่าย ๆ:
+
+- ขั้นตอนระหว่างทางจบด้วย `;`
+- คำตอบในบรรทัดสุดท้ายไม่มี `;`
+
+มีคำที่ใช้กับเซมิโคลอนได้ด้วย คือ `return n + 1;` ซึ่งออกจากฟังก์ชันทันที คนเขียน Rust ใช้มันเฉพาะตอนที่ต้องออกก่อนเวลา ส่วนบรรทัดสุดท้ายจะเขียนโดยไม่ใช้
+
+#more functions-medium-1
+Because a call stands for its answer, you can use it anywhere a value fits, also inside another function:
+
+```
+fn add_tip(price: i32) -> i32 {
+    price + 20
+}
+
+fn two_meals(price: i32) -> i32 {
+    add_tip(price) * 2
+}
+
+fn main() {
+    println!("{}", two_meals(100)); // prints 240
+}
+```
+
+Follow it from the inside to the outside: `two_meals(100)` calls `add_tip(100)`, gets 120 back, and multiplies by 2.
+
+`price` in one function has nothing to do with `price` in the other. Each function has its own variables, and nobody else can see them.
+
+Why not write `(price + 20) * 2` directly? If the tip changes one day, you correct it in one function and everything that uses it is right again. For the cube, ask yourself what is left to do after `square` has given you n × n.
+@th
+การเรียกฟังก์ชันแทนคำตอบของมันได้ เราจึงใช้มันตรงไหนก็ได้ที่ใส่ค่าได้ รวมถึงในฟังก์ชันอื่น:
+
+[1]
+
+ไล่จากข้างในออกข้างนอก `two_meals(100)` เรียก `add_tip(100)` ได้ 120 กลับมา แล้วคูณ 2
+
+`price` ในฟังก์ชันหนึ่งไม่เกี่ยวกับ `price` ในอีกฟังก์ชัน แต่ละฟังก์ชันมีตัวแปรของตัวเองที่คนอื่นมองไม่เห็น
+
+ทำไมไม่เขียน `(price + 20) * 2` ไปเลย เพราะถ้าวันหนึ่งค่าทิปเปลี่ยน เราแก้แค่ฟังก์ชันเดียว ทุกที่ที่ใช้มันก็ถูกตาม ส่วนเรื่องกำลังสาม ลองถามตัวเองว่าหลังจาก `square` ให้ n × n มาแล้ว เหลืออะไรต้องทำอีก
+
+#more functions-medium-2
+A comparison already has the value `true` or `false`, so it can be the last line of a function just as it is:
+
+```
+fn is_warm(degrees: i32) -> bool {
+    degrees > 25
+}
+
+fn main() {
+    println!("{} {}", is_warm(30), is_warm(10)); // prints true false
+}
+```
+
+Beginners often write something longer: if the condition is true return `true`, otherwise return `false`. That works but says the same thing twice.
+
+A test with `%` has two steps. First comes the remainder, then the comparison: `n % 2 == 0`. Rust does the calculation before the comparison, so you need no brackets.
+
+Negative numbers are fine here too. `-4 % 2` is 0. Careful with odd ones: `-3 % 2` is -1, not 1. Comparing with 0 is therefore the safe way.
+@th
+การเปรียบเทียบมีค่าเป็น `true` หรือ `false` อยู่แล้ว จึงใช้เป็นบรรทัดสุดท้ายของฟังก์ชันได้เลย:
+
+[1]
+
+มือใหม่มักเขียนยาวกว่านี้ คือถ้าเงื่อนไขเป็นจริงให้ส่ง `true` ไม่อย่างนั้นส่ง `false` แบบนั้นก็ใช้ได้ แต่พูดเรื่องเดียวกันสองรอบ
+
+การทดสอบด้วย `%` มีสองขั้น คือหาเศษก่อนแล้วค่อยเปรียบเทียบ `n % 2 == 0` Rust คำนวณก่อนเปรียบเทียบอยู่แล้ว จึงไม่ต้องใส่วงเล็บ
+
+เลขติดลบก็ใช้ได้ `-4 % 2` ได้ 0 แต่เลขคี่ต้องระวัง `-3 % 2` ได้ -1 ไม่ใช่ 1 การเทียบกับ 0 จึงปลอดภัยที่สุด
+
+#more functions-medium-3
+A tuple is one value, even though it has several parts. So a function can return it like any other value:
+
+```
+fn edges(width: i32, height: i32) -> (i32, i32) {
+    (width * 2, height * 2)
+}
+
+fn main() {
+    let (top, side) = edges(4, 9);
+    println!("{top} {side}"); // prints 8 18
+}
+```
+
+The type after `->` and the tuple in the last line have the same shape: two numbers in brackets. The caller unpacks them with `let (top, side)`.
+
+For the task, think of minutes on a clock. 200 minutes are 3 full hours, and 20 minutes are left. "How many full ones" is a division, "what is left" is the remainder.
+
+The two parts have the same type, so Rust cannot notice if you swap them. Keep the order that the task asks for: hours first.
+@th
+tuple เป็นค่าเดียว ถึงจะมีหลายส่วนก็ตาม ฟังก์ชันจึงส่งมันกลับได้เหมือนค่าอื่น:
+
+[1]
+
+ชนิดหลัง `->` กับ tuple ในบรรทัดสุดท้ายมีรูปร่างเดียวกัน คือตัวเลขสองตัวในวงเล็บ คนเรียกก็แกะออกด้วย `let (top, side)`
+
+สำหรับภารกิจนี้ให้นึกถึงนาทีบนนาฬิกา 200 นาทีคือ 3 ชั่วโมงเต็มและเหลือ 20 นาที "ได้เต็มกี่ครั้ง" คือการหาร "เหลือเท่าไร" คือเศษ
+
+สองส่วนนี้เป็นชนิดเดียวกัน ถ้าสลับกัน Rust จะไม่รู้ ให้เรียงตามที่ภารกิจขอ คือชั่วโมงก่อน
+
+#more functions-medium-4
+A function body is a block, and it works like the blocks you know: some steps with `;`, then the value.
+
+```
+fn parking(hours: u32) -> u32 {
+    let paid_hours = hours - 1; // the first hour is free
+    let price = paid_hours * 40;
+    price + 10
+}
+
+fn main() {
+    println!("{}", parking(3)); // prints 90
+}
+```
+
+The variables live only while the function runs. Each call starts fresh and gets new ones.
+
+How do you find good steps? Say the rule in your own words: "120 for each person, plus 50 once". Every part of that sentence can become a `let` with a name.
+
+Watch the word *once*. The fee does not depend on the number of people, so it must not be multiplied. A quick test with 1 and with 2 people shows whether you got it right.
+@th
+ตัวฟังก์ชันก็คือบล็อก และทำงานเหมือนบล็อกที่เรารู้จัก คือมีขั้นตอนที่จบด้วย `;` แล้วตามด้วยค่า
+
+[1]
+
+ตัวแปรพวกนี้มีอยู่แค่ตอนที่ฟังก์ชันทำงาน ทุกครั้งที่เรียกจะเริ่มใหม่และได้ตัวแปรชุดใหม่
+
+จะหาขั้นตอนที่ดีได้อย่างไร ลองพูดกฎด้วยคำของตัวเอง เช่น "คนละ 120 บวกอีก 50 ครั้งเดียว" แต่ละส่วนของประโยคนี้กลายเป็น `let` ที่มีชื่อได้
+
+ระวังคำว่า *ครั้งเดียว* ค่าธรรมเนียมไม่ขึ้นกับจำนวนคน จึงต้องไม่เอาไปคูณ ลองทดสอบเร็ว ๆ กับ 1 คนและ 2 คนก็จะรู้ว่าถูกไหม
+
+#more functions-medium-5
+The parameter is written like any other, only the type is longer:
+
+```
+fn first_plus_last(row: [i32; 4]) -> i32 {
+    row[0] + row[3]
+}
+
+fn main() {
+    println!("{}", first_plus_last([5, 1, 1, 7])); // prints 12
+}
+```
+
+Inside the function you use the index as usual.
+
+The length belongs to the type. `[i32; 3]` and `[i32; 4]` are different types, so this function cannot take an array of three values. It sounds strict, and later you will learn slices, which accept any length.
+
+An average is the sum divided by the number of values. Mind two things:
+
+- Without brackets, `a + b + c / 3.0` divides only `c`.
+- The values are `f64`, so you also have to divide by a decimal number: `3.0`.
+@th
+พารามิเตอร์เขียนเหมือนเดิม แค่ชนิดยาวขึ้น:
+
+[1]
+
+ในฟังก์ชันใช้ index ได้ตามปกติ
+
+ความยาวเป็นส่วนหนึ่งของชนิด `[i32; 3]` กับ `[i32; 4]` จึงเป็นคนละชนิด ฟังก์ชันนี้จะรับ array ที่มีสามค่าไม่ได้ ฟังดูเข้มงวด แต่ต่อไปจะได้เรียน slice ซึ่งรับได้ทุกความยาว
+
+ค่าเฉลี่ยคือผลรวมหารด้วยจำนวนค่า มีสองเรื่องที่ต้องระวัง:
+
+- ถ้าไม่ใส่วงเล็บ `a + b + c / 3.0` จะหารแค่ `c`
+- ค่าเป็น `f64` จึงต้องหารด้วยเลขทศนิยม คือ `3.0`
+
+#more functions-hard-1
+The compiler reads the signature first and believes it. Then it checks the body against it, and also every call. So one wrong word in the signature can cause errors in places that are perfectly fine.
+
+```
+fn label(count: i32) -> &'static str {
+    if count > 100 { "many" } else { "few" }
+}
+
+fn main() {
+    println!("{}", label(250)); // prints many
+}
+```
+
+To find the right signature, look at the body and ask:
+
+- What does it do with the parameter? `n / 2.0` only works if `n` is an `f64`. `.len()` belongs to texts and arrays.
+- What kind of value does the last line have? A comparison gives a `bool`. A calculation gives a number of the same type.
+
+Read the error with this in mind. `expected` is what the signature says, `found` is what the body does.
+@th
+คอมไพเลอร์อ่านบรรทัดแรกของฟังก์ชันก่อนและเชื่อตามนั้น จากนั้นเอาไปตรวจเนื้อในและทุกที่ที่เรียกใช้ ดังนั้นถ้าบรรทัดแรกผิดแค่คำเดียว ก็อาจเกิด error ในที่ที่ไม่ได้ผิดอะไรเลย
+
+[1]
+
+ถ้าจะหาบรรทัดแรกที่ถูก ให้ดูเนื้อในแล้วถามว่า:
+
+- มันทำอะไรกับพารามิเตอร์ `n / 2.0` ใช้ได้เฉพาะเมื่อ `n` เป็น `f64` ส่วน `.len()` เป็นของข้อความกับ array
+- บรรทัดสุดท้ายได้ค่าแบบไหน การเปรียบเทียบได้ `bool` การคำนวณได้ตัวเลขชนิดเดิม
+
+อ่าน error โดยคิดเรื่องนี้ไปด้วย `expected` คือสิ่งที่บรรทัดแรกบอกไว้ ส่วน `found` คือสิ่งที่เนื้อในทำจริง
+
+#more functions-hard-2
+The method works for every kind of unit. Here it is with money, giving back as few coins as possible:
+
+```
+fn coins(amount: u32) -> (u32, u32, u32) {
+    let tens = amount / 10;
+    let rest = amount % 10;
+    (tens, rest / 5, rest % 5)
+}
+
+fn main() {
+    println!("{:?}", coins(28)); // prints (2, 1, 3)
+}
+```
+
+28 is 2 tens, and 8 is left. 8 is 1 five, and 3 is left.
+
+After each step the rest is smaller than the unit you just took out. That is how you can check your own code: minutes and seconds must always be below 60.
+
+Test the borders as well. What should 59, 60 and 3600 seconds give? If those three are right, the rest usually is too.
+
+Giving the number 3600 a name with `const` would make it even clearer.
+@th
+วิธีนี้ใช้ได้กับหน่วยทุกแบบ ตัวอย่างนี้ใช้กับเงิน คือทอนเหรียญให้น้อยที่สุด:
+
+[1]
+
+28 คือเหรียญสิบ 2 เหรียญ เหลือ 8 แล้ว 8 คือเหรียญห้า 1 เหรียญ เหลือ 3
+
+หลังแต่ละขั้น ส่วนที่เหลือจะน้อยกว่าหน่วยที่เพิ่งหยิบออกเสมอ ใช้เรื่องนี้ตรวจโค้ดของตัวเองได้ นาทีกับวินาทีต้องน้อยกว่า 60 ทุกครั้ง
+
+ลองทดสอบตรงขอบด้วย 59, 60 และ 3600 วินาทีควรได้อะไร ถ้าสามค่านี้ถูก ที่เหลือมักจะถูกด้วย
+
+ถ้าตั้งชื่อให้เลข 3600 ด้วย `const` จะยิ่งอ่านง่ายขึ้น
+
+#more functions-hard-3
+Draw the two points on paper. Go from one to the other first sideways (dx), then up or down (dy). Those two lines and the direct line form a triangle with a right angle, and Pythagoras knows its long side.
+
+Unpacking inside the parameter list saves you two `let` lines:
+
+```
+fn middle((a, b): (f64, f64)) -> f64 {
+    (a + b) / 2.0
+}
+
+fn main() {
+    println!("{}", middle((2.0, 7.0))); // prints 4.5
+}
+```
+
+The part before the `:` is the shape with the names, the part after it the type. Note the double brackets in the call. The outer ones belong to the call, the inner ones make the tuple.
+
+It does not matter which point you subtract from which. A negative difference becomes positive when it is multiplied by itself.
+
+The square root comes at the very end: `(… + …).sqrt()`.
+@th
+ลองวาดสองจุดบนกระดาษ เดินจากจุดหนึ่งไปอีกจุดโดยไปทางข้างก่อน (dx) แล้วค่อยขึ้นหรือลง (dy) สองเส้นนี้กับเส้นตรงระหว่างจุดจะเป็นสามเหลี่ยมมุมฉาก ซึ่งพีทาโกรัสหาด้านยาวให้เราได้
+
+การแกะ tuple ในรายการพารามิเตอร์ช่วยลด `let` ไปสองบรรทัด:
+
+[1]
+
+ส่วนหน้า `:` คือรูปร่างที่มีชื่ออยู่ ส่วนหลังคือชนิด สังเกตวงเล็บสองชั้นตอนเรียก ชั้นนอกเป็นของการเรียก ชั้นในใช้สร้าง tuple
+
+จะเอาจุดไหนลบจุดไหนก็ได้ เพราะผลต่างที่ติดลบพอคูณตัวเองก็กลายเป็นบวก
+
+รากที่สองทำเป็นอย่างสุดท้าย คือ `(… + …).sqrt()`
+
+#more functions-hard-4
+Watch what the two tools do to a number:
+
+```
+let n = 5083;
+println!("{}", n % 10);       // prints 3
+println!("{}", n / 10);       // prints 508
+println!("{}", n / 10 % 10);  // prints 8
+println!("{}", n / 100 % 10); // prints 0
+```
+
+Dividing by 10 pushes all digits one place to the right, and the last one falls off. Then `% 10` reads the digit that is last now. `/` and `%` are worked out from left to right, so no brackets are needed.
+
+To build a number, go the other way: a digit times 100 stands in the hundreds place, times 10 in the tens place.
+
+So the plan has two halves. First take the three digits out and give them names. Then put them together with the places swapped.
+
+A result such as `reverse(120)` is 21, not 021. A number has no zeros in front.
+@th
+ดูว่าสองเครื่องมือนี้ทำอะไรกับตัวเลข:
+
+[1]
+
+การหารด้วย 10 จะเลื่อนทุกหลักไปทางขวาหนึ่งตำแหน่ง แล้วหลักสุดท้ายหลุดออกไป จากนั้น `% 10` อ่านหลักที่ตอนนี้อยู่ท้ายสุด `/` กับ `%` ทำจากซ้ายไปขวา จึงไม่ต้องใส่วงเล็บ
+
+ถ้าจะประกอบตัวเลขก็ทำกลับกัน หลักที่คูณ 100 จะอยู่หลักร้อย คูณ 10 จะอยู่หลักสิบ
+
+แผนจึงมีสองครึ่ง ครึ่งแรกแยกสามหลักออกมาแล้วตั้งชื่อ ครึ่งหลังประกอบกลับโดยสลับตำแหน่ง
+
+ผลอย่าง `reverse(120)` คือ 21 ไม่ใช่ 021 เพราะตัวเลขไม่มีศูนย์นำหน้า
+
+#more functions-hard-5
+When a task has several rules, give every rule its own function. Then connect them:
+
+```
+fn sum(a: f64, b: f64) -> f64 {
+    a + b
+}
+
+fn with_discount(price: f64) -> f64 {
+    price * 0.5
+}
+
+fn main() {
+    println!("{}", with_discount(sum(10.0, 6.0))); // prints 8
+}
+```
+
+Read nested calls from the inside: first `sum`, then `with_discount` gets its answer.
+
+About percent: adding 7 percent means 100 percent plus 7 percent, so 107 percent, which is `* 1.07`. If you multiply by 0.07 you get only the tax and not the price.
+
+The order decides the result. Should the boat be taxed too? The task says: add the boat price to the gear and *then* add tax. So the sum has to be ready before `with_tax` sees it.
+
+Write and test the two small functions first. If they are right, `bill` is a single line.
+@th
+ถ้างานมีหลายกฎ ให้แต่ละกฎมีฟังก์ชันของตัวเอง แล้วค่อยเอามาต่อกัน:
+
+[1]
+
+การเรียกซ้อนกันให้อ่านจากข้างใน คือ `sum` ก่อน แล้ว `with_discount` รับคำตอบไป
+
+เรื่องเปอร์เซ็นต์ การบวกเพิ่ม 7 เปอร์เซ็นต์คือ 100 บวก 7 เป็น 107 เปอร์เซ็นต์ ก็คือ `* 1.07` ถ้าคูณ 0.07 จะได้แค่ภาษี ไม่ได้ราคา
+
+ลำดับเป็นตัวกำหนดผลลัพธ์ เรือต้องเสียภาษีด้วยไหม ภารกิจบอกว่าให้บวกค่าเรือกับค่าอุปกรณ์ *แล้วค่อย* บวกภาษี ผลรวมจึงต้องเสร็จก่อนที่ `with_tax` จะได้รับ
+
+เขียนและลองฟังก์ชันเล็กสองตัวก่อน ถ้ามันถูกแล้ว `bill` จะเหลือแค่บรรทัดเดียว

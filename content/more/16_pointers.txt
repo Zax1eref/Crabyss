@@ -1,0 +1,647 @@
+#more pointers-easy-1
+A normal number lies on the *stack*, directly in the variable. With `Box::new` you put it on the *heap*, and the variable holds only the address.
+
+```
+let price = Box::new(12);
+println!("{price}");      // prints 12
+println!("{}", *price * 2); // prints 24
+
+let copy = price.clone();
+println!("{}", *copy == *price); // prints true
+```
+
+A box is like a reference with one big difference: it *owns* what it points to. When the box goes out of scope, the memory on the heap is freed. You never have to do it yourself.
+
+`println!` and method calls follow the pointer on their own. When you calculate, you have to write the `*`. `price + price` would mean adding two boxes, and Rust does not know how to do that.
+
+For a single number a box is of no use, it is only slower. It is worth it in three cases, and you will meet all of them in this topic:
+
+- A type contains itself.
+- You want to keep different types in one list.
+- A large value should change its owner without being copied.
+@th
+ตัวเลขธรรมดาอยู่บน *stack* ในตัวแปรโดยตรง ถ้าใช้ `Box::new` มันจะไปอยู่บน *heap* และตัวแปรถือแค่ที่อยู่
+
+[1]
+
+กล่องเหมือน reference แต่ต่างกันเรื่องใหญ่หนึ่งเรื่อง คือมัน *เป็นเจ้าของ* สิ่งที่ชี้ไป เมื่อกล่องหมดขอบเขต หน่วยความจำบน heap ก็ถูกคืน เราไม่ต้องทำเองเลย
+
+`println!` และการเรียกเมธอดจะตาม pointer ไปเอง แต่ตอนคำนวณต้องเขียน `*` เพราะ `price + price` หมายถึงการบวกกล่องสองใบ ซึ่ง Rust ไม่รู้ว่าต้องทำอย่างไร
+
+ถ้าเป็นตัวเลขตัวเดียว กล่องไม่มีประโยชน์และช้ากว่าด้วย มันคุ้มในสามกรณี ซึ่งจะได้เจอครบในหัวข้อนี้:
+
+- ชนิดที่มีตัวเองอยู่ข้างใน
+- อยากเก็บหลายชนิดไว้ในรายการเดียว
+- อยากให้ค่าขนาดใหญ่เปลี่ยนเจ้าของโดยไม่ต้องคัดลอก
+
+#more pointers-easy-2
+Rust has to know the size of every type. How large is a `Chain`? One number plus a `Chain`, which is one number plus a `Chain`, and so on without an end.
+
+```error E0072
+enum Doll {
+    Open(Doll),
+    Solid,
+}
+
+fn main() {
+    let _d = Doll::Open(Doll::Solid);
+}
+```
+
+`recursive type Doll has infinite size`. The help line suggests exactly what you need: put some indirection there, for example a `Box`.
+
+An address always takes 8 bytes on a normal computer, no matter how large the thing is it points to. So the sum is finite again.
+
+```
+enum Doll {
+    Open(Box<Doll>),
+    Solid,
+}
+
+fn main() {
+    let d = Doll::Open(Box::new(Doll::Solid));
+    if let Doll::Open(inner) = d {
+        println!("{}", matches!(*inner, Doll::Solid)); // prints true
+    }
+}
+```
+
+There are two places to change in the task: the type says that a box is there, and wherever a value is created, a box must really be made with `Box::new`.
+@th
+Rust ต้องรู้ขนาดของทุกชนิด `Chain` ใหญ่แค่ไหน ตัวเลขหนึ่งตัวบวก `Chain` ซึ่งก็คือตัวเลขหนึ่งตัวบวก `Chain` ไปเรื่อย ๆ ไม่จบ
+
+[1]
+
+`recursive type Doll has infinite size` บรรทัด help แนะนำสิ่งที่ต้องใช้พอดี คือให้มีตัวชี้คั่นตรงนั้น เช่น `Box`
+
+ที่อยู่ใช้ 8 ไบต์เสมอในคอมพิวเตอร์ทั่วไป ไม่ว่าของที่ชี้ไปจะใหญ่แค่ไหน ผลรวมจึงมีขนาดแน่นอนอีกครั้ง
+
+[2]
+
+ในภารกิจมีสองที่ที่ต้องแก้ คือในชนิดต้องบอกว่ามีกล่อง และทุกที่ที่สร้างค่าต้องสร้างกล่องจริงด้วย `Box::new`
+
+#more pointers-easy-3
+Nearly every value cleans up after itself. A `String` returns its memory, a file closes itself, a lock opens. All this runs through the trait `Drop`. You can add your own last words:
+
+```
+struct Guest(&'static str);
+
+impl Drop for Guest {
+    fn drop(&mut self) {
+        println!("{} leaves", self.0);
+    }
+}
+
+fn main() {
+    let _a = Guest("Mia");
+    let _b = Guest("Bo");
+    println!("party");
+}
+// prints party
+// prints Bo leaves
+// prints Mia leaves
+```
+
+The last one made goes first. That makes sense, because a later value may borrow from an earlier one.
+
+Calling `lamp.drop()` yourself is forbidden (`explicit use of destructor method`). Otherwise the value would be cleaned up twice, once by you and once at the end. The free function `drop(lamp)` takes the value over instead. After that it is really gone, and nobody can use it any more.
+
+Do you know how `drop` is written in the standard library? It is a function with an empty body. Taking ownership is all it does.
+@th
+ค่าเกือบทุกตัวเก็บกวาดตัวเอง `String` คืนหน่วยความจำ ไฟล์ปิดตัวเอง ล็อกเปิดออก ทั้งหมดนี้ทำผ่าน trait `Drop` และเราเพิ่มคำสุดท้ายของเราเองได้:
+
+[1]
+
+ตัวที่สร้างหลังสุดไปก่อน ซึ่งมีเหตุผล เพราะค่าที่มาทีหลังอาจยืมจากค่าที่มาก่อน
+
+จะเรียก `lamp.drop()` เองไม่ได้ (`explicit use of destructor method`) ไม่อย่างนั้นค่าจะถูกเก็บกวาดสองครั้ง คือโดยเราและตอนจบ ฟังก์ชัน `drop(lamp)` รับค่าไปเป็นเจ้าของแทน หลังจากนั้นมันหายไปจริง ๆ และไม่มีใครใช้ได้อีก
+
+รู้ไหมว่า `drop` ในไลบรารีมาตรฐานเขียนไว้อย่างไร มันเป็นฟังก์ชันที่ข้างในว่างเปล่า แค่รับความเป็นเจ้าของก็พอแล้ว
+
+#more pointers-easy-4
+One owner is the rule. But who owns a reef that two crabs live on? If one of them leaves, the reef must stay. Only when the last one goes may it disappear. `Rc` (*reference counted*) counts exactly that.
+
+```
+use std::rc::Rc;
+
+fn main() {
+    let map = Rc::new(String::from("map"));
+    println!("{}", Rc::strong_count(&map)); // prints 1
+    {
+        let _second = Rc::clone(&map);
+        println!("{}", Rc::strong_count(&map)); // prints 2
+    }
+    println!("{}", Rc::strong_count(&map)); // prints 1
+}
+```
+
+`Rc::clone` copies only the pointer and adds 1 to the counter. The text itself exists only once. You could also write `map.clone()`, but `Rc::clone(&map)` shows the reader that nothing expensive happens here.
+
+What you get out of an `Rc` can only be read. With several owners nobody may change anything, for the same reason as with several `&`. The next stage shows the way out.
+
+`Rc` works only inside one thread. For several threads there is `Arc`, and you will meet it in the last topic.
+@th
+กฎคือมีเจ้าของคนเดียว แต่แนวปะการังที่ปูสองตัวอาศัยอยู่เป็นของใคร ถ้าตัวหนึ่งย้ายออก แนวปะการังต้องยังอยู่ จะหายไปได้ก็ต่อเมื่อตัวสุดท้ายไปแล้ว `Rc` (*reference counted*) นับเรื่องนี้พอดี
+
+[1]
+
+`Rc::clone` คัดลอกแค่ pointer แล้วบวก 1 ให้ตัวนับ ตัวข้อความมีอยู่ชุดเดียว จะเขียน `map.clone()` ก็ได้ แต่ `Rc::clone(&map)` บอกคนอ่านว่าตรงนี้ไม่มีอะไรแพง
+
+สิ่งที่ได้จาก `Rc` อ่านได้อย่างเดียว เมื่อมีเจ้าของหลายคนก็ห้ามใครแก้ ด้วยเหตุผลเดียวกับการมี `&` หลายตัว ด่านถัดไปจะแสดงทางออก
+
+`Rc` ใช้ได้ใน thread เดียว ถ้ามีหลาย thread ให้ใช้ `Arc` ซึ่งจะเจอในหัวข้อสุดท้าย
+
+#more pointers-easy-5
+Up to now `&self` meant: nothing changes. Sometimes that is too strict. A page that counts its visitors is still "only read" by the visitor.
+
+`RefCell` moves the check. The rules stay the same (many readers *or* one writer), but the program checks them while it runs, not the compiler.
+
+```
+use std::cell::RefCell;
+
+fn main() {
+    let names = RefCell::new(vec!["Mia"]);
+    names.borrow_mut().push("Bo");
+    println!("{:?}", names.borrow()); // prints ["Mia", "Bo"]
+}
+```
+
+`names` is not `mut`, and still something was added.
+
+If you break the rules, the program stops:
+
+```panic
+use std::cell::RefCell;
+
+fn main() {
+    let n = RefCell::new(1);
+    let reading = n.borrow();
+    *n.borrow_mut() += 1;
+    println!("{reading}");
+}
+```
+
+`RefCell already borrowed`. So keep such borrowings short, best in one line.
+
+`borrow_mut()` gives you something like a `&mut`. To change a number behind it, you need the `*`.
+
+Use `RefCell` only where the normal way does not work. The compiler finds mistakes earlier than your players do.
+@th
+ที่ผ่านมา `&self` แปลว่าไม่มีอะไรเปลี่ยน แต่บางครั้งเข้มงวดเกินไป หน้าเว็บที่นับผู้เข้าชม ในสายตาผู้ชมก็ยังเป็นแค่ "การอ่าน"
+
+`RefCell` ย้ายการตรวจ กฎยังเหมือนเดิม (คนอ่านหลายคน *หรือ* คนเขียนคนเดียว) แต่ตรวจตอนโปรแกรมทำงานแทนที่จะตรวจโดยคอมไพเลอร์
+
+[1]
+
+`names` ไม่ได้เป็น `mut` แต่ก็ยังเพิ่มของได้
+
+ถ้าผิดกฎ โปรแกรมจะหยุด:
+
+[2]
+
+`RefCell already borrowed` จึงควรยืมแบบนี้ให้สั้น ดีที่สุดคือจบในบรรทัดเดียว
+
+`borrow_mut()` ให้สิ่งที่คล้าย `&mut` ถ้าจะแก้ตัวเลขที่อยู่ข้างหลังต้องใช้ `*`
+
+ให้ใช้ `RefCell` เฉพาะที่วิธีปกติใช้ไม่ได้ เพราะคอมไพเลอร์เจอข้อผิดพลาดเร็วกว่าผู้เล่นของคุณ
+
+#more pointers-medium-1
+With generics (`T: Speak`) the compiler decides on *one* type per list. A `Vec<T>` is then all crabs or all whales. For a mixed group you need something that looks the same from outside, whatever is inside: a box.
+
+```
+trait Price {
+    fn baht(&self) -> u32;
+}
+
+struct Tea;
+struct Cake {
+    pieces: u32,
+}
+
+impl Price for Tea {
+    fn baht(&self) -> u32 { 40 }
+}
+
+impl Price for Cake {
+    fn baht(&self) -> u32 { self.pieces * 60 }
+}
+
+fn main() {
+    let order: Vec<Box<dyn Price>> = vec![Box::new(Tea), Box::new(Cake { pieces: 2 })];
+    let sum: u32 = order.iter().map(|item| item.baht()).sum();
+    println!("{sum}"); // prints 160
+}
+```
+
+`dyn` stands for *dynamic*: which `baht` is called turns out only while the program runs. The box carries a small table along for that.
+
+This costs a tiny jump per call, which you will hardly ever notice. In return the list is open to new types.
+
+You can call only what the trait offers. The list no longer knows that the second thing is a cake.
+
+When should you take an enum instead? If you know all the kinds in advance. If others should be able to add new kinds, take a trait object.
+@th
+ถ้าใช้ generic (`T: Speak`) คอมไพเลอร์จะเลือก *ชนิดเดียว* ต่อหนึ่งลิสต์ `Vec<T>` จึงเป็นปูทั้งหมดหรือวาฬทั้งหมด ถ้าอยากได้กลุ่มผสม ต้องมีสิ่งที่มองจากข้างนอกแล้วเหมือนกันไม่ว่าข้างในเป็นอะไร นั่นคือกล่อง
+
+[1]
+
+`dyn` มาจาก *dynamic* คือจะรู้ว่าเรียก `baht` ตัวไหนก็ตอนที่โปรแกรมทำงาน กล่องพกตารางเล็ก ๆ ไว้สำหรับเรื่องนี้
+
+มันมีราคาคือการกระโดดเล็กน้อยต่อการเรียกหนึ่งครั้ง ซึ่งแทบไม่รู้สึก แลกกับการที่ลิสต์เปิดรับชนิดใหม่ได้
+
+เรียกได้เฉพาะสิ่งที่ trait มีให้ ลิสต์ไม่รู้แล้วว่าชิ้นที่สองเป็นเค้ก
+
+แล้วเมื่อไรควรใช้ enum แทน เมื่อรู้ทุกแบบล่วงหน้า ถ้าอยากให้คนอื่นเพิ่มแบบใหม่ได้ ให้ใช้ trait object
+
+#more pointers-medium-2
+How do you add up a chain when you do not know its length? You ask the first link. It says: "I am worth 3. For the rest, ask my neighbour." The neighbour does the same. The end says: 0.
+
+Every recursion needs two parts:
+
+- A case that is finished at once. Here it is `End`.
+- A case that does a little and passes a *smaller* problem on.
+
+```
+fn countdown(n: u32) -> String {
+    if n == 0 {
+        String::from("splash")
+    } else {
+        format!("{n} {}", countdown(n - 1))
+    }
+}
+
+fn main() {
+    println!("{}", countdown(3)); // prints 3 2 1 splash
+}
+```
+
+If you forget the first part, the function calls itself until the memory for calls is used up: `stack overflow`.
+
+The `match` on a borrowed chain lends you the parts. `n` is a `&i32`, and `rest` is a `&Box<Chain>`. You can pass `rest` straight to a function that wants a `&Chain`, because Rust looks into the box by itself.
+
+Trust the function while you write it. Do not try to follow all the steps in your head. Assume that `sum(rest)` is right, and ask only what is missing.
+@th
+จะรวมโซ่ที่ไม่รู้ความยาวได้อย่างไร ให้ถามข้อแรก มันจะตอบว่า "ฉันมีค่า 3 ที่เหลือไปถามเพื่อนบ้าน" เพื่อนบ้านก็ทำแบบเดียวกัน แล้วตัวจบบอกว่า 0
+
+recursion ทุกอันต้องมีสองส่วน:
+
+- กรณีที่จบทันที ในที่นี้คือ `End`
+- กรณีที่ทำงานนิดหนึ่งแล้วส่งปัญหาที่ *เล็กลง* ต่อไป
+
+[1]
+
+ถ้าลืมส่วนแรก ฟังก์ชันจะเรียกตัวเองจนหน่วยความจำสำหรับการเรียกหมด คือ `stack overflow`
+
+`match` กับโซ่ที่ยืมมาจะให้ยืมส่วนต่าง ๆ `n` เป็น `&i32` และ `rest` เป็น `&Box<Chain>` ส่ง `rest` ให้ฟังก์ชันที่ต้องการ `&Chain` ได้เลย เพราะ Rust มองเข้าไปในกล่องเอง
+
+ให้เชื่อใจฟังก์ชันตอนที่เขียนมัน อย่าพยายามไล่ทุกขั้นในหัว ให้ถือว่า `sum(rest)` ถูกอยู่แล้ว แล้วถามแค่ว่ายังขาดอะไร
+
+#more pointers-medium-3
+When you write `*x`, Rust calls `deref` in the background and follows the reference that it gets. So `*x` is short for `*(x.deref())`. That is how `Box`, `Rc` and `String` work, too.
+
+```
+use std::ops::Deref;
+
+struct Loud(String);
+
+impl Deref for Loud {
+    type Target = str;
+
+    fn deref(&self) -> &str {
+        &self.0
+    }
+}
+
+fn shout(text: &str) -> String {
+    text.to_uppercase()
+}
+
+fn main() {
+    let l = Loud(String::from("ahoy"));
+    println!("{}", l.len());    // prints 4
+    println!("{}", shout(&l));  // prints AHOY
+}
+```
+
+`Loud` has no `len`, but `str` does. Rust does not find the method on the outside, follows the `deref` and looks there. The same happens with `shout(&l)`: a `&Loud` becomes a `&str`. This is called *deref coercion*, and it is the reason why you can pass a `&String` where a `&str` is wanted.
+
+`deref` gives a *reference* to the inside, never the thing itself. Otherwise it would be moved out.
+
+With a generic type, `T` has to be introduced behind `impl`, as with `impl<T> Stack<T>`.
+
+Use `Deref` only for types that are a kind of pointer or wrapper. Everywhere else it would surprise the reader.
+@th
+เวลาเขียน `*x` Rust จะเรียก `deref` อยู่เบื้องหลังแล้วตาม reference ที่ได้มา `*x` จึงย่อมาจาก `*(x.deref())` `Box`, `Rc` และ `String` ก็ทำงานแบบนี้
+
+[1]
+
+`Loud` ไม่มี `len` แต่ `str` มี Rust หาเมธอดที่ชั้นนอกไม่เจอ จึงตาม `deref` ไปหาที่นั่น `shout(&l)` ก็เหมือนกัน `&Loud` กลายเป็น `&str` เรียกว่า *deref coercion* และเป็นเหตุผลที่ส่ง `&String` ให้ที่ที่ต้องการ `&str` ได้
+
+`deref` ให้ *reference* ไปยังของข้างใน ไม่ใช่ตัวของเอง ไม่อย่างนั้นมันจะถูกย้ายออกไป
+
+กับชนิด generic ต้องประกาศ `T` หลัง `impl` เหมือน `impl<T> Stack<T>`
+
+ให้ใช้ `Deref` กับชนิดที่เป็น pointer หรือเป็นตัวห่อเท่านั้น ที่อื่นจะทำให้คนอ่านแปลกใจ
+
+#more pointers-medium-4
+Each of the two pointers can do half of what is needed. `Rc` has many owners but allows no changes. `RefCell` allows changes but has one owner. One inside the other gives both.
+
+Read the type from outside to inside: `Rc<RefCell<i32>>` is a shared thing (`Rc`) that can be changed (`RefCell`) and holds a number.
+
+```
+use std::cell::RefCell;
+use std::rc::Rc;
+
+fn main() {
+    let list = Rc::new(RefCell::new(vec!["bread"]));
+    let mine = Rc::clone(&list);
+    let yours = Rc::clone(&list);
+    mine.borrow_mut().push("milk");
+    yours.borrow_mut().push("tea");
+    println!("{:?}", list.borrow()); // prints ["bread", "milk", "tea"]
+}
+```
+
+There is only one list. All three names lead to it.
+
+The order matters. In `RefCell<Rc<i32>>` you could only exchange the pointer, and the number would still be fixed.
+
+The mistake most often made in `team`: calling `Rc::new` twice. Then each diver has a tank of their own. Make it once and clone the pointer.
+
+Changing the number needs the `*` again: first `borrow_mut()`, then through the `*` to the value.
+@th
+pointer สองตัวนี้ทำได้คนละครึ่งของที่ต้องการ `Rc` มีเจ้าของได้หลายคนแต่แก้ไม่ได้ `RefCell` แก้ได้แต่มีเจ้าของคนเดียว เอาตัวหนึ่งใส่ในอีกตัวจะได้ทั้งสองอย่าง
+
+อ่านชนิดจากนอกเข้าใน `Rc<RefCell<i32>>` คือของที่ใช้ร่วมกัน (`Rc`) แก้ได้ (`RefCell`) และข้างในเป็นตัวเลข
+
+[1]
+
+มีลิสต์แค่ชุดเดียว ทั้งสามชื่อนำไปที่มัน
+
+ลำดับมีผล ถ้าเป็น `RefCell<Rc<i32>>` จะเปลี่ยนได้แค่ pointer ส่วนตัวเลขยังแก้ไม่ได้
+
+ข้อผิดพลาดที่พบบ่อยที่สุดใน `team` คือเรียก `Rc::new` สองครั้ง นักดำน้ำจะมีถังของตัวเองคนละใบ ให้สร้างครั้งเดียวแล้ว clone pointer
+
+การแก้ตัวเลขต้องใช้ `*` อีกครั้ง คือ `borrow_mut()` ก่อน แล้วผ่าน `*` ไปที่ค่า
+
+#more pointers-medium-5
+`-> impl Move` means: "I return one particular type, I just do not tell you its name." So there must be only one. If one branch returns `Fins` and another returns `Legs`, Rust objects:
+
+```error E0308
+trait Tool {}
+struct Net;
+struct Rod;
+impl Tool for Net {}
+impl Tool for Rod {}
+
+fn pick(big: bool) -> impl Tool {
+    if big { Net } else { Rod }
+}
+
+fn main() {
+    pick(true);
+}
+```
+
+`if and else have incompatible types`. The caller has to know how much room to reserve for the answer, and two types may have different sizes.
+
+A box always has the same size. With `Box<dyn Tool>` both answers look the same from outside:
+
+```
+trait Tool {
+    fn reach(&self) -> u32;
+}
+struct Net;
+struct Rod;
+impl Tool for Net { fn reach(&self) -> u32 { 2 } }
+impl Tool for Rod { fn reach(&self) -> u32 { 30 } }
+
+fn pick(big: bool) -> Box<dyn Tool> {
+    if big { Box::new(Net) } else { Box::new(Rod) }
+}
+
+fn main() {
+    println!("{}", pick(false).reach()); // prints 30
+}
+```
+
+In the task there is an `Option` around it, because the word may be unknown. Pack from the inside out: the thing, then the box, then `Some`.
+@th
+`-> impl Move` แปลว่า "ฉันส่งชนิดหนึ่งที่แน่นอนกลับ แค่ไม่บอกชื่อ" จึงต้องมีแค่ชนิดเดียว ถ้าทางหนึ่งส่ง `Fins` และอีกทางส่ง `Legs` Rust จะไม่ยอม:
+
+[1]
+
+`if and else have incompatible types` คนเรียกต้องรู้ว่าต้องเตรียมที่ให้คำตอบแค่ไหน และสองชนิดอาจมีขนาดต่างกัน
+
+กล่องมีขนาดเท่ากันเสมอ พอใช้ `Box<dyn Tool>` คำตอบทั้งสองจึงดูเหมือนกันจากข้างนอก:
+
+[2]
+
+ในภารกิจมี `Option` ครอบอยู่ด้วย เพราะอาจเป็นคำที่ไม่รู้จัก ให้ห่อจากในออกนอก คือตัวของ แล้วกล่อง แล้ว `Some`
+
+#more pointers-hard-1
+Each branch only needs to know itself and its children. It asks each child for *its* total and adds its own size. The children do the same with theirs.
+
+Where is the case that is finished at once? You do not have to write it. A branch without children has an empty Vec. Its sum is 0, and nothing is called any more.
+
+```
+struct Folder {
+    files: u32,
+    inside: Vec<Folder>,
+}
+
+impl Folder {
+    fn count(&self) -> u32 {
+        let mut n = self.files;
+        for f in &self.inside {
+            n += f.count();
+        }
+        n
+    }
+}
+
+fn main() {
+    let music = Folder { files: 5, inside: vec![] };
+    let home = Folder { files: 2, inside: vec![music] };
+    println!("{}", home.count()); // prints 7
+}
+```
+
+You can write the same as a chain with `map` and `sum`. Then Rust needs help with the type: `.sum::<u32>()`.
+
+The height is a little different. What counts is only the *tallest* child, plus one for the branch itself. `max()` gives an `Option`, because there may be no children. `unwrap_or(0)` makes a sensible number out of it.
+
+Why is no `Box` needed? A `Vec` consists of an address, a length and a capacity. Its size is always the same, however many branches hang on it.
+@th
+แต่ละกิ่งต้องรู้แค่ตัวเองกับลูก ๆ มันถามลูกแต่ละตัวว่ารวมได้ *เท่าไร* แล้วบวกขนาดของตัวเอง ลูก ๆ ก็ทำแบบเดียวกันกับลูกของตน
+
+แล้วกรณีที่จบทันทีอยู่ตรงไหน ไม่ต้องเขียนเลย กิ่งที่ไม่มีลูกมี Vec ว่าง ผลรวมจึงเป็น 0 และไม่มีการเรียกต่อ
+
+[1]
+
+จะเขียนเป็นสายโซ่ด้วย `map` กับ `sum` ก็ได้ แต่ Rust จะต้องให้ช่วยบอกชนิด คือ `.sum::<u32>()`
+
+ความสูงต่างไปนิดหน่อย นับแค่ลูกที่ *สูงที่สุด* แล้วบวกหนึ่งสำหรับกิ่งนี้เอง `max()` ให้ `Option` เพราะอาจไม่มีลูก `unwrap_or(0)` ทำให้เป็นตัวเลขที่เหมาะสม
+
+ทำไมไม่ต้องใช้ `Box` เพราะ `Vec` ประกอบด้วยที่อยู่ ความยาว และความจุ ขนาดของมันจึงเท่าเดิมเสมอไม่ว่าจะมีกี่กิ่งห้อยอยู่
+
+#more pointers-hard-2
+Imagine that the reef knows its fish and each fish knows its reef, all with `Rc`. The reef is kept alive by the fish, and the fish by the reef. Even when nobody else needs them, the counters stand at 1 for ever. The memory is lost until the program ends. This is one of the few leaks that Rust does not prevent.
+
+The solution is a question of roles. Who owns whom? The reef owns the fish. The fish only *knows* where it lives. For knowing there is `Weak`.
+
+```
+use std::rc::{Rc, Weak};
+
+fn main() {
+    let lamp = Rc::new(7);
+    let look: Weak<i32> = Rc::downgrade(&lamp);
+    println!("{:?}", look.upgrade());        // prints Some(7)
+    println!("{}", Rc::strong_count(&lamp)); // prints 1
+    drop(lamp);
+    println!("{:?}", look.upgrade());        // prints None
+}
+```
+
+A `Weak` does not count as an owner, so the value may disappear in the meantime. That is why you cannot use it directly. You have to ask with `upgrade()`, and the answer is an `Option`. If it is `Some`, you hold a real `Rc` as long as you use it. Nothing can be taken away from under you.
+
+`home_name` returns a `String`. The name belongs to the reef, so you need a copy of it.
+@th
+ลองนึกว่าแนวปะการังรู้จักปลาของมัน และปลาแต่ละตัวรู้จักแนวปะการัง ทั้งหมดด้วย `Rc` ปลาทำให้แนวปะการังยังอยู่ และแนวปะการังทำให้ปลายังอยู่ แม้ไม่มีใครต้องใช้แล้ว ตัวนับก็ค้างที่ 1 ตลอดไป หน่วยความจำจะหายไปจนกว่าโปรแกรมจะจบ นี่เป็นการรั่วไม่กี่แบบที่ Rust ไม่ได้ป้องกัน
+
+ทางแก้คือเรื่องบทบาท ใครเป็นเจ้าของใคร แนวปะการังเป็นเจ้าของปลา ส่วนปลาแค่ *รู้* ว่าบ้านอยู่ที่ไหน การรู้ใช้ `Weak`
+
+[1]
+
+`Weak` ไม่นับเป็นเจ้าของ ค่าจึงอาจหายไประหว่างนั้น เราเลยใช้มันตรง ๆ ไม่ได้ ต้องถามด้วย `upgrade()` ซึ่งตอบเป็น `Option` ถ้าได้ `Some` เราจะถือ `Rc` จริงไว้ตลอดช่วงที่ใช้ ไม่มีใครดึงมันออกไปได้
+
+`home_name` ส่ง `String` กลับ แต่ชื่อเป็นของแนวปะการัง จึงต้องทำสำเนา
+
+#more pointers-hard-3
+Two closures never have the same type, not even if they look alike. So `vec![|x| x + 1, |x| x * k]` does not work in general. A box around each one makes them equal from outside: `Box<dyn Fn(i32) -> i32>`.
+
+```
+fn main() {
+    let bonus = 5;
+    let rules: Vec<Box<dyn Fn(i32) -> i32>> = vec![
+        Box::new(|n| n * 2),
+        Box::new(move |n| n + bonus),
+    ];
+    for rule in &rules {
+        println!("{}", rule(10));
+    }
+}
+// prints 20
+// prints 15
+```
+
+About `step`: it takes the pipeline *by value*, changes it and gives it back. Only in this way can you write `Pipeline::new().step(…).step(…)`. You need `mut self` for it. This pattern is called *builder*.
+
+What is `'static` for in `impl Fn(i32) -> i32 + 'static`? The box may live as long as it likes. So the closure must not borrow anything that could disappear earlier. `'static` as a condition means: "holds no short-lived references". If you forget it, you read `the parameter type may not live long enough`, together with the solution.
+
+In `run`, one number wanders through all the steps. A `for` loop with a `mut` variable does it, or a `fold`.
+@th
+closure สองตัวไม่เคยเป็นชนิดเดียวกัน แม้จะหน้าตาเหมือนกันก็ตาม `vec![|x| x + 1, |x| x * k]` จึงมักใช้ไม่ได้ พอห่อแต่ละตัวด้วยกล่อง มันจะเหมือนกันจากข้างนอก คือ `Box<dyn Fn(i32) -> i32>`
+
+[1]
+
+เรื่อง `step` มันรับ pipeline *มาเป็นเจ้าของ* แก้ แล้วส่งกลับ ต้องทำแบบนี้ถึงจะเขียน `Pipeline::new().step(…).step(…)` ได้ และต้องใช้ `mut self` รูปแบบนี้เรียกว่า *builder*
+
+`'static` ใน `impl Fn(i32) -> i32 + 'static` มีไว้ทำอะไร กล่องอาจอยู่ได้นานเท่าไรก็ได้ closure จึงห้ามยืมอะไรที่อาจหายไปก่อน `'static` ที่เป็นเงื่อนไขแปลว่า "ไม่ได้ถือ reference อายุสั้นไว้" ถ้าลืมจะเจอ `the parameter type may not live long enough` พร้อมวิธีแก้
+
+ใน `run` ตัวเลขหนึ่งตัวเดินผ่านทุกขั้น จะใช้ลูป `for` กับตัวแปร `mut` หรือใช้ `fold` ก็ได้
+
+#more pointers-hard-4
+Try to write `let next = self.head;`. Rust refuses: `cannot move out of self.head which is behind a mutable reference`. The list is only lent to you. If you took a part out of it, there would be a hole, and a hole is not allowed for even a moment.
+
+`take()` solves it by putting something back at once:
+
+```
+let mut pocket = Some("coin");
+let out = pocket.take();
+println!("{out:?} {pocket:?}"); // prints Some("coin") None
+```
+
+Now draw it on paper. It really helps.
+
+`push`, with the list `2 -> 1`:
+
+- Take the old chain out of `head`. For a moment the list is empty.
+- Build a new node whose `next` is the old chain.
+- Put the new node into `head`. Now it is `3 -> 2 -> 1`.
+
+`pop` goes the other way. Take the first node out, put the rest of it into `head`, and give back the value. If there is no node, `?` ends the function with `None`.
+
+A node in a box can be taken apart. You may move `node.next` away and still read `node.value` afterwards, because they are two different fields.
+
+In practice you will nearly always use a `Vec`. It is faster. But whoever can write a linked list in Rust has understood ownership.
+@th
+ลองเขียน `let next = self.head;` Rust จะไม่ยอม คือ `cannot move out of self.head which is behind a mutable reference` ลิสต์แค่ถูกยืมมา ถ้าหยิบส่วนหนึ่งออกไปจะเกิดรู ซึ่งห้ามมีแม้แต่ชั่วขณะ
+
+`take()` แก้เรื่องนี้โดยใส่อะไรคืนให้ทันที:
+
+[1]
+
+ทีนี้ให้วาดลงกระดาษ ช่วยได้จริง ๆ
+
+`push` กับลิสต์ `2 -> 1`:
+
+- หยิบโซ่เดิมออกจาก `head` ชั่วขณะหนึ่งลิสต์จะว่าง
+- สร้าง node ใหม่ที่ `next` เป็นโซ่เดิม
+- ใส่ node ใหม่ลงใน `head` ตอนนี้เป็น `3 -> 2 -> 1`
+
+`pop` ทำกลับกัน หยิบ node แรกออกมา ใส่ส่วนที่เหลือของมันลงใน `head` แล้วส่งค่ากลับ ถ้าไม่มี node เลย `?` จะจบฟังก์ชันพร้อม `None`
+
+node ที่อยู่ในกล่องแยกส่วนได้ ย้าย `node.next` ออกไปแล้วยังอ่าน `node.value` ได้ เพราะเป็นคนละ field
+
+ในงานจริงแทบทุกครั้งจะใช้ `Vec` ซึ่งเร็วกว่า แต่ใครเขียน linked list ใน Rust ได้ แปลว่าเข้าใจเรื่องความเป็นเจ้าของแล้ว
+
+#more pointers-hard-5
+Look at the parts one by one. Everything is known:
+
+- `Vec<Box<dyn Listener>>`: many different listeners in one list.
+- `Rc<RefCell<Vec<String>>>`: one log that all of them write to.
+- `RefCell<u32>` in the counter: `hear` has only `&self`, but the counter must go up.
+
+`type Log = …;` gives a long type a short name. It is still the same type.
+
+```
+use std::cell::RefCell;
+use std::rc::Rc;
+
+type Shared = Rc<RefCell<String>>;
+
+fn add(to: &Shared, text: &str) {
+    to.borrow_mut().push_str(text);
+}
+
+fn main() {
+    let a: Shared = Rc::new(RefCell::new(String::new()));
+    let b = Rc::clone(&a);
+    add(&a, "tick ");
+    add(&b, "tock");
+    println!("{}", a.borrow()); // prints tick tock
+}
+```
+
+Work in this order: the two `impl Listener` blocks first, then `Room`. `send` is only a loop that tells every listener.
+
+In `Counter`, first count up and then write. Keep the two borrowings apart. If you still hold the `borrow_mut()` of the counter while you read it with `borrow()`, the program stops with a panic. A separate line for each is safe.
+
+This pattern is called *observer*. Buttons in a user interface work like this: the button does not know who is listening, it only calls out.
+@th
+ให้ดูทีละส่วน ทุกอย่างรู้จักแล้ว:
+
+- `Vec<Box<dyn Listener>>` คือผู้ฟังหลายแบบในรายการเดียว
+- `Rc<RefCell<Vec<String>>>` คือสมุดบันทึกเล่มเดียวที่ทุกคนเขียนลงไป
+- `RefCell<u32>` ในตัวนับ เพราะ `hear` มีแค่ `&self` แต่ตัวนับต้องเพิ่ม
+
+`type Log = …;` ตั้งชื่อสั้นให้ชนิดที่ยาว มันยังเป็นชนิดเดิม
+
+[1]
+
+ให้ทำตามลำดับนี้ คือบล็อก `impl Listener` สองบล็อกก่อน แล้วค่อยทำ `Room` ส่วน `send` เป็นแค่ลูปที่บอกผู้ฟังทุกคน
+
+ใน `Counter` ให้นับเพิ่มก่อนแล้วค่อยเขียน และแยกการยืมสองครั้งออกจากกัน ถ้ายังถือ `borrow_mut()` ของตัวนับไว้ขณะที่อ่านมันด้วย `borrow()` โปรแกรมจะ panic แยกคนละบรรทัดจะปลอดภัย
+
+รูปแบบนี้เรียกว่า *observer* ปุ่มบนหน้าจอทำงานแบบนี้ คือปุ่มไม่รู้ว่าใครฟังอยู่ มันแค่ประกาศออกไป

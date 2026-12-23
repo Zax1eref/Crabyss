@@ -1,0 +1,24 @@
+[workspace]
+resolver = "2"
+members = ["crates/core", "crates/runner", "crates/swarm", "crates/web", "crates/play", "crates/xtask"]
+default-members = ["crates/play"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+
+[profile.release]
+strip = true
+
+[profile.wasm]
+inherits = "release"
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+# wasm-bindgen needs the feature list that stripping would remove.
+strip = false
+
+# The game screen should be small, but the sea has to be fast.
+[profile.wasm.package.crabyss-swarm]
+opt-level = 3

@@ -1,0 +1,809 @@
+The 17 parts of the final program, one for each topic, in the order of the topics.
+Same format as the topic files. `goal_main.rs` joins them.
+
+#stage The title | ชื่อเรื่อง
+@learn
+Every program introduces itself. Yours starts with one line of text, and everything after it is a million fish.
+
+This part is a function called `banner`. The finished program calls it first.
+@learn.th
+โปรแกรมทุกตัวต้องแนะนำตัวก่อน ของคุณเริ่มด้วยข้อความหนึ่งบรรทัด แล้วหลังจากนั้นคือปลาหนึ่งล้านตัว
+
+ชิ้นนี้เป็นฟังก์ชันชื่อ `banner` โปรแกรมที่เสร็จแล้วจะเรียกมันเป็นอย่างแรก
+@task
+Make `banner` print `A million fish`
+@task.th
+ทำให้ `banner` พิมพ์ `A million fish`
+@code
+fn banner() {
+
+}
+@solution
+fn banner() {
+    println!("A million fish");
+}
+@output
+A million fish
+@main
+banner();
+@hint
+It is the same `println!` as in the first stage, now inside `banner`.
+@hint.th
+ใช้ `println!` แบบเดียวกับด่านแรก แค่ย้ายมาอยู่ใน `banner`
+
+#stage The size of the sea | ขนาดของทะเล
+@learn
+The whole program needs to know how big the sea is and how many fish live in it. Values that never change, and that every function may read, are constants.
+
+The compiler puts a constant straight into the code that uses it, so reading one costs nothing while the program runs.
+@learn.th
+ทั้งโปรแกรมต้องรู้ว่าทะเลใหญ่แค่ไหนและมีปลากี่ตัว ค่าที่ไม่มีวันเปลี่ยนและทุกฟังก์ชันอ่านได้คือค่าคงที่ (constant)
+
+คอมไพเลอร์ใส่ค่าคงที่ลงไปในโค้ดที่เรียกใช้โดยตรง ตอนโปรแกรมทำงานจึงอ่านค่าได้โดยไม่เสียเวลาเลย
+@task
+Set the sea to 1600 wide and 900 high, and `FISH` to one million. Write the million with underscores so people can read it.
+@task.th
+ตั้งทะเลให้กว้าง 1600 สูง 900 และให้ `FISH` เป็นหนึ่งล้าน เขียนเลขล้านโดยคั่นด้วยขีดล่างให้คนอ่านง่าย
+@code
+const WIDTH: f32 = 10.0;
+const HEIGHT: f32 = 10.0;
+const FISH: usize = 1;
+@solution
+const WIDTH: f32 = 1600.0;
+const HEIGHT: f32 = 900.0;
+const FISH: usize = 1_000_000;
+@checks
+check!(WIDTH, 1600.0);
+check!(HEIGHT, 900.0);
+check!(FISH, 1000000);
+@need 1_000_000
+@hint
+An `f32` needs a decimal point: `1600.0`. The million is `1_000_000`.
+@hint.th
+`f32` ต้องมีจุดทศนิยม เช่น `1600.0` ส่วนหนึ่งล้านคือ `1_000_000`
+
+#stage A grid over the sea | ตารางบนผืนทะเล
+@learn
+A fish that looks at every other fish would need a million times a million looks. Instead, we lay a grid of square cells over the sea, and each fish only looks at its own cell.
+
+How many cells fit? That is a calculation with decimals whose answer is a whole number, so it needs `as usize`.
+@learn.th
+ถ้าปลาแต่ละตัวต้องมองปลาทุกตัว จะต้องมองหนึ่งล้านคูณหนึ่งล้านครั้ง เราจึงวางตารางสี่เหลี่ยมทับลงบนทะเล แล้วให้ปลาแต่ละตัวมองแค่ช่องของตัวเอง
+
+มีได้กี่ช่อง? การคำนวณนี้ใช้ทศนิยมแต่คำตอบเป็นจำนวนเต็ม จึงต้องใช้ `as usize`
+@task
+Work out `COLUMNS` and `ROWS` from `WIDTH`, `HEIGHT` and `CELL`.
+@task.th
+คำนวณ `COLUMNS` กับ `ROWS` จาก `WIDTH`, `HEIGHT` และ `CELL`
+@code
+const CELL: f32 = 10.0;
+const COLUMNS: usize = 1;
+const ROWS: usize = 1;
+@solution
+const CELL: f32 = 10.0;
+const COLUMNS: usize = (WIDTH / CELL) as usize;
+const ROWS: usize = (HEIGHT / CELL) as usize;
+@checks
+check!(COLUMNS, 160);
+check!(ROWS, 90);
+@need WIDTH / CELL ;; HEIGHT / CELL ;; as usize
+@hint
+Divide first, inside brackets, then turn the result into a `usize`: `(WIDTH / CELL) as usize`.
+@hint.th
+หารก่อนโดยใส่วงเล็บ แล้วค่อยแปลงผลเป็น `usize` เช่น `(WIDTH / CELL) as usize`
+
+#stage Which cell is it in? | อยู่ช่องไหน
+@learn
+The cells are numbered like words on a page: the first row from left to right, then the next row.
+
+So the number of a cell is `row * COLUMNS + column`. The finished program asks this question over a million times for every step, and the compiler turns it into a handful of instructions.
+
+A fish exactly on the far edge would land outside the grid. `.min(COLUMNS - 1)` keeps it in the last column.
+@learn.th
+ช่องเรียงเลขเหมือนคำบนหน้ากระดาษ แถวแรกจากซ้ายไปขวา แล้วต่อแถวถัดไป
+
+เลขของช่องจึงเป็น `row * COLUMNS + column` โปรแกรมที่เสร็จแล้วจะถามคำถามนี้มากกว่าหนึ่งล้านครั้งในทุกก้าว และคอมไพเลอร์แปลงมันเหลือคำสั่งไม่กี่คำสั่ง
+
+ปลาที่อยู่ตรงขอบพอดีจะหลุดออกนอกตาราง `.min(COLUMNS - 1)` ช่วยให้มันอยู่ในคอลัมน์สุดท้าย
+@task
+Write `cell_of`. It gets a position and returns the number of the cell.
+@task.th
+เขียน `cell_of` ที่รับตำแหน่งแล้วคืนเลขของช่อง
+@code
+fn cell_of(x: f32, y: f32) -> usize {
+    let column = (x / CELL) as usize;
+    let row = (y / CELL) as usize;
+    0
+}
+@solution
+fn cell_of(x: f32, y: f32) -> usize {
+    let column = ((x / CELL) as usize).min(COLUMNS - 1);
+    let row = ((y / CELL) as usize).min(ROWS - 1);
+    row * COLUMNS + column
+}
+@checks
+check!(cell_of(0.0, 0.0), 0);
+check!(cell_of(25.0, 0.0), 2);
+check!(cell_of(5.0, 10.0), 160);
+check!(cell_of(1599.0, 899.0), 14399);
+check!(cell_of(1600.0, 900.0), 14399);
+@hint
+Put each number in brackets before `.min`: `((x / CELL) as usize).min(COLUMNS - 1)`. The last line is the sum from the lesson, without a semicolon.
+@hint.th
+ใส่วงเล็บก่อนเรียก `.min` เช่น `((x / CELL) as usize).min(COLUMNS - 1)` บรรทัดสุดท้ายคือสูตรในบทเรียน ไม่มีเซมิโคลอน
+
+#stage No edge of the world | โลกที่ไม่มีขอบ
+@learn
+A fish that swims out on the right should come back in on the left. Then the sea has no walls, and no fish is ever lost.
+
+That is one small decision for every fish, twice a step: once for left and right, once for up and down.
+@learn.th
+ปลาที่ว่ายออกทางขวาควรกลับเข้ามาทางซ้าย ทะเลจะได้ไม่มีกำแพง และไม่มีปลาตัวไหนหายไป
+
+นี่คือการตัดสินใจเล็ก ๆ ของปลาทุกตัว ก้าวละสองครั้ง ครั้งหนึ่งสำหรับซ้ายขวา อีกครั้งสำหรับบนล่าง
+@task
+Write `wrap`. Below 0, add `size`. At `size` or above, subtract it. Otherwise leave the value alone.
+@task.th
+เขียน `wrap` ถ้าค่าต่ำกว่า 0 ให้บวก `size` ถ้าเท่ากับ `size` หรือมากกว่าให้ลบออก นอกนั้นไม่ต้องเปลี่ยน
+@code
+fn wrap(value: f32, size: f32) -> f32 {
+    value
+}
+@solution
+fn wrap(value: f32, size: f32) -> f32 {
+    if value < 0.0 {
+        value + size
+    } else if value >= size {
+        value - size
+    } else {
+        value
+    }
+}
+@checks
+check!(wrap(50.0, 100.0), 50.0);
+check!(wrap(-1.0, 100.0), 99.0);
+check!(wrap(103.0, 100.0), 3.0);
+check!(wrap(100.0, 100.0), 0.0);
+check!(wrap(0.0, 100.0), 0.0);
+@need if ;; else
+@hint
+Three branches: `if`, `else if`, `else`. Each ends with a value and no semicolon.
+@hint.th
+มีสามทาง คือ `if`, `else if` และ `else` แต่ละทางจบด้วยค่าโดยไม่มีเซมิโคลอน
+
+#stage Sign your work | เซ็นชื่อบนผลงาน
+@learn
+This program is yours, so it should say so. `sign` takes the title, adds your name and hands the title back.
+
+Because `sign` owns the text while it works on it, the text moves in and out without being copied. The same rule lets a million fish stay in one place in memory, with no garbage collector.
+@learn.th
+โปรแกรมนี้เป็นของคุณ มันจึงควรบอกชื่อคุณ `sign` รับชื่อเรื่องมา ต่อชื่อคุณเข้าไป แล้วส่งคืน
+
+ระหว่างทำงาน `sign` เป็นเจ้าของข้อความนั้น ข้อความจึงย้ายเข้าออกได้โดยไม่ต้องคัดลอก กฎเดียวกันนี้ทำให้ปลาหนึ่งล้านตัวอยู่ที่เดียวในหน่วยความจำ โดยไม่ต้องมี garbage collector
+@task
+Add ` by ` and your own name to the end of `title`, then return it.
+@task.th
+ต่อ ` by ` และชื่อของคุณเข้าไปท้าย `title` แล้วคืนมันกลับไป
+@code
+fn sign(title: String) -> String {
+    title
+}
+@solution
+fn sign(mut title: String) -> String {
+    title.push_str(" by Ferro");
+    title
+}
+@checks
+check!(sign(String::from("A million fish")).starts_with("A million fish by "), true);
+check!(sign(String::from("A million fish")).len() > 18, true);
+@need push_str
+@ban clone
+@hint
+To change `title` it has to be `mut title: String`. Then `title.push_str(" by ...");` and `title` on the last line.
+@hint.th
+ถ้าจะแก้ `title` ต้องเขียน `mut title: String` จากนั้น `title.push_str(" by ...");` แล้วปิดท้ายด้วย `title`
+
+#stage Count every fish | นับปลาให้ครบ
+@learn
+The program paints the sea into a list of numbers, one for each cell: how many fish are there. The same list is used again for every picture, so nothing new has to be reserved.
+
+One function only looks at the list, so it borrows it with `&`. The other one empties it, so it borrows it with `&mut`.
+@learn.th
+โปรแกรมวาดทะเลเป็นรายการตัวเลข ช่องละหนึ่งตัว บอกว่ามีปลากี่ตัวอยู่ตรงนั้น ทุกภาพใช้รายการเดิมซ้ำ จึงไม่ต้องจองหน่วยความจำใหม่
+
+ฟังก์ชันหนึ่งแค่ดูรายการ จึงยืมด้วย `&` อีกฟังก์ชันล้างรายการ จึงยืมด้วย `&mut`
+@task
+`count_fish` returns the sum of the whole picture. `clear` sets every number to 0. At the end, `count_fish` proves that not one of the million got lost.
+@task.th
+`count_fish` คืนผลรวมของทั้งภาพ ส่วน `clear` ตั้งทุกตัวเลขเป็น 0 ตอนจบ `count_fish` จะพิสูจน์ว่าปลาทั้งล้านไม่หายไปสักตัว
+@code
+fn count_fish(picture: &[u32]) -> u32 {
+    0
+}
+
+fn clear(picture: &mut [u32]) {
+
+}
+@solution
+fn count_fish(picture: &[u32]) -> u32 {
+    let mut total = 0;
+    for count in picture {
+        total += count;
+    }
+    total
+}
+
+fn clear(picture: &mut [u32]) {
+    for count in picture {
+        *count = 0;
+    }
+}
+@checks
+let mut small = [3, 1, 4];
+check!(count_fish(&small), 8);
+clear(&mut small);
+check!(small, [0, 0, 0]);
+check!(count_fish(&[]), 0);
+@hint
+In `clear`, the loop `for count in picture` gives you a `&mut u32`. Write through it with `*count = 0;`.
+@hint.th
+ใน `clear` ลูป `for count in picture` จะให้ `&mut u32` มา เขียนค่าผ่านมันด้วย `*count = 0;`
+
+#stage A fish | ปลาหนึ่งตัว
+@learn
+Here it is, the thing we need a million of. A fish has a position, `x` and `y`, and a speed, `vx` and `vy`.
+
+Four `f32` values take 16 bytes. Rust adds nothing to that: no header, no pointer. A million fish take exactly 16 million bytes, side by side.
+@learn.th
+มาแล้ว สิ่งที่เราต้องมีหนึ่งล้านชิ้น ปลาหนึ่งตัวมีตำแหน่ง `x` กับ `y` และความเร็ว `vx` กับ `vy`
+
+`f32` สี่ค่าใช้ 16 ไบต์ Rust ไม่แอบเพิ่มอะไรเลย ไม่มีหัวข้อมูล ไม่มีพอยน์เตอร์ ปลาหนึ่งล้านตัวใช้ 16 ล้านไบต์พอดี เรียงติดกัน
+@task
+Give `Fish` its four `f32` fields. Then write `swim`: add the speed to the position, and `wrap` it with `WIDTH` and `HEIGHT`.
+@task.th
+ใส่ฟิลด์ `f32` สี่ตัวให้ `Fish` แล้วเขียน `swim` ให้บวกความเร็วเข้ากับตำแหน่ง และ `wrap` ด้วย `WIDTH` กับ `HEIGHT`
+@code
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Fish {
+    // x, y, vx, vy
+}
+
+impl Fish {
+    fn swim(&mut self) {
+
+    }
+}
+@solution
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Fish {
+    x: f32,
+    y: f32,
+    vx: f32,
+    vy: f32,
+}
+
+impl Fish {
+    fn swim(&mut self) {
+        self.x = wrap(self.x + self.vx, WIDTH);
+        self.y = wrap(self.y + self.vy, HEIGHT);
+    }
+}
+@checks
+let mut fish = Fish { x: 10.0, y: 1.0, vx: 2.0, vy: -3.0 };
+fish.swim();
+check!(fish.x, 12.0);
+check!(fish.y, 898.0);
+check!((fish.vx, fish.vy), (2.0, -3.0));
+check!(std::mem::size_of::<Fish>(), 16);
+@need wrap(
+@hint
+`self.x = wrap(self.x + self.vx, WIDTH);` and the same for `y` with `HEIGHT`.
+@hint.th
+`self.x = wrap(self.x + self.vx, WIDTH);` แล้วทำแบบเดียวกันกับ `y` โดยใช้ `HEIGHT`
+
+#stage Company or space | อยากมีเพื่อนหรืออยากมีที่ว่าง
+@learn
+A shoal forms because each fish follows one simple rule: swim to the others when it is lonely, and away from them when it is packed.
+
+An enum names the three moods, and `match` makes sure that you handle each one. A mood takes a single byte, and usually the compiler removes even that.
+@learn.th
+ฝูงปลาเกิดขึ้นเพราะปลาแต่ละตัวทำตามกฎง่าย ๆ ข้อเดียว ถ้าเหงาก็ว่ายเข้าหาเพื่อน ถ้าแน่นไปก็ว่ายหนี
+
+enum ตั้งชื่อให้อารมณ์ทั้งสามแบบ และ `match` บังคับให้คุณจัดการครบทุกแบบ อารมณ์หนึ่งแบบใช้แค่หนึ่งไบต์ และส่วนใหญ่คอมไพเลอร์ตัดทิ้งได้แม้แต่ไบต์นั้น
+@task
+`crowd` compares the fish in a cell with the usual number. Fewer than usual is `Lonely`, more than three times the usual is `Packed`, anything else is `Fine`.
+
+`pull` returns 0.08 for `Lonely`, 0.02 for `Fine` and -0.1 for `Packed`.
+@task.th
+`crowd` เทียบจำนวนปลาในช่องกับจำนวนปกติ ถ้าน้อยกว่าปกติเป็น `Lonely` ถ้ามากกว่าสามเท่าของปกติเป็น `Packed` นอกนั้นเป็น `Fine`
+
+`pull` คืน 0.08 สำหรับ `Lonely`, 0.02 สำหรับ `Fine` และ -0.1 สำหรับ `Packed`
+@code
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Crowd {
+    Lonely,
+    Fine,
+    Packed,
+}
+
+fn crowd(count: u32, usual: u32) -> Crowd {
+    Crowd::Fine
+}
+
+impl Crowd {
+    fn pull(self) -> f32 {
+        0.0
+    }
+}
+@solution
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Crowd {
+    Lonely,
+    Fine,
+    Packed,
+}
+
+fn crowd(count: u32, usual: u32) -> Crowd {
+    if count < usual {
+        Crowd::Lonely
+    } else if count > usual * 3 {
+        Crowd::Packed
+    } else {
+        Crowd::Fine
+    }
+}
+
+impl Crowd {
+    fn pull(self) -> f32 {
+        match self {
+            Crowd::Lonely => 0.08,
+            Crowd::Fine => 0.02,
+            Crowd::Packed => -0.1,
+        }
+    }
+}
+@checks
+check!(crowd(5, 10), Crowd::Lonely);
+check!(crowd(10, 10), Crowd::Fine);
+check!(crowd(30, 10), Crowd::Fine);
+check!(crowd(31, 10), Crowd::Packed);
+check!(Crowd::Lonely.pull(), 0.08);
+check!(Crowd::Fine.pull(), 0.02);
+check!(Crowd::Packed.pull(), -0.1);
+@need match self
+@hint
+`crowd` is an `if`, `else if`, `else`. `pull` is a `match self` with one arm for each mood, such as `Crowd::Lonely => 0.08,`.
+@hint.th
+`crowd` ใช้ `if`, `else if`, `else` ส่วน `pull` ใช้ `match self` มีหนึ่งแขนต่อหนึ่งอารมณ์ เช่น `Crowd::Lonely => 0.08,`
+
+#stage Hatch the shoal | ฟักฝูงปลา
+@learn
+Now we fill the sea. A `Vec` that knows its size from the start asks for memory once, even for a million fish. That is what `Vec::with_capacity(count)` does.
+
+`dice` is ready for you. It gives a number from 0 up to 1 that looks random. Every call changes `seed`, so every fish is different.
+@learn.th
+ได้เวลาเติมปลาลงทะเล `Vec` ที่รู้ขนาดตั้งแต่แรกจะขอหน่วยความจำแค่ครั้งเดียว ต่อให้เป็นปลาล้านตัว นั่นคือหน้าที่ของ `Vec::with_capacity(count)`
+
+`dice` เตรียมไว้ให้แล้ว มันให้ตัวเลขตั้งแต่ 0 แต่ไม่ถึง 1 ที่ดูเหมือนสุ่ม ทุกครั้งที่เรียก `seed` จะเปลี่ยน ปลาจึงไม่ซ้ำกัน
+@task
+Complete `hatch`: push `count` fish. Each gets a random place in the sea, and a speed between -2 and 2 in both directions.
+@task.th
+เติม `hatch` ให้ push ปลา `count` ตัว แต่ละตัวได้ตำแหน่งสุ่มในทะเล และความเร็วระหว่าง -2 ถึง 2 ทั้งสองทิศ
+@code
+fn dice(seed: &mut u32) -> f32 {
+    *seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+    (*seed >> 8) as f32 / 16777216.0
+}
+
+fn hatch(count: usize) -> Vec<Fish> {
+    let mut seed = 7;
+    let mut shoal = Vec::with_capacity(count);
+
+    shoal
+}
+@solution
+fn dice(seed: &mut u32) -> f32 {
+    *seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+    (*seed >> 8) as f32 / 16777216.0
+}
+
+fn hatch(count: usize) -> Vec<Fish> {
+    let mut seed = 7;
+    let mut shoal = Vec::with_capacity(count);
+    for _ in 0..count {
+        shoal.push(Fish {
+            x: dice(&mut seed) * WIDTH,
+            y: dice(&mut seed) * HEIGHT,
+            vx: dice(&mut seed) * 4.0 - 2.0,
+            vy: dice(&mut seed) * 4.0 - 2.0,
+        });
+    }
+    shoal
+}
+@checks
+let shoal = hatch(500);
+check!(shoal.len(), 500);
+check!(shoal.iter().all(|f| f.x >= 0.0 && f.x <= WIDTH && f.y >= 0.0 && f.y <= HEIGHT), true);
+check!(shoal.iter().any(|f| f.x > WIDTH * 0.9) && shoal.iter().any(|f| f.y > HEIGHT * 0.9), true);
+check!(shoal.iter().all(|f| f.vx.abs() <= 2.0 && f.vy.abs() <= 2.0), true);
+check!(shoal.iter().any(|f| f.vx < -1.0) && shoal.iter().any(|f| f.vy > 1.0), true);
+check!(shoal[0] == shoal[1], false);
+@need push
+@hint
+`dice(&mut seed) * WIDTH` is a place from left to right. `dice(&mut seed) * 4.0 - 2.0` is a speed from -2 to 2.
+@hint.th
+`dice(&mut seed) * WIDTH` คือตำแหน่งจากซ้ายไปขวา ส่วน `dice(&mut seed) * 4.0 - 2.0` คือความเร็วตั้งแต่ -2 ถึง 2
+
+#stage Here comes the shark | ฉลามมาแล้ว
+@learn
+A shoal is at its best when something chases it. The shark swims in a big loop, and all we ask is where it is after a number of steps.
+
+How it works that out is its own business. A module lets the program use `shark::place` and hides the rest. `use super::{HEIGHT, WIDTH};` brings in the two constants from outside.
+@learn.th
+ฝูงปลาสวยที่สุดตอนมีอะไรไล่ ฉลามว่ายเป็นวงใหญ่ และเราถามแค่ว่าหลังจากกี่ก้าวมันอยู่ที่ไหน
+
+มันคำนวณอย่างไรเป็นเรื่องภายในของมัน module ทำให้โปรแกรมใช้ `shark::place` ได้และซ่อนส่วนที่เหลือไว้ `use super::{HEIGHT, WIDTH};` นำค่าคงที่สองตัวจากข้างนอกเข้ามา
+@task
+Move both functions into a module called `shark`. Only `place` may be used from outside.
+@task.th
+ย้ายทั้งสองฟังก์ชันเข้าไปใน module ชื่อ `shark` โดยให้ข้างนอกใช้ได้แค่ `place`
+@code
+fn angle(step: usize) -> f32 {
+    step as f32 * 0.015
+}
+
+fn place(step: usize) -> (f32, f32) {
+    let a = angle(step);
+    (WIDTH * (0.5 + 0.35 * a.cos()), HEIGHT * (0.5 + 0.35 * (a * 2.0).sin()))
+}
+@solution
+mod shark {
+    use super::{HEIGHT, WIDTH};
+
+    fn angle(step: usize) -> f32 {
+        step as f32 * 0.015
+    }
+
+    pub fn place(step: usize) -> (f32, f32) {
+        let a = angle(step);
+        (WIDTH * (0.5 + 0.35 * a.cos()), HEIGHT * (0.5 + 0.35 * (a * 2.0).sin()))
+    }
+}
+@checks
+let (x, y) = shark::place(0);
+check!((x.round(), y.round()), (1360.0, 450.0));
+check!(shark::place(0) == shark::place(1), false);
+check!((0..1000).map(shark::place).all(|(x, y)| x > 0.0 && x < WIDTH && y > 0.0 && y < HEIGHT), true);
+@need mod shark ;; pub fn place
+@ban pub fn angle
+@hint
+Write `mod shark { ... }` around both, put `use super::{HEIGHT, WIDTH};` at the top inside it, and `pub` in front of `fn place`.
+@hint.th
+ครอบทั้งสองฟังก์ชันด้วย `mod shark { ... }` ใส่ `use super::{HEIGHT, WIDTH};` ไว้บนสุดข้างใน และใส่ `pub` หน้า `fn place`
+
+#stage How many fish, please? | ขอปลากี่ตัวดี
+@learn
+When you run the finished program at home, you can ask for another number of fish: `cargo run --release 5000000`. That number arrives as text, and people type all sorts of things.
+
+A `Result` makes the program answer with a clear sentence instead of a crash.
+@learn.th
+เมื่อเอาโปรแกรมที่เสร็จแล้วไปรันที่บ้าน คุณสั่งจำนวนปลาเองได้ เช่น `cargo run --release 5000000` ตัวเลขนั้นมาเป็นข้อความ และคนพิมพ์ได้สารพัด
+
+`Result` ทำให้โปรแกรมตอบเป็นประโยคที่ชัดเจนแทนที่จะพัง
+@task
+Write `read_size`. Text that is not a number gives the error `not a number`. The number 0 gives `no fish`. More than 20 million gives `too many fish`. Otherwise return the number.
+@task.th
+เขียน `read_size` ถ้าข้อความไม่ใช่ตัวเลขให้ error `not a number` ถ้าเป็น 0 ให้ `no fish` ถ้าเกิน 20 ล้านให้ `too many fish` นอกนั้นคืนตัวเลข
+@code
+fn read_size(text: &str) -> Result<usize, String> {
+    Ok(FISH)
+}
+@solution
+fn read_size(text: &str) -> Result<usize, String> {
+    let count: usize = text.trim().parse().map_err(|_| "not a number".to_string())?;
+    if count == 0 {
+        return Err("no fish".to_string());
+    }
+    if count > 20_000_000 {
+        return Err("too many fish".to_string());
+    }
+    Ok(count)
+}
+@checks
+check!(read_size("2500"), Ok(2500));
+check!(read_size("lots"), Err("not a number".to_string()));
+check!(read_size("0"), Err("no fish".to_string()));
+check!(read_size("20000000"), Ok(20000000));
+check!(read_size("20000001"), Err("too many fish".to_string()));
+@ban unwrap() ;; panic!
+@hint
+`text.trim().parse().map_err(|_| "not a number".to_string())?` gives the number or leaves the function. After that, two `if` with `return Err(...)`.
+@hint.th
+`text.trim().parse().map_err(|_| "not a number".to_string())?` ให้ตัวเลขหรือออกจากฟังก์ชันทันที หลังจากนั้นใช้ `if` สองตัวกับ `return Err(...)`
+
+#stage Things you can draw | สิ่งที่วาดได้
+@learn
+Fish are not the only thing in the sea. Anything that knows its place can be drawn, and a trait says exactly that.
+
+`draw` is written once, in the trait. For each type Rust makes its own fast copy, so a million calls cost no more than code you wrote by hand.
+@learn.th
+ในทะเลไม่ได้มีแค่ปลา อะไรก็ตามที่รู้ตำแหน่งของตัวเองย่อมวาดได้ และ trait บอกสิ่งนั้นตรง ๆ
+
+`draw` เขียนแค่ครั้งเดียวใน trait แล้ว Rust สร้างฉบับที่เร็วสำหรับแต่ละชนิดให้เอง เรียกหนึ่งล้านครั้งจึงไม่ช้ากว่าโค้ดที่คุณเขียนเองทีละอัน
+@task
+Give the trait `Drawn` a `place` that returns `(f32, f32)`, and a finished `draw` that adds 1 to the right cell of the picture. Then implement it for `Fish`.
+@task.th
+ให้ trait `Drawn` มี `place` ที่คืน `(f32, f32)` และมี `draw` ที่เขียนเสร็จแล้ว ซึ่งบวก 1 ให้ช่องที่ถูกต้องของภาพ จากนั้น implement ให้ `Fish`
+@code
+trait Drawn {
+    // fn place ...
+
+    fn draw(&self, picture: &mut [u32]) {
+        // use self.place() and cell_of
+    }
+}
+@solution
+trait Drawn {
+    fn place(&self) -> (f32, f32);
+
+    fn draw(&self, picture: &mut [u32]) {
+        let (x, y) = self.place();
+        picture[cell_of(x, y)] += 1;
+    }
+}
+
+impl Drawn for Fish {
+    fn place(&self) -> (f32, f32) {
+        (self.x, self.y)
+    }
+}
+@checks
+let fish = Fish { x: 25.0, y: 10.0, vx: 0.0, vy: 0.0 };
+check!(fish.place(), (25.0, 10.0));
+let mut picture = vec![0; COLUMNS * ROWS];
+fish.draw(&mut picture);
+fish.draw(&mut picture);
+check!(picture[162], 2);
+check!(picture.iter().sum::<u32>(), 2);
+@need impl Drawn for Fish
+@hint
+In `draw`: `let (x, y) = self.place();` and then `picture[cell_of(x, y)] += 1;`. For `Fish`, `place` is just `(self.x, self.y)`.
+@hint.th
+ใน `draw` เขียน `let (x, y) = self.place();` แล้ว `picture[cell_of(x, y)] += 1;` สำหรับ `Fish` นั้น `place` คือ `(self.x, self.y)`
+
+#stage Look, do not copy | มองโดยไม่คัดลอก
+@learn
+To show the picture we need it row by row. Copying each row would work, but why move data that is already there?
+
+A `View` only borrows the picture and points into it. The lifetime `'a` is your promise that no view outlives its picture, and the compiler checks it before the program ever runs.
+@learn.th
+เวลาแสดงภาพเราต้องอ่านทีละแถว จะคัดลอกแต่ละแถวก็ได้ แต่จะย้ายข้อมูลที่มีอยู่แล้วไปทำไม
+
+`View` แค่ยืมภาพแล้วชี้เข้าไป lifetime `'a` คือคำสัญญาว่าจะไม่มี view ตัวไหนอยู่นานกว่าภาพของมัน และคอมไพเลอร์ตรวจให้ก่อนโปรแกรมจะได้รันเสียอีก
+@task
+Make `View` hold a borrowed picture. `row(n)` returns row `n`: the `COLUMNS` numbers that start at `n * COLUMNS`.
+@task.th
+ให้ `View` ถือภาพที่ยืมมา และ `row(n)` คืนแถวที่ `n` คือตัวเลข `COLUMNS` ตัวที่เริ่มจาก `n * COLUMNS`
+@code
+struct View {
+    picture: &[u32],
+}
+
+impl View {
+    fn row(&self, n: usize) -> &[u32] {
+        self.picture
+    }
+}
+@solution
+struct View<'a> {
+    picture: &'a [u32],
+}
+
+impl<'a> View<'a> {
+    fn row(&self, n: usize) -> &'a [u32] {
+        &self.picture[n * COLUMNS..(n + 1) * COLUMNS]
+    }
+}
+@checks
+let picture: Vec<u32> = (0..(COLUMNS * ROWS) as u32).collect();
+let last = {
+    let view = View { picture: &picture };
+    check!(view.row(0).len(), COLUMNS);
+    check!(view.row(1)[0], 160);
+    view.row(ROWS - 1)
+};
+check!(last[0], 14240);
+@need struct View<'a> ;; &'a [u32]
+@hint
+The lifetime goes in three places: `struct View<'a>`, `picture: &'a [u32]` and `impl<'a> View<'a>`. A row is `&self.picture[n * COLUMNS..(n + 1) * COLUMNS]`, and its type is `&'a [u32]`.
+@hint.th
+lifetime อยู่สามที่ คือ `struct View<'a>`, `picture: &'a [u32]` และ `impl<'a> View<'a>` แถวหนึ่งคือ `&self.picture[n * COLUMNS..(n + 1) * COLUMNS]` และมีชนิดเป็น `&'a [u32]`
+
+#stage Turn numbers into light | เปลี่ยนตัวเลขเป็นแสง
+@learn
+The program sends each picture to the screen as text, one character for a cell: `0` is dark, and 63 characters later is the brightest light.
+
+An iterator says what should happen to each number. The compiler melts the whole chain into one loop, as fast as one you write yourself.
+@learn.th
+โปรแกรมส่งแต่ละภาพขึ้นจอเป็นข้อความ ช่องละหนึ่งตัวอักษร `0` คือมืด และตัวอักษรที่ห่างไป 63 ตัวคือแสงที่สว่างที่สุด
+
+iterator บอกว่าจะทำอะไรกับตัวเลขแต่ละตัว คอมไพเลอร์หลอมทั้งสายให้เหลือลูปเดียว เร็วเท่ากับลูปที่คุณเขียนเอง
+@task
+Write `to_text` with `iter`, `map` and `collect`. The light of a cell is `n * 63 / brightest`, but never more than 63. The character is `(b'0' + light as u8) as char`.
+@task.th
+เขียน `to_text` ด้วย `iter`, `map` และ `collect` แสงของช่องคือ `n * 63 / brightest` แต่ไม่เกิน 63 ตัวอักษรคือ `(b'0' + light as u8) as char`
+@code
+fn to_text(row: &[u32], brightest: u32) -> String {
+    String::new()
+}
+@solution
+fn to_text(row: &[u32], brightest: u32) -> String {
+    row.iter()
+        .map(|n| {
+            let light = (n * 63 / brightest).min(63);
+            (b'0' + light as u8) as char
+        })
+        .collect()
+}
+@checks
+check!(to_text(&[0, 5, 10], 10), "0Oo".to_string());
+check!(to_text(&[99], 10), "o".to_string());
+check!(to_text(&[], 10), String::new());
+@need .iter() ;; .map( ;; .collect()
+@ban for
+@hint
+Inside `map`: `let light = (n * 63 / brightest).min(63);` and then the character. `collect()` builds the `String`, because that is the return type.
+@hint.th
+ใน `map` เขียน `let light = (n * 63 / brightest).min(63);` แล้วตามด้วยตัวอักษร `collect()` จะสร้าง `String` ให้เองเพราะเป็นชนิดที่ต้องคืน
+
+#stage One list, many kinds | รายการเดียว หลายชนิด
+@learn
+The shark is big, its bubbles are small, and we want both in one list. They are different types of different sizes, so the list holds boxes: `Box<dyn Drawn>` is any drawable thing on the heap.
+
+For a million fish we would not do this, because each box means one more jump in memory. For four things it is perfect. In Rust you choose where you pay.
+@learn.th
+ฉลามตัวใหญ่ ฟองอากาศเล็ก และเราอยากใส่ทั้งคู่ในรายการเดียว มันเป็นคนละชนิดและคนละขนาด รายการจึงเก็บกล่อง `Box<dyn Drawn>` คืออะไรก็ได้ที่วาดได้ซึ่งอยู่บน heap
+
+ถ้าเป็นปลาล้านตัวเราจะไม่ทำแบบนี้ เพราะแต่ละกล่องคือการกระโดดในหน่วยความจำเพิ่มหนึ่งครั้ง แต่กับของสี่ชิ้นมันเหมาะมาก ใน Rust คุณเลือกได้ว่าจะยอมจ่ายตรงไหน
+@task
+Write `visitors`. It returns a list with one `Shark` at `(x, y)` first, and then three `Bubble`s above it: 30, 50 and 70 higher. Higher means a smaller `y`.
+@task.th
+เขียน `visitors` ที่คืนรายการซึ่งมี `Shark` หนึ่งตัวที่ `(x, y)` มาก่อน ตามด้วย `Bubble` สามฟองเหนือมัน สูงขึ้นไป 30, 50 และ 70 สูงขึ้นแปลว่า `y` น้อยลง
+@code
+struct Bubble(f32, f32);
+struct Shark(f32, f32);
+
+impl Drawn for Bubble {
+    fn place(&self) -> (f32, f32) {
+        (self.0, self.1)
+    }
+
+    // Brighter than any crowd of fish.
+    fn draw(&self, picture: &mut [u32]) {
+        picture[cell_of(self.0, self.1)] += 1_000_000;
+    }
+}
+
+impl Drawn for Shark {
+    fn place(&self) -> (f32, f32) {
+        (self.0, self.1)
+    }
+
+    // Bigger than one cell, so it brings its own way to draw.
+    fn draw(&self, picture: &mut [u32]) {
+        for across in -3..=3 {
+            for down in -1..=1 {
+                let x = self.0 + across as f32 * CELL;
+                let y = self.1 + down as f32 * CELL;
+                picture[cell_of(x, y)] += 1_000_000;
+            }
+        }
+    }
+}
+
+// fn visitors(x: f32, y: f32) -> ...
+@solution
+struct Bubble(f32, f32);
+struct Shark(f32, f32);
+
+impl Drawn for Bubble {
+    fn place(&self) -> (f32, f32) {
+        (self.0, self.1)
+    }
+
+    // Brighter than any crowd of fish.
+    fn draw(&self, picture: &mut [u32]) {
+        picture[cell_of(self.0, self.1)] += 1_000_000;
+    }
+}
+
+impl Drawn for Shark {
+    fn place(&self) -> (f32, f32) {
+        (self.0, self.1)
+    }
+
+    // Bigger than one cell, so it brings its own way to draw.
+    fn draw(&self, picture: &mut [u32]) {
+        for across in -3..=3 {
+            for down in -1..=1 {
+                let x = self.0 + across as f32 * CELL;
+                let y = self.1 + down as f32 * CELL;
+                picture[cell_of(x, y)] += 1_000_000;
+            }
+        }
+    }
+}
+
+fn visitors(x: f32, y: f32) -> Vec<Box<dyn Drawn>> {
+    vec![
+        Box::new(Shark(x, y)),
+        Box::new(Bubble(x, y - 30.0)),
+        Box::new(Bubble(x, y - 50.0)),
+        Box::new(Bubble(x, y - 70.0)),
+    ]
+}
+@checks
+let all = visitors(400.0, 300.0);
+check!(all.len(), 4);
+check!(all[0].place(), (400.0, 300.0));
+check!(all[1].place(), (400.0, 270.0));
+check!(all[3].place(), (400.0, 230.0));
+let mut picture = vec![0; COLUMNS * ROWS];
+all[0].draw(&mut picture);
+check!(picture.iter().filter(|n| **n > 0).count(), 21);
+@need Box<dyn Drawn>
+@hint
+The return type is `Vec<Box<dyn Drawn>>`. Fill a `vec![...]` with `Box::new(Shark(x, y))` and three times `Box::new(Bubble(x, y - 30.0))`, each a little higher.
+@hint.th
+ชนิดที่คืนคือ `Vec<Box<dyn Drawn>>` ใส่ใน `vec![...]` ด้วย `Box::new(Shark(x, y))` และ `Box::new(Bubble(x, y - 30.0))` สามครั้ง สูงขึ้นทีละนิด
+
+#stage All cores at once | ทุกคอร์พร้อมกัน
+@learn
+This is the last part, and the one that wins the race. One thread moves the million fish too slowly for smooth motion. So the shoal is split into teams, and every team gets its own thread.
+
+All teams read the same `grid`, and each team changes only its own fish. In many languages you would have to trust yourself on that. In Rust, `chunks_mut` hands out pieces that cannot overlap, and a data race does not compile.
+@learn.th
+นี่คือชิ้นสุดท้าย และเป็นชิ้นที่ทำให้ชนะ เธรดเดียวขยับปลาล้านตัวช้าเกินกว่าภาพจะลื่น เราจึงแบ่งฝูงเป็นทีม แล้วให้แต่ละทีมมีเธรดของตัวเอง
+
+ทุกทีมอ่าน `grid` เดียวกัน และแต่ละทีมแก้เฉพาะปลาของตัวเอง ในหลายภาษาคุณต้องเชื่อใจตัวเองว่าทำถูก แต่ใน Rust `chunks_mut` แจกชิ้นที่ซ้อนกันไม่ได้ และ data race จะคอมไพล์ไม่ผ่าน
+@task
+Write `swim_all`. Split `shoal` into chunks of `size`, and give each chunk to a thread of its own. For every fish in its chunk, the thread calls `steer(fish, grid, shark)` and then `fish.swim()`.
+
+`steer` is part of the finished program: it turns a fish towards its shoal and away from the shark.
+@task.th
+เขียน `swim_all` แบ่ง `shoal` เป็นก้อนละ `size` แล้วให้แต่ละก้อนมีเธรดของตัวเอง สำหรับปลาทุกตัวในก้อน เธรดจะเรียก `steer(fish, grid, shark)` แล้วตามด้วย `fish.swim()`
+
+`steer` เป็นส่วนหนึ่งของโปรแกรมที่เสร็จแล้ว มันหันปลาเข้าหาฝูงและหนีจากฉลาม
+@code
+fn swim_all(shoal: &mut [Fish], grid: &[Cell], shark: (f32, f32), teams: usize) {
+    let size = shoal.len().div_ceil(teams).max(1);
+
+}
+@solution
+fn swim_all(shoal: &mut [Fish], grid: &[Cell], shark: (f32, f32), teams: usize) {
+    let size = shoal.len().div_ceil(teams).max(1);
+    std::thread::scope(|scope| {
+        for team in shoal.chunks_mut(size) {
+            scope.spawn(move || {
+                for fish in team {
+                    steer(fish, grid, shark);
+                    fish.swim();
+                }
+            });
+        }
+    });
+}
+@checks
+let start = hatch(1000);
+let grid = gather(&start, 1);
+let mut alone = start.clone();
+swim_all(&mut alone, &grid, (800.0, 450.0), 1);
+let mut together = start.clone();
+swim_all(&mut together, &grid, (800.0, 450.0), 4);
+check!(alone.iter().zip(&start).filter(|(a, b)| a != b).count() > 990, true);
+check!(alone == together, true);
+@need thread::scope ;; spawn ;; chunks_mut
+@hint
+`std::thread::scope(|scope| { ... })` around a `for team in shoal.chunks_mut(size)`. In the loop: `scope.spawn(move || { ... });` with a second loop over the fish of the team.
+@hint.th
+ใช้ `std::thread::scope(|scope| { ... })` ครอบ `for team in shoal.chunks_mut(size)` ในลูปเขียน `scope.spawn(move || { ... });` และมีลูปอีกชั้นไล่ปลาของทีมนั้น

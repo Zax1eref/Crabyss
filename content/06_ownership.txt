@@ -1,0 +1,570 @@
+key: ownership
+title: Ownership | ความเป็นเจ้าของ
+blurb: Every value has one owner. This is the idea that makes Rust special. | ทุกค่ามีเจ้าของหนึ่งเดียว แนวคิดที่ทำให้ Rust พิเศษ
+book: Chapter 4.1
+link: https://doc.rust-lang.org/book/ch04-01-what-is-ownership.html
+
+#stage Text that grows | ข้อความที่ยาวขึ้นได้
+@learn
+Text in quotes is fixed. A `String` can grow. Make one with `String::from("…")` and add to it with `.push_str("…")`.
+
+A `String` keeps its text on the *heap*, a big storage area for things whose size can change.
+@learn.th
+ข้อความในเครื่องหมายคำพูดเปลี่ยนไม่ได้ แต่ `String` ยาวขึ้นได้ สร้างด้วย `String::from("…")` และต่อท้ายด้วย `.push_str("…")`
+
+`String` เก็บข้อความไว้บน *heap* คือพื้นที่เก็บของขนาดใหญ่สำหรับสิ่งที่เปลี่ยนขนาดได้
+@task
+Add `, crab!` to the end of `text`.
+@task.th
+ต่อ `, crab!` ที่ท้าย `text`
+@code
+fn main() {
+    let mut text = String::from("Hello");
+
+    println!("{text}");
+}
+@solution
+fn main() {
+    let mut text = String::from("Hello");
+    text.push_str(", crab!");
+    println!("{text}");
+}
+@output
+Hello, crab!
+@need .push_str(
+@hint
+`text.push_str(", crab!");`
+@hint.th
+`text.push_str(", crab!");`
+
+#stage One owner | เจ้าของคนเดียว
+@learn
+Each value has exactly one **owner**. `let b = a;` with a `String` **moves** the text to `b`. After that `a` is empty-handed and cannot be used.
+
+This way Rust always knows who has to clean up the memory.
+@learn.th
+ค่าแต่ละค่ามี **เจ้าของ (owner)** เพียงหนึ่งเดียว `let b = a;` กับ `String` คือการ **ย้าย (move)** ข้อความไปให้ `b` หลังจากนั้น `a` ก็ไม่มีอะไรเหลือและใช้ไม่ได้อีก
+
+แบบนี้ Rust จึงรู้เสมอว่าใครต้องคืนหน่วยความจำ
+@task
+Read the error, then print the text through its new owner.
+@task.th
+อ่าน error แล้วพิมพ์ข้อความผ่านเจ้าของใหม่
+@code
+fn main() {
+    let first = String::from("pearl");
+    let second = first;
+    println!("{first}");
+}
+@solution
+fn main() {
+    let first = String::from("pearl");
+    let second = first;
+    println!("{second}");
+}
+@output
+pearl
+@need let second = first
+@hint
+Who owns the pearl after the second line?
+@hint.th
+หลังบรรทัดที่สอง ใครเป็นเจ้าของไข่มุก
+
+#stage A real copy | สำเนาจริง ๆ
+@learn
+`.clone()` makes a full second copy of a value. Now there are two values, each with its own owner.
+
+Cloning costs time and memory, so use it when you really want two.
+@learn.th
+`.clone()` สร้างสำเนาเต็ม ๆ ของค่า ทำให้มีสองค่า แต่ละค่ามีเจ้าของของตัวเอง
+
+การ clone ใช้เวลาและหน่วยความจำ จึงควรใช้เมื่อต้องการสองชุดจริง ๆ
+@task
+Make both names usable by cloning.
+@task.th
+ใช้ clone ให้ใช้ได้ทั้งสองชื่อ
+@code
+fn main() {
+    let original = String::from("map");
+    let copy = original;
+    println!("{original} and {copy}");
+}
+@solution
+fn main() {
+    let original = String::from("map");
+    let copy = original.clone();
+    println!("{original} and {copy}");
+}
+@output
+map and map
+@need .clone()
+@hint
+Add `.clone()` after `original` on the second line.
+@hint.th
+เติม `.clone()` หลัง `original` ในบรรทัดที่สอง
+
+#stage Numbers just copy | ตัวเลขคัดลอกเอง
+@learn
+Small values such as numbers, `bool` and `char` are **Copy** types. `let b = a;` copies them, and both names stay usable. Only types that own something bigger, like `String`, move.
+@learn.th
+ค่าเล็ก ๆ อย่างตัวเลข `bool` และ `char` เป็น type แบบ **Copy** `let b = a;` จะคัดลอกให้เลย และใช้ได้ทั้งสองชื่อ มีแต่ type ที่ถือของใหญ่กว่า เช่น `String` เท่านั้นที่ย้าย
+@task
+Only one line is broken. Fix that one and leave the numbers alone.
+@task.th
+มีบรรทัดเดียวที่พัง แก้เฉพาะบรรทัดนั้น ส่วนตัวเลขไม่ต้องแตะ
+@code
+fn main() {
+    let a = 7;
+    let b = a;
+    let s = String::from("seven");
+    let t = s;
+    println!("{a} {b}");
+    println!("{s} {t}");
+}
+@solution
+fn main() {
+    let a = 7;
+    let b = a;
+    let s = String::from("seven");
+    let t = s.clone();
+    println!("{a} {b}");
+    println!("{s} {t}");
+}
+@output
+7 7
+seven seven
+@need let b = a;
+@hint
+The `String` moves. It needs a clone.
+@hint.th
+`String` ถูกย้าย จึงต้อง clone
+
+#stage Gone at the brace | หายไปเมื่อปิดปีกกา
+@learn
+When the owner reaches the end of its block, Rust frees the value. This is called **drop**, and you never have to do it by hand.
+
+To keep a value, move it out before the block ends. The last line of a block does that.
+@learn.th
+เมื่อเจ้าของไปถึงท้ายบล็อก Rust จะคืนหน่วยความจำของค่านั้นให้ เรียกว่า **drop** คุณไม่ต้องทำเอง
+
+ถ้าอยากเก็บค่าไว้ ต้องย้ายออกมาก่อนบล็อกจบ ซึ่งบรรทัดสุดท้ายของบล็อกทำหน้าที่นี้ได้
+@task
+Make the block give its `String` to `treasure`.
+@task.th
+ทำให้บล็อกส่ง `String` ออกมาให้ `treasure`
+@code
+fn main() {
+    let treasure = {
+        let found = String::from("gold coin");
+        println!("found something");
+    };
+    println!("I have a {treasure}");
+}
+@solution
+fn main() {
+    let treasure = {
+        let found = String::from("gold coin");
+        println!("found something");
+        found
+    };
+    println!("I have a {treasure}");
+}
+@output
+found something
+I have a gold coin
+@ban clone
+@hint
+Write the name `found` as the last line of the block, without `;`.
+@hint.th
+เขียนชื่อ `found` เป็นบรรทัดสุดท้ายของบล็อก โดยไม่มี `;`
+
+#stage Given to a function | มอบให้ฟังก์ชัน
+@learn
+Passing a `String` to a function moves it too. The function becomes the owner, and the value is dropped when the function ends.
+
+Here the fix is about order: use the value first, give it away last.
+@learn.th
+การส่ง `String` ให้ฟังก์ชันก็เป็นการย้ายเช่นกัน ฟังก์ชันกลายเป็นเจ้าของ และค่าจะถูกทิ้งเมื่อฟังก์ชันจบ
+
+ด่านนี้แก้ด้วยลำดับ: ใช้ค่าให้เสร็จก่อน แล้วค่อยยกให้คนอื่นเป็นอย่างสุดท้าย
+@task
+Change the order of the lines in `main` so it compiles. Do not clone.
+@task.th
+สลับลำดับบรรทัดใน `main` ให้คอมไพล์ผ่าน ห้าม clone
+@code
+fn eat(food: String) {
+    println!("The crab eats the {food}");
+}
+
+fn main() {
+    let lunch = String::from("shrimp");
+    eat(lunch);
+    println!("Lunch today: {lunch}");
+}
+@solution
+fn eat(food: String) {
+    println!("The crab eats the {food}");
+}
+
+fn main() {
+    let lunch = String::from("shrimp");
+    println!("Lunch today: {lunch}");
+    eat(lunch);
+}
+@output
+Lunch today: shrimp
+The crab eats the shrimp
+@ban clone ;; &
+@hint
+Swap the last two lines of `main`.
+@hint.th
+สลับสองบรรทัดสุดท้ายของ `main`
+
+#stage And given back | แล้วคืนกลับมา
+@learn
+A function can give ownership back by returning the value. The caller catches it with `let`.
+@learn.th
+ฟังก์ชันคืนความเป็นเจ้าของได้ด้วยการ return ค่ากลับ ผู้เรียกรับไว้ด้วย `let`
+@task
+Complete `polish`: add `" (shiny)"` to the text and give it back.
+@task.th
+เติม `polish` ให้ต่อ `" (shiny)"` ที่ท้ายข้อความ แล้วคืนกลับ
+@code
+fn polish(mut item: String) -> String {
+
+}
+@solution
+fn polish(mut item: String) -> String {
+    item.push_str(" (shiny)");
+    item
+}
+@checks
+check!(polish(String::from("shell")), "shell (shiny)");
+check!(polish(String::from("ring")), "ring (shiny)");
+@hint
+Use `push_str`, then write `item` as the last line.
+@hint.th
+ใช้ `push_str` แล้วเขียน `item` เป็นบรรทัดสุดท้าย
+
+#stage Round trip | ไปแล้วกลับ
+@learn
+If a function takes a value and you still need it afterwards, one way is to return it together with the answer, in a tuple.
+
+It works, but it is clumsy. The next topic, borrowing, solves this properly.
+@learn.th
+ถ้าฟังก์ชันรับค่าไปแต่เรายังต้องใช้ต่อ วิธีหนึ่งคือคืนมันกลับมาพร้อมคำตอบเป็น tuple
+
+ใช้ได้แต่เทอะทะ หัวข้อถัดไปเรื่องการยืมจะแก้ปัญหานี้ได้ดีกว่า
+@task
+Return the text and its length, in that order.
+@task.th
+คืนข้อความและความยาวของมัน ตามลำดับนี้
+@code
+fn measure(text: String) -> (String, usize) {
+    (text, text.len())
+}
+@solution
+fn measure(text: String) -> (String, usize) {
+    let length = text.len();
+    (text, length)
+}
+@checks
+check!(measure(String::from("coral")), (String::from("coral"), 5));
+check!(measure(String::new()), (String::new(), 0));
+@ban clone
+@hint
+In the tuple, `text` moves first, and then it is too late to ask for its length. Take the length before.
+@hint.th
+ใน tuple นั้น `text` ถูกย้ายไปก่อน พอจะถามความยาวก็สายไปแล้ว ให้หาความยาวไว้ก่อน
+
+#stage Joined text | ต่อข้อความ
+@learn
+`a + &b` joins two texts. The first one, `a`, is moved into the result. The second is only borrowed, which is what the `&` says.
+
+`format!("{a}{b}")` joins texts without moving any of them.
+@learn.th
+`a + &b` ต่อสองข้อความเข้าด้วยกัน ตัวแรก `a` จะถูกย้ายเข้าไปในผลลัพธ์ ส่วนตัวที่สองแค่ถูกยืม ซึ่ง `&` บอกไว้
+
+`format!("{a}{b}")` ต่อข้อความได้โดยไม่ย้ายตัวไหนเลย
+@task
+The last line still needs `first`. Build `full` with `format!` instead.
+@task.th
+บรรทัดสุดท้ายยังต้องใช้ `first` เปลี่ยนไปสร้าง `full` ด้วย `format!`
+@code
+fn main() {
+    let first = String::from("star");
+    let second = String::from("fish");
+    let full = first + &second;
+    println!("{full}");
+    println!("{first} + {second}");
+}
+@solution
+fn main() {
+    let first = String::from("star");
+    let second = String::from("fish");
+    let full = format!("{first}{second}");
+    println!("{full}");
+    println!("{first} + {second}");
+}
+@output
+starfish
+star + fish
+@need format!
+@ban clone
+@hint
+`let full = format!("{first}{second}");`
+@hint.th
+`let full = format!("{first}{second}");`
+
+#stage New value, old name | ค่าใหม่ ชื่อเดิม
+@learn
+A `mut` variable whose value was moved away can be filled again. After a new assignment the name is usable once more.
+@learn.th
+ตัวแปร `mut` ที่ค่าถูกย้ายออกไปแล้ว เติมค่าใหม่ได้ หลังกำหนดค่าใหม่ ชื่อนั้นก็ใช้ได้อีกครั้ง
+@task
+After sending the first message, fill `message` with `"over"` so the second `send` works.
+@task.th
+หลังส่งข้อความแรก ให้ใส่ `"over"` ลงใน `message` เพื่อให้ `send` ครั้งที่สองทำงานได้
+@code
+fn send(text: String) {
+    println!("> {text}");
+}
+
+fn main() {
+    let mut message = String::from("hello base");
+    send(message);
+
+    send(message);
+}
+@solution
+fn send(text: String) {
+    println!("> {text}");
+}
+
+fn main() {
+    let mut message = String::from("hello base");
+    send(message);
+    message = String::from("over");
+    send(message);
+}
+@output
+> hello base
+> over
+@need message = String::from("over")
+@ban clone
+@hint
+Assign a new `String` between the two calls, without `let`.
+@hint.th
+กำหนด `String` ใหม่ระหว่างการเรียกสองครั้ง โดยไม่ต้องใช้ `let`
+
+#stage Moved in a loop | ย้ายในลูป
+@learn
+A loop runs its body many times, but a value can be moved only once. The compiler says *value moved here, in previous iteration of loop*.
+
+Here every round truly needs its own text.
+@learn.th
+ลูปทำงานซ้ำหลายรอบ แต่ค่าหนึ่งย้ายได้แค่ครั้งเดียว คอมไพเลอร์จะบอกว่า *value moved here, in previous iteration of loop*
+
+ในด่านนี้แต่ละรอบต้องมีข้อความของตัวเองจริง ๆ
+@task
+Make `cheer` work for any `times`. It should return the word repeated, each followed by `!`.
+@task.th
+ทำให้ `cheer` ใช้ได้กับ `times` เท่าไรก็ได้ โดยคืนคำซ้ำกัน แต่ละคำตามด้วย `!`
+@code
+fn shout(word: String) -> String {
+    word + "!"
+}
+
+fn cheer(word: String, times: u32) -> String {
+    let mut all = String::new();
+    for _ in 0..times {
+        all.push_str(&shout(word));
+    }
+    all
+}
+@solution
+fn shout(word: String) -> String {
+    word + "!"
+}
+
+fn cheer(word: String, times: u32) -> String {
+    let mut all = String::new();
+    for _ in 0..times {
+        all.push_str(&shout(word.clone()));
+    }
+    all
+}
+@checks
+check!(cheer(String::from("go"), 3), "go!go!go!");
+check!(cheer(String::from("crab"), 1), "crab!");
+check!(cheer(String::from("x"), 0), "");
+@need shout(word
+@hint
+Give `shout` a clone, so `word` itself stays.
+@hint.th
+ส่งสำเนาให้ `shout` เพื่อให้ `word` ตัวจริงยังอยู่
+
+#stage Only on one path | แค่บางทาง
+@learn
+If a value is moved in just one branch of an `if`, Rust treats it as gone afterwards, because it might be.
+
+Often the clean fix is to let every branch give back what should be kept.
+@learn.th
+ถ้าค่าถูกย้ายในทางใดทางหนึ่งของ `if` หลังจากนั้น Rust จะถือว่ามันหายไปแล้ว เพราะมันอาจหายไปจริง
+
+วิธีแก้ที่สะอาดคือให้ทุกทางคืนสิ่งที่ต้องเก็บไว้ออกมา
+@task
+Return the name in a box, like `[Ferro]`, when `boxed` is true, otherwise the plain name. No cloning.
+@task.th
+คืนชื่อในกล่อง เช่น `[Ferro]` เมื่อ `boxed` เป็นจริง ไม่อย่างนั้นคืนชื่อธรรมดา ห้าม clone
+@code
+fn wrap(text: String) -> String {
+    format!("[{text}]")
+}
+
+fn label(name: String, boxed: bool) -> String {
+    if boxed {
+        wrap(name);
+    }
+    name
+}
+@solution
+fn wrap(text: String) -> String {
+    format!("[{text}]")
+}
+
+fn label(name: String, boxed: bool) -> String {
+    if boxed {
+        wrap(name)
+    } else {
+        name
+    }
+}
+@checks
+check!(label(String::from("Ferro"), true), "[Ferro]");
+check!(label(String::from("Ferro"), false), "Ferro");
+@need wrap(name)
+@ban clone
+@hint
+Turn it into `if … { … } else { … }` where each side is a value without `;`.
+@hint.th
+เปลี่ยนเป็น `if … { … } else { … }` ที่แต่ละฝั่งเป็นค่าโดยไม่มี `;`
+
+#stage Out of a tuple | ออกจาก tuple
+@learn
+Taking a `String` out of a tuple moves that part. The tuple as a whole can no longer be used, but the parts that were not moved can.
+@learn.th
+การหยิบ `String` ออกจาก tuple คือการย้ายส่วนนั้น จากนั้นใช้ tuple ทั้งก้อนไม่ได้แล้ว แต่ส่วนที่ยังไม่ถูกย้ายยังใช้ได้
+@task
+Return `"Coral (4)"` for `(String::from("Coral"), 4)`. Unpack the tuple. Do not clone.
+@task.th
+คืน `"Coral (4)"` เมื่อได้รับ `(String::from("Coral"), 4)` ให้แกะ tuple ห้าม clone
+@code
+fn describe(crab: (String, u32)) -> String {
+    let name = crab.0;
+    let (_, age) = crab;
+    let whole = crab;
+    format!("{} ({})", whole.0, whole.1)
+}
+@solution
+fn describe(crab: (String, u32)) -> String {
+    let (name, age) = crab;
+    format!("{name} ({age})")
+}
+@checks
+check!(describe((String::from("Coral"), 4)), "Coral (4)");
+check!(describe((String::from("Old Tom"), 81)), "Old Tom (81)");
+@need let (name, age) = crab
+@ban clone
+@hint
+One line takes both parts: `let (name, age) = crab;`
+@hint.th
+บรรทัดเดียวหยิบได้ทั้งสองส่วน: `let (name, age) = crab;`
+
+#stage Pass the baton | ส่งไม้ต่อ
+@learn
+Ownership can travel through a chain of functions: each takes the value, changes it, and hands it on. Nothing is copied on the way.
+@learn.th
+ความเป็นเจ้าของเดินทางผ่านฟังก์ชันหลายตัวต่อกันได้ แต่ละตัวรับค่า แก้ไข แล้วส่งต่อ ระหว่างทางไม่มีการคัดลอกเลย
+@task
+Write `add_line(log, line)`: it takes the log, adds the line and a `\n`, and returns the log. Then `day` should build a log with `wake`, `dive`, `sleep`.
+@task.th
+เขียน `add_line(log, line)` ให้รับ log มา ต่อบรรทัดและ `\n` แล้วคืน log จากนั้นให้ `day` สร้าง log ที่มี `wake`, `dive`, `sleep`
+@code
+// fn add_line(log: String, line: &str) -> String
+
+fn day() -> String {
+    let log = String::new();
+
+    log
+}
+@solution
+fn add_line(mut log: String, line: &str) -> String {
+    log.push_str(line);
+    log.push_str("\n");
+    log
+}
+
+fn day() -> String {
+    let log = String::new();
+    let log = add_line(log, "wake");
+    let log = add_line(log, "dive");
+    let log = add_line(log, "sleep");
+    log
+}
+@checks
+check!(add_line(String::from("a\n"), "b"), "a\nb\n");
+check!(day(), "wake\ndive\nsleep\n");
+@need add_line(
+@ban clone
+@hint
+The parameter must be `mut log: String`. In `day`, shadow it: `let log = add_line(log, "wake");`
+@hint.th
+parameter ต้องเป็น `mut log: String` ใน `day` ให้ใช้ shadowing: `let log = add_line(log, "wake");`
+
+#stage The moving crab | ปูย้ายบ้าน
+@learn
+Several mistakes in one program. For each, ask: who owns this now, and does anyone still need it?
+@learn.th
+มีปัญหาความเป็นเจ้าของหลายจุดในโปรแกรมเดียว ทุกครั้งให้ถามว่า ตอนนี้ใครเป็นเจ้าของ และยังมีใครต้องใช้อยู่ไหม
+@task
+Make it print the three lines.
+@task.th
+ทำให้พิมพ์ได้ครบสามบรรทัด
+@code
+fn move_in(crab: String, shell: String) -> String {
+    format!("{crab} lives in a {shell}");
+}
+
+fn main() {
+    let crab = String::from("Ferro");
+    let shell = String::from("red shell");
+    let old = shell;
+    let home = move_in(crab, shell);
+    println!("{home}");
+    println!("{crab} is happy");
+    println!("the {old} is full");
+}
+@solution
+fn move_in(crab: String, shell: String) -> String {
+    format!("{crab} lives in a {shell}")
+}
+
+fn main() {
+    let crab = String::from("Ferro");
+    let shell = String::from("red shell");
+    let old = format!("{shell}");
+    let home = move_in(crab.clone(), shell);
+    println!("{home}");
+    println!("{crab} is happy");
+    println!("the {old} is full");
+}
+@output
+Ferro lives in a red shell
+Ferro is happy
+the red shell is full
+@need move_in(
+@hint
+`move_in` has a `;` too many. Both `crab` and `shell` are needed twice. `format!` also makes a new text without moving the old one.
+@hint.th
+`move_in` มี `;` เกินมา ทั้ง `crab` และ `shell` ถูกใช้สองครั้ง และ `format!` สร้างข้อความใหม่ได้โดยไม่ย้ายของเดิม

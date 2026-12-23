@@ -1,0 +1,467 @@
+#more hello-easy-1
+Here is the same program with every piece named:
+
+```
+fn main() {                  // 1. the program starts here
+    println!("Good morning"); // 2. one step
+}                            // 3. the program ends here
+```
+
+- `fn` is short for *function*, a named piece of code. The name `main` is special: Rust looks for it and starts there.
+- `()` is where a function would receive values. `main` receives none, so it stays empty.
+- The `!` in `println!` tells you that this is a *macro*, a tool that writes some code for you. For now, just remember to type it.
+- The quotes are not printed. They only show where the text starts and ends.
+- `;` ends a step, like a full stop ends a sentence.
+
+The four spaces before `println!` are only for the reader. Rust does not care about them, but everyone writes them.
+
+Capital letters, commas and spaces inside the quotes are printed exactly as you type them, so `hello world` and `Hello, world!` are two different texts.
+@th
+นี่คือโปรแกรมแบบเดียวกันที่บอกหน้าที่ของแต่ละส่วน:
+
+[1]
+
+- `fn` ย่อมาจาก *function* คือโค้ดชุดหนึ่งที่มีชื่อ ส่วนชื่อ `main` เป็นชื่อพิเศษ Rust จะมองหาชื่อนี้แล้วเริ่มทำงานตรงนั้น
+- `()` คือที่รับค่าของฟังก์ชัน `main` ไม่รับอะไรเลยจึงเว้นว่างไว้
+- เครื่องหมาย `!` ใน `println!` บอกว่านี่คือ *macro* ซึ่งเป็นเครื่องมือที่ช่วยเขียนโค้ดแทนเรา ตอนนี้แค่จำว่าต้องพิมพ์ไว้ก็พอ
+- เครื่องหมายคำพูดจะไม่ถูกพิมพ์ออกมา มันแค่บอกว่าข้อความเริ่มและจบตรงไหน
+- `;` ใช้จบหนึ่งขั้นตอน เหมือนจุดจบประโยคในภาษาอังกฤษ
+
+ช่องว่างสี่ช่องหน้า `println!` มีไว้ให้คนอ่านง่าย Rust ไม่สนใจ แต่ทุกคนเขียนแบบนี้
+
+ตัวพิมพ์ใหญ่ จุลภาค และช่องว่างในเครื่องหมายคำพูดจะออกมาตรงตามที่พิมพ์ ดังนั้น `hello world` กับ `Hello, world!` จึงเป็นคนละข้อความ
+
+#more hello-easy-2
+A program is a list of steps. Rust does the first one, then the second, and never skips ahead.
+
+```
+println!("one");
+println!("two");
+println!("three");
+```
+
+The output has three lines, in the same order as the code. If you swap two lines of code, the output swaps too.
+
+The letters `ln` in `println!` stand for *line*. They mean: after the text, go to the start of a new line. That is why the second text does not end up right behind the first.
+
+An empty `println!();` prints an empty line. That is handy when you want some space between two parts of the output.
+
+Each step needs its own `;`. If you forget one, Rust thinks the step goes on in the next line and reports an error there.
+@th
+โปรแกรมคือรายการขั้นตอน Rust ทำขั้นแรก แล้วค่อยทำขั้นที่สอง ไม่มีการกระโดดข้าม
+
+[1]
+
+ผลลัพธ์จะมีสามบรรทัด เรียงเหมือนในโค้ด ถ้าสลับโค้ดสองบรรทัด ผลลัพธ์ก็สลับตาม
+
+ตัวอักษร `ln` ใน `println!` ย่อมาจาก *line* แปลว่าพิมพ์ข้อความเสร็จแล้วให้ขึ้นบรรทัดใหม่ ข้อความที่สองจึงไม่ไปต่อท้ายข้อความแรก
+
+ถ้าเขียน `println!();` เปล่า ๆ จะได้บรรทัดว่างหนึ่งบรรทัด ใช้เว้นระยะระหว่างผลลัพธ์สองส่วนได้
+
+ทุกขั้นตอนต้องมี `;` ของตัวเอง ถ้าลืม Rust จะคิดว่าขั้นตอนนั้นยังไม่จบและต่อไปบรรทัดถัดไป แล้วแจ้ง error ตรงนั้น
+
+#more hello-easy-3
+An error message always has the same parts. Here is one for a program that forgot a `;`:
+
+```text
+error: expected `;`, found `println`
+ --> src/main.rs:2:24
+  |
+2 |     println!("The boat")
+  |                         ^ help: add `;` here
+3 |     println!("leaves")
+  |     ------- unexpected token
+```
+
+- The first line says what is wrong.
+- `2:24` is the place: line 2, character 24.
+- The `^` points at the exact spot.
+- `help:` is a suggestion. It is often right, but read it before you follow it.
+
+Nothing runs until all errors are gone, so you never get half a result. This is on purpose. The mistakes show up at your desk and not later, while somebody uses the program.
+
+Work from the top. The first error often causes the ones below it, and they disappear together.
+@th
+ข้อความ error มีส่วนประกอบเหมือนกันทุกครั้ง นี่คือตัวอย่างจากโปรแกรมที่ลืม `;`:
+
+[1]
+
+- บรรทัดแรกบอกว่าผิดอะไร
+- `2:24` คือตำแหน่ง หมายถึงบรรทัด 2 ตัวอักษรที่ 24
+- `^` ชี้จุดที่ผิดพอดี
+- `help:` คือคำแนะนำ ส่วนใหญ่ถูก แต่ควรอ่านก่อนทำตาม
+
+โปรแกรมจะไม่ทำงานเลยจนกว่า error จะหมด เราจึงไม่มีทางได้ผลลัพธ์แบบครึ่ง ๆ กลาง ๆ Rust ตั้งใจให้เป็นแบบนี้ เพื่อให้เจอข้อผิดพลาดที่โต๊ะของเราเอง ไม่ใช่ตอนที่มีคนใช้โปรแกรมอยู่
+
+ให้แก้จากบนลงล่าง error แรกมักเป็นต้นเหตุของอันถัด ๆ ไป พอแก้แล้วก็หายไปพร้อมกัน
+
+#more hello-easy-4
+A comment can stand on its own line or behind some code:
+
+```
+// Say hello before the dive.
+println!("hello"); // this part is ignored too
+```
+
+Rust ignores everything from `//` to the end of that line. The next line counts again.
+
+People use comments in two ways:
+
+- **To explain.** Good comments say *why* something is done. What the code does can be read in the code itself.
+- **To switch code off.** Programmers call this *commenting out*. The line stays in the file, so you can bring it back by removing the two slashes.
+
+There is also `/*` and `*/` for a comment that covers several lines. You will see it less often.
+
+A `//` inside quotes is ordinary text, so `println!("https://rust-lang.org");` prints the whole address.
+@th
+คอมเมนต์อยู่บรรทัดของตัวเองก็ได้ หรืออยู่ท้ายโค้ดก็ได้:
+
+[1]
+
+Rust จะข้ามทุกอย่างตั้งแต่ `//` ไปจนจบบรรทัดนั้น ส่วนบรรทัดถัดไปทำงานตามปกติ
+
+คนใช้คอมเมนต์สองแบบ:
+
+- **ใช้อธิบาย** คอมเมนต์ที่ดีบอกว่า *ทำไม* ถึงทำแบบนั้น เพราะโค้ดทำอะไรอ่านจากตัวโค้ดได้อยู่แล้ว
+- **ใช้ปิดโค้ด** โปรแกรมเมอร์เรียกว่า *comment out* บรรทัดนั้นยังอยู่ในไฟล์ ลบเครื่องหมายสองขีดออกเมื่อไรก็กลับมาทำงาน
+
+ยังมี `/*` กับ `*/` สำหรับคอมเมนต์ที่ยาวหลายบรรทัด แต่จะเจอน้อยกว่า
+
+ถ้า `//` อยู่ในเครื่องหมายคำพูด มันเป็นข้อความธรรมดา ดังนั้น `println!("https://rust-lang.org");` จะพิมพ์ที่อยู่เว็บออกมาครบ
+
+#more hello-easy-5
+Rust reads the text from left to right. At the first `{}` it puts the first value, at the second `{}` the second value:
+
+```
+println!("{} + {} = {}", 2, 3, 2 + 3); // prints 2 + 3 = 5
+```
+
+Look at the difference between the two places where `2 + 3` appears. Inside the quotes, `+` is just a character that gets printed. After the comma, `2 + 3` is a calculation, and only its result goes into the gap.
+
+The signs for calculating are `+`, `-`, `*` for times and `/` for divided by.
+
+The number of gaps and values has to match. With a gap too many, the program does not compile:
+
+```error
+println!("{} and {}", 1);
+```
+
+Rust checks this before the program runs, so a forgotten value can never slip through.
+@th
+Rust อ่านข้อความจากซ้ายไปขวา เจอ `{}` แรกก็ใส่ค่าแรก เจอ `{}` ที่สองก็ใส่ค่าที่สอง:
+
+[1]
+
+ลองดูว่า `2 + 3` สองที่ต่างกันอย่างไร ในเครื่องหมายคำพูด `+` เป็นแค่ตัวอักษรที่ถูกพิมพ์ออกมา ส่วนหลังจุลภาค `2 + 3` คือการคำนวณ และมีแค่ผลลัพธ์ที่เข้าไปอยู่ในช่องว่าง
+
+เครื่องหมายคำนวณมี `+`, `-`, `*` แทนคูณ และ `/` แทนหาร
+
+จำนวนช่องว่างกับจำนวนค่าต้องเท่ากัน ถ้าช่องว่างเกินมา โปรแกรมจะไม่คอมไพล์:
+
+[2]
+
+Rust ตรวจเรื่องนี้ก่อนโปรแกรมทำงาน ค่าที่ลืมใส่จึงไม่มีทางหลุดไปได้
+
+#more hello-medium-1
+Think of a cursor that stands where the next character will appear. `print!` leaves it right behind the text. `println!` moves it to the start of the next line.
+
+```
+print!("tick ");
+print!("tock ");
+println!("boom");
+println!("quiet");
+```
+
+This gives two lines: `tick tock boom` and `quiet`.
+
+Nobody adds spaces for you. The space in `"tick "` is inside the quotes, and without it the words would stick together as `ticktock`.
+
+It is a good habit to finish a line with `println!`. If the last thing you print is a `print!`, whatever comes next in the terminal lands on the same line.
+@th
+ให้นึกถึงเคอร์เซอร์ที่อยู่ตรงจุดที่ตัวอักษรถัดไปจะปรากฏ `print!` ทิ้งเคอร์เซอร์ไว้ท้ายข้อความ ส่วน `println!` เลื่อนไปต้นบรรทัดถัดไป
+
+[1]
+
+ผลลัพธ์มีสองบรรทัด คือ `tick tock boom` และ `quiet`
+
+ไม่มีใครเติมช่องว่างให้เรา ช่องว่างใน `"tick "` อยู่ในเครื่องหมายคำพูด ถ้าไม่ใส่ คำจะติดกันเป็น `ticktock`
+
+ควรปิดท้ายบรรทัดด้วย `println!` ให้เป็นนิสัย ถ้าคำสั่งสุดท้ายเป็น `print!` สิ่งที่ตามมาในเทอร์มินัลจะไปต่อท้ายบรรทัดเดิม
+
+#more hello-medium-2
+Why is a backslash needed at all? A double quote ends the text. If you want a quote *inside* the text, you have to tell Rust that this one is not the end. That is the job of `\"`.
+
+```
+println!("a \"big\" fish");
+println!("up\ndown");
+println!("C:\\sea");
+```
+
+The first line prints `a "big" fish`. The second prints `up` and `down` under each other. The third prints `C:\sea`.
+
+You type two characters, but they count as one. The `n` in `\n` is never printed. It stands for *new line*.
+
+There is no space after `\n` in the example. If you write one, it is printed, and the next line starts with a space.
+
+One more is good to know: `\t` jumps to the next tab stop.
+@th
+ทำไมต้องมีแบ็กสแลชด้วย เพราะเครื่องหมายคำพูดเป็นตัวจบข้อความ ถ้าอยากให้มีเครื่องหมายคำพูด *อยู่ใน* ข้อความ ต้องบอก Rust ว่าตัวนี้ยังไม่ใช่จุดจบ และนั่นคือหน้าที่ของ `\"`
+
+[1]
+
+บรรทัดแรกพิมพ์ `a "big" fish` บรรทัดที่สองพิมพ์ `up` กับ `down` คนละบรรทัด บรรทัดที่สามพิมพ์ `C:\sea`
+
+เราพิมพ์สองตัว แต่นับเป็นตัวเดียว ตัว `n` ใน `\n` จะไม่ถูกพิมพ์ออกมา มันแทนคำว่า *new line*
+
+สังเกตว่าในตัวอย่างไม่มีช่องว่างหลัง `\n` ถ้าใส่ ช่องว่างจะถูกพิมพ์ด้วย แล้วบรรทัดถัดไปจะเริ่มด้วยช่องว่าง
+
+อีกตัวที่น่ารู้คือ `\t` ใช้เลื่อนไปยังตำแหน่งแท็บถัดไป
+
+#more hello-medium-3
+Programmers count from 0. The first value after the text has number 0, the second has number 1, and so on:
+
+```
+println!("{1} before {0}", "me", "you"); // prints you before me
+```
+
+`"me"` is value 0 and `"you"` is value 1. The text asks for value 1 first, so `you` is printed first. The order in the text no longer has to match the order of the values.
+
+This is useful in two cases. You can use a value several times and still write it only once. And when a sentence is translated, the words may need another order while the values stay as they are.
+
+Every value has to be used at least once. If you add a third value and never write `{2}`, Rust reports an error.
+@th
+โปรแกรมเมอร์นับเริ่มจาก 0 ค่าแรกหลังข้อความคือหมายเลข 0 ค่าที่สองคือหมายเลข 1 ไปเรื่อย ๆ:
+
+[1]
+
+`"me"` คือค่าหมายเลข 0 ส่วน `"you"` คือหมายเลข 1 ข้อความขอหมายเลข 1 ก่อน จึงพิมพ์ `you` ก่อน ลำดับในข้อความจึงไม่ต้องตรงกับลำดับของค่าอีกต่อไป
+
+แบบนี้มีประโยชน์สองกรณี กรณีแรกคือใช้ค่าเดิมหลายครั้งโดยเขียนแค่ครั้งเดียว กรณีที่สองคือตอนแปลประโยค ลำดับคำอาจเปลี่ยนไป แต่ค่าต่าง ๆ อยู่ที่เดิมได้
+
+ทุกค่าต้องถูกใช้อย่างน้อยหนึ่งครั้ง ถ้าเพิ่มค่าที่สามแล้วไม่เขียน `{2}` เลย Rust จะแจ้ง error
+
+#more hello-medium-4
+Build the program from the outside to the inside. That way the braces always match:
+
+1. Write the empty shell first:
+
+```
+fn main() {
+}
+```
+
+2. Put one `println!` between the braces and press Run.
+
+3. Add the next line and run again.
+
+Running after each small step has a big advantage. When something breaks, it must be in the line you just wrote.
+
+A short checklist for when it does not work:
+
+- Is it `println!` with the `!`?
+- Does every opening `"`, `(` and `{` have its partner?
+- Does every step end with `;`?
+- Are the values behind a comma, outside the quotes?
+@th
+ให้สร้างโปรแกรมจากข้างนอกเข้าข้างใน วงเล็บจะได้ครบคู่เสมอ:
+
+1. เขียนโครงเปล่าก่อน:
+
+[1]
+
+2. ใส่ `println!` หนึ่งบรรทัดระหว่างปีกกา แล้วกดรัน
+
+3. เพิ่มบรรทัดถัดไป แล้วรันอีกครั้ง
+
+การรันหลังแก้ทีละนิดมีข้อดีมาก ถ้ามีอะไรพัง ก็ต้องเป็นบรรทัดที่เพิ่งเขียน
+
+ถ้าโปรแกรมไม่ทำงาน ลองไล่ดูตามนี้:
+
+- เขียน `println!` โดยมี `!` หรือยัง
+- เครื่องหมาย `"`, `(` และ `{` ที่เปิดไว้ มีตัวปิดครบไหม
+- ทุกขั้นตอนจบด้วย `;` ไหม
+- ค่าต่าง ๆ อยู่หลังจุลภาคและอยู่นอกเครื่องหมายคำพูดไหม
+
+#more hello-medium-5
+The compiler reads your file in stages. First it checks the punctuation: quotes, braces and semicolons. Only when that is fine does it look at names and values. So a new error after a fix is not a bad sign. You have reached the next stage.
+
+Three messages you will meet all the time:
+
+- `expected ;` means that a step was not closed, usually at the end of the line above.
+- `cannot find macro` or `cannot find function` means that a name is misspelled. Rust often suggests the right one.
+- `1 positional argument in format string, but no arguments were given` means that there is a `{}` without a value.
+
+Fix one thing, run, read, repeat. If you change three things at once and it still fails, you do not know which change was wrong.
+@th
+คอมไพเลอร์อ่านไฟล์เป็นขั้น ๆ ขั้นแรกตรวจเครื่องหมาย เช่น เครื่องหมายคำพูด ปีกกา และอัฒภาค พอผ่านแล้วจึงดูชื่อกับค่า ดังนั้นถ้าแก้แล้วเจอ error ใหม่ก็ไม่ใช่เรื่องแย่ แปลว่าเรามาถึงขั้นถัดไปแล้ว
+
+ข้อความสามแบบที่จะเจอบ่อยมาก:
+
+- `expected ;` แปลว่ายังไม่ได้ปิดขั้นตอน ส่วนใหญ่อยู่ท้ายบรรทัดก่อนหน้า
+- `cannot find macro` หรือ `cannot find function` แปลว่าสะกดชื่อผิด Rust มักแนะนำชื่อที่ถูกให้ด้วย
+- `1 positional argument in format string, but no arguments were given` แปลว่ามี `{}` ที่ไม่มีค่ามาใส่
+
+แก้หนึ่งจุด รัน อ่าน แล้วทำซ้ำ ถ้าแก้สามจุดพร้อมกันแล้วยังไม่ผ่าน เราจะไม่รู้ว่าจุดไหนผิด
+
+#more hello-hard-1
+Everything after the `:` inside the braces describes how the value should look. Here the gaps are marked with `|` so you can see the spaces:
+
+```
+println!("|{:>5}|", 42);
+println!("|{:<5}|", 42);
+println!("|{:>5}|", 1234567);
+```
+
+```text
+|   42|
+|42   |
+|1234567|
+```
+
+The width is a minimum. The third number is longer than 5, so it simply takes the space it needs. Rust never cuts off digits.
+
+To choose a width, take the longest value you expect and add a little.
+
+If you leave out the arrow, numbers go to the right and text goes to the left. Writing the arrow anyway makes it clear what you want.
+@th
+ทุกอย่างหลัง `:` ในปีกกาบอกว่าค่านั้นควรมีหน้าตาอย่างไร ตัวอย่างนี้ใส่ `|` คร่อมช่องไว้เพื่อให้เห็นช่องว่าง:
+
+[1]
+
+[2]
+
+ความกว้างคือค่าขั้นต่ำ ตัวเลขที่สามยาวกว่า 5 มันจึงใช้พื้นที่เท่าที่ต้องการ Rust ไม่ตัดตัวเลขทิ้ง
+
+วิธีเลือกความกว้างคือดูค่าที่ยาวที่สุดที่น่าจะเจอ แล้วเผื่อไว้อีกนิด
+
+ถ้าไม่ใส่ลูกศร ตัวเลขจะชิดขวาและข้อความจะชิดซ้าย แต่การใส่ลูกศรไว้ทำให้เห็นชัดว่าต้องการแบบไหน
+
+#more hello-hard-2
+In a table every line has the same gaps, and only the values change. So you write the pattern once and repeat it:
+
+```
+println!("{:<6}|{:>5}", "Mon", 8);
+println!("{:<6}|{:>5}", "Friday", 120);
+```
+
+```text
+Mon   |    8
+Friday|  120
+```
+
+Each gap takes its own value: the first `{}` gets the text, the second one the number.
+
+Why text left and numbers right? We read words from their beginning, so the beginnings should line up. For numbers the last digit should line up, because then ones stand under ones and tens under tens.
+
+If a column is not straight, compare the patterns of the lines character by character. Usually one width is different, or there is an extra space between the gaps.
+@th
+ในตาราง ทุกบรรทัดมีช่องเหมือนกัน ต่างกันแค่ค่า เราจึงเขียนรูปแบบหนึ่งครั้งแล้วใช้ซ้ำ:
+
+[1]
+
+[2]
+
+แต่ละช่องรับค่าของตัวเอง `{}` แรกได้ข้อความ ส่วนตัวที่สองได้ตัวเลข
+
+ทำไมข้อความชิดซ้ายแต่ตัวเลขชิดขวา เพราะเราอ่านคำจากต้นคำ ต้นคำจึงควรตรงกัน ส่วนตัวเลขควรให้หลักสุดท้ายตรงกัน หลักหน่วยจะได้อยู่ใต้หลักหน่วย หลักสิบอยู่ใต้หลักสิบ
+
+ถ้าคอลัมน์ไม่ตรง ให้เทียบรูปแบบของแต่ละบรรทัดทีละตัวอักษร ส่วนใหญ่จะมีความกว้างที่ไม่เท่ากันหรือมีช่องว่างเกินมาระหว่างช่อง
+
+#more hello-hard-3
+The part after `:` is always in the same order: fill character, arrow, width.
+
+```
+println!("{:.<10}", "eel");  // prints eel.......
+println!("{:.>10}", "eel");  // prints .......eel
+println!("{:.^10}", "eel");  // prints ...eel....
+```
+
+In the last line, 7 dots have to be shared between two sides. That does not work out evenly, so the right side gets one more.
+
+A trick for drawing a line: use an empty text `""`. It has no characters, so the whole gap is filled:
+
+```
+println!("{:~^12}", "");  // prints ~~~~~~~~~~~~
+```
+
+This is better than typing the character twelve times. You can change the width by changing one number, and you never have to count.
+
+The fill only works together with an arrow. Without one, Rust does not understand the character.
+@th
+ส่วนหลัง `:` เรียงแบบเดิมเสมอ คือ ตัวอักษรที่ใช้เติม ลูกศร แล้วก็ความกว้าง
+
+[1]
+
+บรรทัดสุดท้ายมีจุด 7 ตัวที่ต้องแบ่งไปสองข้าง ซึ่งแบ่งเท่ากันไม่ได้ ข้างขวาจึงได้มากกว่าหนึ่งตัว
+
+เคล็ดลับสำหรับวาดเส้นคือใช้ข้อความว่าง `""` มันไม่มีตัวอักษรเลย ช่องทั้งช่องจึงถูกเติมเต็ม:
+
+[2]
+
+แบบนี้ดีกว่าพิมพ์ตัวอักษรเดิมสิบสองครั้ง อยากเปลี่ยนความกว้างก็แก้เลขตัวเดียว และไม่ต้องนั่งนับ
+
+ตัวอักษรที่ใช้เติมต้องมาคู่กับลูกศรเสมอ ถ้าไม่มีลูกศร Rust จะไม่เข้าใจ
+
+#more hello-hard-4
+A calculation like `2.0 / 3.0` has endless digits. Rust prints about 16 of them if you do not say anything. With `.` and a number you decide how many you want:
+
+```
+println!("{}", 2.0 / 3.0);    // prints 0.6666666666666666
+println!("{:.2}", 2.0 / 3.0); // prints 0.67
+println!("{:.0}", 2.0 / 3.0); // prints 1
+```
+
+The value itself is not changed. Only its printed form is rounded.
+
+The point in `2.0` matters. `2 / 3` is a division of whole numbers, and its result is `0`. You will learn more about that in the topic about types.
+
+When you combine everything, the order is: fill, arrow, width, point, decimals. `{:>8.2}` reads as "to the right, 8 wide, 2 decimals". The width counts all characters, also the point and the decimals.
+@th
+การคำนวณอย่าง `2.0 / 3.0` มีทศนิยมไม่รู้จบ ถ้าไม่บอกอะไร Rust จะพิมพ์ออกมาประมาณ 16 ตัว เราใช้ `.` ตามด้วยตัวเลขเพื่อกำหนดว่าต้องการกี่ตัว:
+
+[1]
+
+ค่าจริงไม่ได้เปลี่ยน แค่ตอนพิมพ์เท่านั้นที่ถูกปัด
+
+จุดใน `2.0` สำคัญมาก `2 / 3` คือการหารจำนวนเต็ม ซึ่งได้ `0` เรื่องนี้จะได้เรียนเพิ่มในหัวข้อชนิดข้อมูล
+
+เมื่อใช้ทุกอย่างรวมกัน ลำดับคือ ตัวอักษรที่ใช้เติม ลูกศร ความกว้าง จุด จำนวนทศนิยม เช่น `{:>8.2}` อ่านว่า "ชิดขวา กว้าง 8 ทศนิยม 2 ตำแหน่ง" ความกว้างนับทุกตัวอักษร รวมจุดกับทศนิยมด้วย
+
+#more hello-hard-5
+Do not write everything at once. Look at the receipt and find the patterns first:
+
+- Three lines look alike: a name on the left and a price on the right. One pattern is enough for all three.
+- One line is only a line of characters. You know the trick with the empty text.
+
+The width of the whole receipt is the sum of its gaps. Here 8 and 8 make 16, so the dividing line has to be 16 wide as well.
+
+A shorter example of the same idea:
+
+```
+println!("{:<5}{:>7.1}", "tea", 3.0);
+println!("{:-^12}", "");
+println!("{:<5}{:>7.1}", "all", 3.0 + 1.5);
+```
+
+```text
+tea      3.0
+------------
+all      4.5
+```
+
+The total is a calculation after the comma. If a price changes later, Rust adds it up again and you cannot forget it.
+@th
+อย่าเพิ่งเขียนทั้งหมดทีเดียว ให้ดูใบเสร็จแล้วหารูปแบบก่อน:
+
+- สามบรรทัดหน้าตาเหมือนกัน คือชื่ออยู่ซ้าย ราคาอยู่ขวา ใช้รูปแบบเดียวได้ทั้งสามบรรทัด
+- อีกบรรทัดเป็นแค่เส้น ซึ่งใช้เคล็ดลับข้อความว่างได้
+
+ความกว้างของใบเสร็จคือผลรวมของทุกช่อง ที่นี่ 8 กับ 8 รวมเป็น 16 เส้นคั่นจึงต้องกว้าง 16 ด้วย
+
+ตัวอย่างที่สั้นกว่าในแบบเดียวกัน:
+
+[1]
+
+[2]
+
+ยอดรวมคือการคำนวณหลังจุลภาค ถ้าวันหลังราคาเปลี่ยน Rust จะบวกให้ใหม่เอง เราไม่มีทางลืม

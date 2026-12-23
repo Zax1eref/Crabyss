@@ -1,0 +1,573 @@
+#more structs-easy-1
+There are two steps, and it helps to keep them apart. The `struct` block is an empty form: it says which fields exist and what type each one has. Filling in the form gives you a value.
+
+```
+struct Shell {
+    colour: String,
+    weight: u32,
+}
+
+fn main() {
+    let shell = Shell {
+        colour: String::from("pink"),
+        weight: 40,
+    };
+    println!("{} shell, {} g", shell.colour, shell.weight); // prints pink shell, 40 g
+}
+```
+
+In the form, a type stands behind the `:`. In the value, a real value stands there. The fields are separated by commas in both.
+
+Compared with a tuple, you never have to remember positions. `shell.weight` explains itself, `shell.1` does not.
+
+`shell.weight` cannot stand inside the braces of the text. Write `{}` and put it behind the comma.
+
+A field that is used but not defined gives `struct Shell has no field named …`.
+@th
+มีสองขั้นตอนที่ควรแยกให้ชัด บล็อก `struct` คือแบบฟอร์มเปล่า บอกว่ามี field อะไรและแต่ละอันเป็นชนิดไหน พอกรอกแบบฟอร์มแล้วจึงได้ค่า
+
+[1]
+
+ในแบบฟอร์ม หลัง `:` เป็นชนิด ส่วนตอนสร้างค่า หลัง `:` เป็นค่าจริง ทั้งสองแบบคั่น field ด้วยจุลภาค
+
+เทียบกับ tuple แล้วไม่ต้องจำตำแหน่ง `shell.weight` อธิบายตัวเองได้ แต่ `shell.1` ไม่ได้
+
+`shell.weight` ใส่ในปีกกาของข้อความไม่ได้ ให้เขียน `{}` แล้ววางไว้หลังจุลภาค
+
+ถ้าใช้ field ที่ไม่ได้กำหนดไว้ จะเจอข้อความ `struct Shell has no field named …`
+
+#more structs-easy-2
+Rust insists on complete values. If you leave out a field, it tells you which one:
+
+```error E0063
+struct Lamp {
+    colour: String,
+    watts: u32,
+}
+
+fn main() {
+    let lamp = Lamp { colour: String::from("red") };
+    println!("{}", lamp.colour);
+}
+```
+
+`missing field watts in initializer of Lamp`. So there is never a half-finished lamp somewhere in the program.
+
+A function can build a struct and return it. The value stands on the last line without `;`, like every answer. It may be spread over several lines, which is easier to read when there are many fields.
+
+A name field usually is a `String`, because the struct should own its text. A text in quotes is a `&str`, so you have to convert it: `String::from("…")` or `"…".to_string()`. Without that you get `expected String, found &str`.
+@th
+Rust ต้องการค่าที่ครบถ้วน ถ้าขาด field ไหน มันจะบอกชื่อให้:
+
+[1]
+
+`missing field watts in initializer of Lamp` จึงไม่มีทางมีโคมไฟที่ทำค้างไว้ครึ่งเดียวอยู่ในโปรแกรม
+
+ฟังก์ชันสร้าง struct แล้วส่งกลับได้ ค่านั้นอยู่บรรทัดสุดท้ายโดยไม่มี `;` เหมือนคำตอบอื่น ๆ จะแบ่งเป็นหลายบรรทัดก็ได้ ซึ่งอ่านง่ายกว่าเมื่อมีหลาย field
+
+field ที่เป็นชื่อมักเป็น `String` เพราะ struct ควรเป็นเจ้าของข้อความของตัวเอง ข้อความในเครื่องหมายคำพูดเป็น `&str` จึงต้องแปลงด้วย `String::from("…")` หรือ `"…".to_string()` ถ้าไม่แปลงจะเจอ `expected String, found &str`
+
+#more structs-easy-3
+A field behaves like a variable that lives inside another one. You can assign to it and use the short forms:
+
+```
+struct Kite {
+    height: i32,
+    line: i32,
+}
+
+fn main() {
+    let mut kite = Kite { height: 0, line: 50 };
+    kite.height += 30;
+    kite.line -= 30;
+    kite.height *= 2;
+    println!("{} {}", kite.height, kite.line); // prints 60 20
+}
+```
+
+The `mut` stands at the variable and counts for the whole value. If it is missing, Rust says `cannot assign to kite.height, as kite is not declared as mutable`.
+
+In the definition of the struct there is no `mut` at all. Whether something may change is not decided by the type, but by the one who owns the value. So the same type can be fixed in one place and changeable in another.
+@th
+field ทำตัวเหมือนตัวแปรที่อยู่ข้างในตัวแปรอีกตัว ใส่ค่าให้ก็ได้ ใช้แบบย่อก็ได้:
+
+[1]
+
+`mut` อยู่ที่ตัวแปรและมีผลกับทั้งค่า ถ้าขาดไป Rust จะบอกว่า `cannot assign to kite.height, as kite is not declared as mutable`
+
+ในนิยามของ struct ไม่มี `mut` เลย การเปลี่ยนได้หรือไม่ไม่ได้ขึ้นกับชนิด แต่ขึ้นกับคนที่เป็นเจ้าของค่า ชนิดเดียวกันจึงคงที่ในที่หนึ่งและเปลี่ยนได้ในอีกที่ก็ได้
+
+#more structs-easy-4
+What should `println!("{}", crab)` show? The name? All fields? Rust does not want to guess, so `{}` does not work for your own types at first.
+
+`{:?}` is for you as a programmer, and there the answer is simple: show everything. `#[derive(Debug)]` lets Rust write that code:
+
+```
+#[derive(Debug)]
+struct Coin {
+    value: u32,
+    gold: bool,
+}
+
+fn main() {
+    let coin = Coin { value: 5, gold: true };
+    println!("{:?}", coin); // prints Coin { value: 5, gold: true }
+}
+```
+
+A line that starts with `#[` is an *attribute*, a note to the compiler about the thing right below it. So it has to stand directly above the `struct`.
+
+If your struct contains another struct, that one needs `Debug` as well.
+
+Put `#[derive(Debug)]` on nearly every type you make. It costs nothing, and you will be glad when you search for a mistake.
+@th
+`println!("{}", crab)` ควรแสดงอะไร ชื่อหรือทุก field Rust ไม่อยากเดา ตอนแรก `{}` จึงใช้กับชนิดของเราไม่ได้
+
+ส่วน `{:?}` มีไว้ให้โปรแกรมเมอร์ดู คำตอบจึงง่าย คือแสดงทุกอย่าง `#[derive(Debug)]` ให้ Rust เขียนโค้ดส่วนนี้แทนเรา:
+
+[1]
+
+บรรทัดที่ขึ้นต้นด้วย `#[` คือ *attribute* เป็นโน้ตถึงคอมไพเลอร์เกี่ยวกับสิ่งที่อยู่ข้างล่างมันพอดี จึงต้องอยู่เหนือ `struct` ทันที
+
+ถ้า struct ของเรามี struct อื่นอยู่ข้างใน ตัวนั้นก็ต้องมี `Debug` ด้วย
+
+ควรใส่ `#[derive(Debug)]` ให้แทบทุกชนิดที่สร้าง ไม่เสียอะไรเลย และจะดีใจที่มีตอนหาจุดผิด
+
+#more structs-easy-5
+You have been using methods for a while: `text.len()`, `x.sqrt()`. Now you make your own.
+
+```
+struct Candle {
+    length: u32,
+}
+
+impl Candle {
+    fn hours(&self) -> u32 {
+        self.length / 2
+    }
+}
+
+fn main() {
+    let candle = Candle { length: 14 };
+    println!("{}", candle.hours()); // prints 7
+}
+```
+
+At `candle.hours()` Rust puts a reference to `candle` into `self`. So `self.length` is the length of *this* candle. Another candle would give another answer.
+
+`&self` means that the method only looks. It has no type behind it, because Rust knows it from the `impl` line.
+
+Do not forget `self.` in front of the field. `length` alone would be searched for as a normal variable and not be found.
+
+The struct describes what something *is*, the `impl` block what it *can do*.
+@th
+เราใช้เมธอดมาสักพักแล้ว เช่น `text.len()` และ `x.sqrt()` ตอนนี้จะสร้างของตัวเอง
+
+[1]
+
+ตอนเรียก `candle.hours()` Rust จะใส่ reference ของ `candle` ให้ `self` ดังนั้น `self.length` คือความยาวของเทียนเล่ม *นี้* เทียนเล่มอื่นก็จะได้คำตอบอื่น
+
+`&self` แปลว่าเมธอดนี้แค่ดู ไม่ต้องเขียนชนิดต่อท้าย เพราะ Rust รู้จากบรรทัด `impl` แล้ว
+
+อย่าลืม `self.` หน้า field ถ้าเขียน `length` เฉย ๆ Rust จะไปหาตัวแปรธรรมดาชื่อนี้แล้วไม่เจอ
+
+struct บอกว่าสิ่งนั้น *คืออะไร* ส่วนบล็อก `impl` บอกว่ามัน *ทำอะไรได้*
+
+#more structs-medium-1
+Before a crab exists, there is nothing you could put in front of a dot. So the function that makes one has to be called on the type:
+
+```
+struct Lamp {
+    colour: String,
+    on: bool,
+}
+
+impl Lamp {
+    fn new(colour: String) -> Self {
+        Self { colour, on: false }
+    }
+}
+
+fn main() {
+    let lamp = Lamp::new(String::from("green"));
+    println!("{} {}", lamp.colour, lamp.on); // prints green false
+}
+```
+
+`::` means "from this type", and `.` means "of this value". You have used the first one all the time in `String::from`.
+
+`new` is not a special word in Rust, only a habit that everybody follows.
+
+A constructor is a good place for starting values. The caller says only what is different from lamp to lamp. That a new lamp is off is decided once, here.
+
+`Self { colour, … }` works because the parameter and the field have the same name.
+@th
+ก่อนจะมีปู ก็ไม่มีอะไรให้วางไว้หน้าจุด ฟังก์ชันที่สร้างปูจึงต้องเรียกจากชนิด:
+
+[1]
+
+`::` แปลว่า "จากชนิดนี้" ส่วน `.` แปลว่า "ของค่านี้" แบบแรกเราใช้มาตลอดใน `String::from`
+
+`new` ไม่ใช่คำพิเศษของ Rust แค่เป็นธรรมเนียมที่ทุกคนทำตาม
+
+ตัวสร้างเป็นที่ที่เหมาะกับค่าเริ่มต้น คนเรียกบอกแค่สิ่งที่ต่างกันในแต่ละดวง ส่วนเรื่องที่ว่าโคมใหม่ปิดอยู่ ตัดสินใจครั้งเดียวตรงนี้
+
+`Self { colour, … }` ใช้ได้เพราะพารามิเตอร์กับ field ชื่อเดียวกัน
+
+#more structs-medium-2
+`&self` borrows for looking, `&mut self` borrows for changing. It is the same rule as for functions with references:
+
+```
+struct Counter {
+    count: i32,
+}
+
+impl Counter {
+    fn step(&mut self) {
+        self.count = (self.count + 3).min(10);
+    }
+}
+
+fn main() {
+    let mut c = Counter { count: 5 };
+    c.step();
+    c.step();
+    println!("{}", c.count); // prints 10
+}
+```
+
+At the call you just write `c.step()`. Rust adds the `&mut` by itself, but `c` has to be `mut`.
+
+`.min(10)` keeps a value from going above 10: it takes the smaller of the two. For a lower limit you need the opposite, `.max(…)`. The names can be confusing here. To keep something *at least* 0, take the *larger* of the value and 0.
+
+You can do the same with an `if`. Use what you find easier to read.
+@th
+`&self` ยืมมาดู `&mut self` ยืมมาแก้ กฎเดียวกับฟังก์ชันที่ใช้ reference:
+
+[1]
+
+ตอนเรียกเขียนแค่ `c.step()` Rust เติม `&mut` ให้เอง แต่ `c` ต้องเป็น `mut`
+
+`.min(10)` กันไม่ให้ค่าเกิน 10 โดยเลือกตัวที่น้อยกว่า ถ้าต้องการขีดจำกัดล่างให้ใช้ตรงข้าม คือ `.max(…)` ชื่ออาจทำให้งงได้ ถ้าอยากให้ค่า *อย่างน้อย* เป็น 0 ต้องเลือกตัวที่ *มากกว่า* ระหว่างค่านั้นกับ 0
+
+จะใช้ `if` ก็ได้เหมือนกัน เลือกแบบที่อ่านง่ายกว่าสำหรับเรา
+
+#more structs-medium-3
+In a method with two values of the same type, `self` is the one before the dot and the other one stands in the brackets:
+
+```
+struct Runner {
+    speed: u32,
+}
+
+impl Runner {
+    fn is_faster(&self, other: &Runner) -> bool {
+        self.speed > other.speed
+    }
+}
+
+fn main() {
+    let ann = Runner { speed: 12 };
+    let bo = Runner { speed: 9 };
+    println!("{}", ann.is_faster(&bo)); // prints true
+    println!("{}", bo.is_faster(&ann)); // prints false
+}
+```
+
+A good method name can be read as a sentence: "ann is faster than bo".
+
+`other` is borrowed with `&`, because the method only wants to look. Without it, `bo` would move into the method and be gone after the comparison.
+
+In the task both measures have to fit. "Both" is an `&&`. A box that is exactly as wide as the other one does not fit, because the task says *smaller*.
+@th
+ในเมธอดที่มีสองค่าชนิดเดียวกัน `self` คือตัวที่อยู่หน้าจุด ส่วนอีกตัวอยู่ในวงเล็บ:
+
+[1]
+
+ชื่อเมธอดที่ดีอ่านเป็นประโยคได้ เช่น "ann is faster than bo"
+
+`other` ถูกยืมด้วย `&` เพราะเมธอดแค่อยากดู ถ้าไม่มี `&` ค่า `bo` จะย้ายเข้าไปในเมธอดและหายไปหลังการเปรียบเทียบ
+
+ในภารกิจต้องใส่ได้ทั้งสองด้าน คำว่า "ทั้งสอง" คือ `&&` กล่องที่กว้างเท่ากันพอดีถือว่าใส่ไม่ได้ เพราะภารกิจบอกว่า *เล็กกว่า*
+
+#more structs-medium-4
+This is handy when a struct has many fields and only one is different:
+
+```
+#[derive(Debug)]
+struct Tea {
+    minutes: u32,
+    sugar: u32,
+    milk: bool,
+}
+
+fn main() {
+    let normal = Tea { minutes: 3, sugar: 1, milk: true };
+    let strong = Tea { minutes: 6, ..normal };
+    println!("{strong:?}"); // prints Tea { minutes: 6, sugar: 1, milk: true }
+}
+```
+
+Read `..normal` as "and the rest as in `normal`". It has to be the last entry, and no comma follows it.
+
+It is not a change. `normal` stays as it was, and a new value is made.
+
+About the warning with `String`: numbers and `bool` are copied, but a `String` moves. If the rest contains one, you can no longer use the old value as a whole. In the task this does not matter, because the function owns `s` and does not need it again.
+
+Another advantage: when somebody adds a field to the struct later, this line still works.
+@th
+วิธีนี้สะดวกเมื่อ struct มีหลาย field แต่ต่างกันแค่อันเดียว:
+
+[1]
+
+อ่าน `..normal` ว่า "ที่เหลือเหมือน `normal`" ต้องอยู่เป็นรายการสุดท้าย และไม่มีจุลภาคตามหลัง
+
+นี่ไม่ใช่การแก้ค่า `normal` ยังเหมือนเดิม และเกิดค่าใหม่ขึ้นมา
+
+เรื่องคำเตือนเกี่ยวกับ `String` ตัวเลขกับ `bool` จะถูกคัดลอก แต่ `String` จะถูกย้าย ถ้าส่วนที่เหลือมี `String` อยู่ ก็จะใช้ค่าเดิมทั้งก้อนไม่ได้อีก ในภารกิจนี้ไม่เป็นไร เพราะฟังก์ชันเป็นเจ้าของ `s` และไม่ต้องใช้อีก
+
+ข้อดีอีกอย่างคือ ถ้าวันหลังมีคนเพิ่ม field ใน struct บรรทัดนี้ก็ยังใช้ได้
+
+#more structs-medium-5
+In 1999 a space probe was lost at Mars because one program used metric units and the other did not. For a computer, both were just numbers. Types can prevent this:
+
+```
+struct Celsius(f64);
+struct Kelvin(f64);
+
+fn to_kelvin(c: Celsius) -> Kelvin {
+    Kelvin(c.0 + 273.15)
+}
+
+fn main() {
+    let k = to_kelvin(Celsius(20.0));
+    println!("{}", k.0); // prints 293.15
+}
+```
+
+If you called `to_kelvin(Kelvin(20.0))`, the program would not compile. Neither would `to_kelvin(20.0)`.
+
+There are two steps in such a function. Take the number out with `.0` and calculate. Then pack the result into the new type.
+
+It costs no time when the program runs. The wrapper exists only for the compiler. In the finished program there is nothing but an `f64`.
+@th
+ปี 1999 ยานสำรวจลำหนึ่งหายไปที่ดาวอังคาร เพราะโปรแกรมหนึ่งใช้หน่วยเมตริกแต่อีกโปรแกรมไม่ได้ใช้ สำหรับคอมพิวเตอร์ทั้งคู่เป็นแค่ตัวเลข ชนิดช่วยป้องกันเรื่องนี้ได้:
+
+[1]
+
+ถ้าเรียก `to_kelvin(Kelvin(20.0))` โปรแกรมจะไม่คอมไพล์ และ `to_kelvin(20.0)` ก็ไม่ผ่านเหมือนกัน
+
+ฟังก์ชันแบบนี้มีสองขั้น คือหยิบตัวเลขออกมาด้วย `.0` แล้วคำนวณ จากนั้นห่อผลลัพธ์ด้วยชนิดใหม่
+
+ตอนโปรแกรมทำงานไม่เสียเวลาเพิ่มเลย ตัวห่อมีไว้ให้คอมไพเลอร์เท่านั้น ในโปรแกรมที่เสร็จแล้วเหลือแค่ `f64`
+
+#more structs-hard-1
+A `u32` cannot be negative. If you take 5 from 3, the program stops with an overflow. So the check has to come *before* the subtraction:
+
+```
+struct Fridge {
+    eggs: u32,
+}
+
+impl Fridge {
+    fn use_two(&mut self) -> bool {
+        if self.eggs < 2 {
+            return false;
+        }
+        self.eggs -= 2;
+        true
+    }
+}
+
+fn main() {
+    let mut fridge = Fridge { eggs: 3 };
+    println!("{}", fridge.use_two()); // prints true
+    println!("{}", fridge.use_two()); // prints false
+    println!("{}", fridge.eggs);      // prints 1
+}
+```
+
+First handle the case that does not work and leave early. After that, the rest of the method can rely on everything being fine.
+
+The `bool` tells the caller if it worked. Later you will meet `Option` and `Result`, which can say even more.
+
+Test the border: taking out exactly as much as there is must work and leave 0.
+@th
+`u32` ติดลบไม่ได้ ถ้าเอา 5 ไปลบออกจาก 3 โปรแกรมจะหยุดเพราะ overflow จึงต้องตรวจ *ก่อน* ลบ:
+
+[1]
+
+จัดการกรณีที่ทำไม่ได้ก่อนแล้วออกไปเลย หลังจากนั้นส่วนที่เหลือของเมธอดก็มั่นใจได้ว่าทุกอย่างเรียบร้อย
+
+`bool` บอกคนเรียกว่าสำเร็จไหม ต่อไปจะได้เจอ `Option` กับ `Result` ซึ่งบอกได้มากกว่านี้
+
+ลองทดสอบตรงขอบ การถอนเท่ากับที่มีอยู่พอดีต้องทำได้และเหลือ 0
+
+#more structs-hard-2
+Big things are made of small things, and types are no exception. Every dot goes one level deeper:
+
+```
+struct Engine {
+    power: u32,
+}
+
+struct Ship {
+    left: Engine,
+    right: Engine,
+}
+
+impl Ship {
+    fn power(&self) -> u32 {
+        self.left.power + self.right.power
+    }
+}
+
+fn main() {
+    let ship = Ship { left: Engine { power: 80 }, right: Engine { power: 90 } };
+    println!("{}", ship.power()); // prints 170
+}
+```
+
+Read `self.left.power` from the front: this ship, its left engine, that engine's power.
+
+A field and a method may have the same name. The brackets make the difference.
+
+You have already solved the distance between two points in the topic about functions. Only the way to the numbers is new. Long paths are easier to handle if you first store the differences in `dx` and `dy`.
+@th
+ของใหญ่ประกอบขึ้นจากของเล็ก ชนิดก็เหมือนกัน ทุกจุดพาเราลึกลงไปอีกชั้น:
+
+[1]
+
+อ่าน `self.left.power` จากข้างหน้า คือ เรือลำนี้ เครื่องยนต์ซ้ายของมัน กำลังของเครื่องยนต์นั้น
+
+field กับเมธอดชื่อเดียวกันได้ วงเล็บเป็นตัวแยก
+
+ระยะห่างระหว่างสองจุดเคยทำแล้วในหัวข้อฟังก์ชัน ที่ใหม่มีแค่ทางไปหาตัวเลข ถ้าเก็บผลต่างไว้ใน `dx` กับ `dy` ก่อน จะจัดการทางยาว ๆ ได้ง่ายขึ้น
+
+#more structs-hard-3
+Each method takes the value, changes it and hands it on. The next dot catches it:
+
+```
+struct Pizza {
+    price: i32,
+}
+
+impl Pizza {
+    fn new() -> Self {
+        Self { price: 100 }
+    }
+
+    fn cheese(mut self) -> Self {
+        self.price += 20;
+        self
+    }
+}
+
+fn main() {
+    let pizza = Pizza::new().cheese().cheese();
+    println!("{}", pizza.price); // prints 140
+}
+```
+
+You know this from ownership as "pass the baton". There is only one pizza the whole time.
+
+Three ways to take `self`, and what they mean:
+
+- `&self`: I look at it.
+- `&mut self`: I change it, and you keep it.
+- `self`: give it to me.
+
+`mut self` is the third way, and the `mut` only says that the method wants to change what it now owns. Do not forget the last line `self`, or the value ends here and the chain breaks.
+@th
+แต่ละเมธอดรับค่ามา แก้ แล้วส่งต่อ จุดถัดไปรับไว้:
+
+[1]
+
+เรื่องนี้เคยเจอแล้วในหัวข้อความเป็นเจ้าของ คือการส่งไม้ต่อ ตลอดเวลามีพิซซ่าแค่ถาดเดียว
+
+การรับ `self` มีสามแบบ และหมายความว่า:
+
+- `&self` ฉันขอดู
+- `&mut self` ฉันจะแก้ แต่เธอยังเป็นเจ้าของ
+- `self` ยกให้ฉัน
+
+`mut self` คือแบบที่สาม ส่วน `mut` แค่บอกว่าเมธอดอยากแก้สิ่งที่ตอนนี้เป็นของมันเอง อย่าลืมบรรทัดสุดท้าย `self` ไม่อย่างนั้นค่าจะจบตรงนี้และสายจะขาด
+
+#more structs-hard-4
+With `&self` you are only a visitor. You may look at the furniture but not carry it out:
+
+```error E0507
+struct Room {
+    picture: String,
+}
+
+impl Room {
+    fn picture(&self) -> String {
+        self.picture
+    }
+}
+
+fn main() {
+    let room = Room { picture: String::from("sea") };
+    println!("{}", room.picture());
+}
+```
+
+`cannot move out of self.picture which is behind a shared reference`. If this were allowed, the room would have a hole in it.
+
+Lending is free: the return type becomes `&str`, and `&self.picture` is the loan. The caller can read it as long as the room exists.
+
+Replacing is a different case. With `&mut self` you may put a new `String` into the field with `=`. The old one is dropped at that moment, so the field is never empty.
+
+The parameter `name: String` is owned by the method, so it can move into the field without a clone.
+@th
+ถ้าได้ `&self` เราเป็นแค่แขก ดูเฟอร์นิเจอร์ได้แต่ขนออกไปไม่ได้:
+
+[1]
+
+`cannot move out of self.picture which is behind a shared reference` ถ้ายอมให้ทำ ห้องจะมีรู
+
+การให้ยืมไม่เสียอะไร ชนิดที่ส่งกลับเปลี่ยนเป็น `&str` และ `&self.picture` คือการให้ยืม คนเรียกอ่านได้ตราบเท่าที่ห้องยังอยู่
+
+การเปลี่ยนของใหม่เป็นอีกเรื่อง ถ้าได้ `&mut self` เราใส่ `String` ใหม่ลงใน field ด้วย `=` ได้ ตัวเดิมถูก drop ตอนนั้นเลย field จึงไม่เคยว่าง
+
+พารามิเตอร์ `name: String` เป็นของเมธอดอยู่แล้ว จึงย้ายเข้า field ได้โดยไม่ต้อง clone
+
+#more structs-hard-5
+Before writing code, sort the functions by what they need:
+
+- `new` makes a value, so it has no `self`.
+- `add` changes the number of fish: `&mut self`.
+- `is_full` only looks: `&self`.
+
+`add` is the interesting one. First find out how much room is left. Then as many fish go in as there is room, but not more than there are fish. "The smaller of the two" is `.min(…)`.
+
+A bus shows the same idea:
+
+```
+let seats = 10;
+let taken = 7;
+let waiting = 5;
+let boarding = waiting.min(seats - taken);
+println!("{boarding} get in, {} wait", waiting - boarding); // prints 3 get in, 2 wait
+```
+
+`seats - taken` is never negative as long as nobody can put in more than fit. That is exactly what the method takes care of.
+
+Try the case where everything fits. Then `add` has to return 0.
+@th
+ก่อนเขียนโค้ด ให้แบ่งฟังก์ชันตามสิ่งที่มันต้องการ:
+
+- `new` สร้างค่า จึงไม่มี `self`
+- `add` เปลี่ยนจำนวนปลา จึงใช้ `&mut self`
+- `is_full` แค่ดู จึงใช้ `&self`
+
+ตัวที่น่าสนใจคือ `add` หาก่อนว่าเหลือที่เท่าไร จากนั้นใส่ปลาได้เท่ากับที่ว่าง แต่ไม่เกินจำนวนปลาที่มี "ตัวที่น้อยกว่าในสองตัว" คือ `.min(…)`
+
+รถเมล์ใช้แนวคิดเดียวกัน:
+
+[1]
+
+`seats - taken` จะไม่ติดลบตราบใดที่ไม่มีใครใส่เกินที่ว่างได้ ซึ่งเป็นสิ่งที่เมธอดนี้ดูแลพอดี
+
+ลองกรณีที่ใส่ได้หมด `add` ต้องส่ง 0 กลับมา

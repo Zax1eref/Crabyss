@@ -1,0 +1,499 @@
+#more variables-easy-1
+Read `let legs = 10;` as "let `legs` be 10". The name is on the left, the value on the right, and `=` puts the value into the name. It is not a question about whether both sides are equal.
+
+```
+let arms = 8;
+println!("One octopus has {} arms", arms);
+println!("Two have {}", arms * 2);
+```
+
+After the `let` line, `arms` stands for 8 everywhere. In `println!` it stands behind the comma without quotes. With quotes, `"arms"` would be the word itself.
+
+About names:
+
+- They use small letters, and `_` joins several words: `water_depth`.
+- Rust cares about capital letters. `Depth` and `depth` are two different names.
+- The name has to exist before you use it, so the `let` line comes first.
+
+If you use a name that was never made, the message is `cannot find value ... in this scope`. Most of the time it is a typing mistake.
+@th
+อ่าน `let legs = 10;` ว่า "ให้ `legs` เป็น 10" ชื่ออยู่ซ้าย ค่าอยู่ขวา และ `=` ทำหน้าที่ใส่ค่าลงในชื่อ ไม่ใช่การถามว่าสองข้างเท่ากันไหม
+
+[1]
+
+หลังบรรทัด `let` แล้ว `arms` แทน 8 ได้ทุกที่ ใน `println!` ชื่อนี้อยู่หลังจุลภาคโดยไม่มีเครื่องหมายคำพูด ถ้าใส่เครื่องหมายคำพูดเป็น `"arms"` จะกลายเป็นตัวคำเอง
+
+เรื่องของชื่อ:
+
+- ใช้ตัวพิมพ์เล็ก และใช้ `_` เชื่อมหลายคำ เช่น `water_depth`
+- Rust ถือว่าตัวพิมพ์เล็กกับใหญ่ต่างกัน `Depth` กับ `depth` จึงเป็นคนละชื่อ
+- ต้องมีชื่อก่อนแล้วค่อยใช้ บรรทัด `let` จึงต้องมาก่อน
+
+ถ้าใช้ชื่อที่ไม่เคยสร้าง จะเจอข้อความ `cannot find value ... in this scope` ส่วนใหญ่เกิดจากพิมพ์ผิด
+
+#more variables-easy-2
+Both lines below print the same. The second one is easier to read, because each value stands where it will appear:
+
+```
+let fish = "eel";
+let metres = 2;
+println!("The {} is {} m long", fish, metres);
+println!("The {fish} is {metres} m long");
+```
+
+You can still use widths and decimals. They come after the name: `{metres:>5}`.
+
+Only a plain name may stand inside the braces. A calculation does not compile:
+
+```error
+let metres = 2;
+println!("{metres * 100} cm");
+```
+
+There are two ways out. Put the calculation behind the text, as in `println!("{} cm", metres * 100)`, or give the result its own name first.
+
+You can mix both styles in one line. The empty `{}` take the values behind the text, the named ones look up their variable.
+@th
+สองบรรทัดข้างล่างพิมพ์ออกมาเหมือนกัน แต่บรรทัดที่สองอ่านง่ายกว่า เพราะแต่ละค่าอยู่ตรงที่มันจะปรากฏ:
+
+[1]
+
+ยังใช้ความกว้างกับทศนิยมได้เหมือนเดิม โดยใส่ไว้หลังชื่อ เช่น `{metres:>5}`
+
+ในปีกกาใส่ได้แค่ชื่อ ถ้าใส่การคำนวณจะไม่คอมไพล์:
+
+[2]
+
+มีทางออกสองทาง คือเอาการคำนวณไปไว้หลังข้อความ เช่น `println!("{} cm", metres * 100)` หรือตั้งชื่อให้ผลลัพธ์ก่อน
+
+จะผสมสองแบบในบรรทัดเดียวก็ได้ `{}` ที่ว่างจะรับค่าที่อยู่หลังข้อความ ส่วนอันที่มีชื่อจะไปหาตัวแปรของมันเอง
+
+#more variables-easy-3
+Without `mut`, a second `=` is an error:
+
+```error E0384
+let speed = 5;
+println!("{speed}");
+speed = 6;
+```
+
+The message says `cannot assign twice to immutable variable`. *Immutable* means that it cannot change. Right below, Rust shows the fix: `let mut speed`.
+
+`mut` is written only once, where the variable is made. Later changes are plain: `speed = 6;` without `let`.
+
+Why does Rust ask for this? When you read a long program and see `let speed = 5;`, you know that it is still 5 at the bottom. When you see `let mut speed`, you know that you have to look out for changes.
+
+So start without `mut` and add it when the compiler asks. If you write `mut` and never change the value, Rust gives you a warning that you do not need it.
+@th
+ถ้าไม่มี `mut` การใช้ `=` ครั้งที่สองจะเป็น error:
+
+[1]
+
+ข้อความจะบอกว่า `cannot assign twice to immutable variable` คำว่า *immutable* แปลว่าเปลี่ยนไม่ได้ และข้างล่าง Rust จะแสดงวิธีแก้คือ `let mut speed`
+
+`mut` เขียนแค่ครั้งเดียวตรงที่สร้างตัวแปร ตอนเปลี่ยนค่าทีหลังเขียนธรรมดา คือ `speed = 6;` โดยไม่มี `let`
+
+ทำไม Rust ถึงต้องให้บอก เวลาอ่านโปรแกรมยาว ๆ แล้วเห็น `let speed = 5;` เรารู้ทันทีว่าท้ายโปรแกรมมันก็ยังเป็น 5 แต่ถ้าเห็น `let mut speed` เรารู้ว่าต้องคอยดูว่ามันเปลี่ยนตรงไหน
+
+ดังนั้นให้เริ่มโดยไม่ใส่ `mut` แล้วค่อยเติมเมื่อคอมไพเลอร์บอก ถ้าใส่ `mut` แต่ไม่เคยเปลี่ยนค่า Rust จะเตือนว่าไม่จำเป็น
+
+#more variables-easy-4
+`count = count + 1;` looks strange if you read it as mathematics. Rust does the right side first: it takes the old value and adds 1. Then it puts the result back into `count`.
+
+Follow the value step by step:
+
+```
+let mut coins = 10;
+coins += 5;   // 10 + 5, now 15
+coins -= 3;   // 15 - 3, now 12
+coins /= 2;   // 12 / 2, now 6
+println!("{coins}"); // prints 6
+```
+
+The order matters. If you divide first and add afterwards, you get another result. When you are not sure, put a `println!` between the steps and look.
+
+The variable needs `mut`, because every one of these lines changes it.
+
+In other languages you may have seen `count++`. Rust does not have it. You write `count += 1;`.
+@th
+`count = count + 1;` ดูแปลกถ้าอ่านแบบคณิตศาสตร์ Rust ทำข้างขวาก่อน คือเอาค่าเดิมมาบวก 1 แล้วค่อยใส่ผลลัพธ์กลับเข้าไปใน `count`
+
+ลองตามค่าดูทีละขั้น:
+
+[1]
+
+ลำดับมีความสำคัญ ถ้าหารก่อนแล้วค่อยบวก ผลลัพธ์จะต่างออกไป ถ้าไม่แน่ใจ ให้ใส่ `println!` คั่นระหว่างขั้นแล้วดูค่า
+
+ตัวแปรนี้ต้องมี `mut` เพราะทุกบรรทัดเปลี่ยนค่าของมัน
+
+ในภาษาอื่นอาจเคยเห็น `count++` แต่ Rust ไม่มีแบบนั้น ให้เขียน `count += 1;`
+
+#more variables-easy-5
+A calculation with names reads almost like a sentence:
+
+```
+let boats = 3;
+let seats = 8;
+let guests = boats * seats;
+println!("{guests} guests"); // prints 24 guests
+```
+
+The new variable stores the *result*, here 24. It does not remember how it was made. If `boats` were changed afterwards, `guests` would stay 24. To get a new result you would have to calculate again.
+
+You could write the calculation straight into `println!`. A name has two advantages: it says what the number means, and you can use it again without calculating it twice.
+
+Times comes before plus, just like at school. Use brackets when you want another order: `(boats + 1) * seats`.
+@th
+การคำนวณด้วยชื่ออ่านได้เกือบเหมือนประโยค:
+
+[1]
+
+ตัวแปรใหม่เก็บ *ผลลัพธ์* ซึ่งในที่นี้คือ 24 มันไม่ได้จำว่าคำนวณมาอย่างไร ถ้าเปลี่ยนค่า `boats` ทีหลัง `guests` ก็ยังเป็น 24 ถ้าอยากได้ผลใหม่ต้องคำนวณอีกครั้ง
+
+จะเขียนการคำนวณลงใน `println!` เลยก็ได้ แต่การตั้งชื่อมีข้อดีสองอย่าง คือบอกว่าตัวเลขนั้นหมายถึงอะไร และเอาไปใช้ซ้ำได้โดยไม่ต้องคำนวณใหม่
+
+คูณมาก่อนบวกเหมือนที่เรียนในโรงเรียน ถ้าอยากได้ลำดับอื่นให้ใส่วงเล็บ เช่น `(boats + 1) * seats`
+
+#more variables-medium-1
+Every `let` makes a new variable, even when the name is taken. On the right side, the name still means the old one:
+
+```
+let price = 100;
+let price = price - 20; // the new price is made from the old one
+println!("{price}"); // prints 80
+```
+
+So there are two variables here, and the first one never changed. That is why no `mut` is needed.
+
+Compare the two ways:
+
+- `let x = x + 1;` makes a new variable. The change is finished in one line, and afterwards `x` is fixed again.
+- `x += 1;` changes the variable itself. That needs `mut`, and it can happen anywhere further down.
+
+Shadowing is useful when a value goes through a few steps and only the final one matters. You do not have to invent names such as `price2` and `price3`.
+@th
+ทุกครั้งที่เขียน `let` จะได้ตัวแปรใหม่ แม้ชื่อนั้นจะมีอยู่แล้ว ส่วนชื่อที่อยู่ข้างขวายังหมายถึงตัวเก่า:
+
+[1]
+
+ในตัวอย่างจึงมีสองตัวแปร และตัวแรกไม่เคยเปลี่ยนเลย จึงไม่ต้องใช้ `mut`
+
+ลองเทียบสองแบบ:
+
+- `let x = x + 1;` สร้างตัวแปรใหม่ การเปลี่ยนจบในบรรทัดเดียว หลังจากนั้น `x` ก็คงที่อีกครั้ง
+- `x += 1;` เปลี่ยนตัวแปรเดิม ต้องใช้ `mut` และอาจเกิดขึ้นตรงไหนก็ได้ข้างล่าง
+
+การใช้ชื่อซ้ำเหมาะกับค่าที่ต้องผ่านหลายขั้นแต่เราสนใจแค่ค่าสุดท้าย จะได้ไม่ต้องคิดชื่ออย่าง `price2` กับ `price3`
+
+#more variables-medium-2
+Every variable has a kind of value it can hold, called its *type*. Rust fixes the type when the variable is made. With `mut` you can put in another value, but only one of the same type:
+
+```error E0308
+let mut word = "coral";
+word = word.len();
+```
+
+`mismatched types` means: here should be a text, but you gave me a number.
+
+A new `let` makes a new variable, and that one may have any type:
+
+```
+let word = "coral";
+let word = word.len();
+println!("{word}"); // prints 5
+```
+
+`.len()` is a *method*: a tool that belongs to a value and is called with a dot. The brackets are empty because it needs nothing else.
+
+The length is counted in bytes. English letters take one byte each. Thai letters take three, so do not be surprised by big numbers.
+@th
+ตัวแปรทุกตัวมีประเภทของค่าที่เก็บได้ เรียกว่า *ชนิด* (type) Rust กำหนดชนิดตอนสร้างตัวแปร `mut` ทำให้ใส่ค่าอื่นได้ แต่ต้องเป็นชนิดเดิม:
+
+[1]
+
+`mismatched types` แปลว่า ตรงนี้ควรเป็นข้อความ แต่คุณให้ตัวเลขมา
+
+ส่วน `let` ใหม่จะสร้างตัวแปรใหม่ ซึ่งเป็นชนิดอะไรก็ได้:
+
+[2]
+
+`.len()` คือ *เมธอด* (method) เป็นเครื่องมือที่ติดมากับค่า เรียกใช้ด้วยจุด วงเล็บว่างเพราะมันไม่ต้องการอะไรเพิ่ม
+
+ความยาวนับเป็นไบต์ ตัวอักษรอังกฤษใช้ตัวละหนึ่งไบต์ ส่วนตัวอักษรไทยใช้ตัวละสามไบต์ ถ้าเห็นตัวเลขเยอะก็ไม่ต้องแปลกใจ
+
+#more variables-medium-3
+Constants look like variables, but there are four differences:
+
+- `const` instead of `let`, and never `mut`.
+- The type is required. You write it after the name: `NAME: type`.
+- The name is in capitals, with `_` between words.
+- They may stand outside of all functions, so the whole program can use them.
+
+```
+const MAX_GUESTS: u32 = 12;
+
+fn main() {
+    println!("Up to {MAX_GUESTS} guests");
+    println!("Two boats take {}", MAX_GUESTS * 2);
+}
+```
+
+A `let` outside of a function is not allowed.
+
+Use a constant for a number that has a meaning and appears in several places. A reader understands `MAX_GUESTS` at once, while a lonely `12` is a riddle. And if the boat gets bigger, you change one line.
+@th
+ค่าคงที่หน้าตาคล้ายตัวแปร แต่ต่างกันสี่อย่าง:
+
+- ใช้ `const` แทน `let` และไม่มี `mut`
+- ต้องเขียนชนิดเสมอ โดยเขียนไว้หลังชื่อ คือ `ชื่อ: ชนิด`
+- ชื่อเป็นตัวพิมพ์ใหญ่ และใช้ `_` คั่นระหว่างคำ
+- อยู่นอกฟังก์ชันได้ ทั้งโปรแกรมจึงใช้มันได้
+
+[1]
+
+ส่วน `let` เขียนไว้นอกฟังก์ชันไม่ได้
+
+ใช้ค่าคงที่กับตัวเลขที่มีความหมายและใช้หลายที่ คนอ่านเห็น `MAX_GUESTS` แล้วเข้าใจทันที แต่ถ้าเห็น `12` ลอย ๆ จะต้องเดา และถ้าวันหลังเรือใหญ่ขึ้น ก็แก้แค่บรรทัดเดียว
+
+#more variables-medium-4
+The part of the program where a name can be used is called its **scope**. A scope starts at the `let` and ends at the `}` of the block around it.
+
+```
+let light = "sun";
+{
+    let light = "lamp";
+    let secret = 7;
+    println!("{light} {secret}"); // prints lamp 7
+}
+println!("{light}"); // prints sun
+```
+
+Inside the block, the new `light` hides the outer one. At the `}`, both inner variables are gone, and the outer `light` can be seen again. It was never changed.
+
+If you tried to print `secret` after the block, Rust would answer `cannot find value secret in this scope`.
+
+The code inside a block can look outwards and use what was made before it. The code outside cannot look in.
+
+You have been using a block all along: the braces of `main`.
+@th
+ช่วงของโปรแกรมที่ใช้ชื่อหนึ่งได้เรียกว่า **scope** (ขอบเขต) เริ่มจากบรรทัด `let` และจบที่ `}` ของบล็อกที่ครอบมันอยู่
+
+[1]
+
+ในบล็อก `light` ตัวใหม่จะบังตัวข้างนอกไว้ พอถึง `}` ตัวแปรข้างในทั้งสองตัวก็หายไป แล้ว `light` ตัวข้างนอกก็กลับมามองเห็นได้ มันไม่เคยเปลี่ยนค่าเลย
+
+ถ้าลองพิมพ์ `secret` หลังบล็อก Rust จะตอบว่า `cannot find value secret in this scope`
+
+โค้ดในบล็อกมองออกไปข้างนอกและใช้สิ่งที่สร้างไว้ก่อนหน้าได้ แต่โค้ดข้างนอกมองเข้าไปข้างในไม่ได้
+
+ที่จริงเราใช้บล็อกมาตลอด ก็คือปีกกาของ `main` นั่นเอง
+
+#more variables-medium-5
+Imagine two full glasses, one with water and one with juice. To swap the drinks you need a third, empty glass.
+
+This first try goes wrong:
+
+```
+let mut a = 10;
+let mut b = 20;
+a = b;
+b = a;
+println!("{a} {b}"); // prints 20 20
+```
+
+After `a = b;` both hold 20. The 10 is gone, and nothing can bring it back.
+
+So the old value has to be kept in a safe place *before* it is overwritten. Then follow the values on paper, one line at a time, with one column for each variable. This is how programmers check their thinking.
+
+The third variable does not need `mut`, because it gets its value only once.
+
+Rust also has a ready-made tool for this, `std::mem::swap`. It is good to know what happens inside.
+@th
+ลองนึกถึงแก้วสองใบที่เต็มอยู่ ใบหนึ่งเป็นน้ำ อีกใบเป็นน้ำผลไม้ ถ้าจะสลับกันต้องมีแก้วเปล่าใบที่สาม
+
+ถ้าลองแบบนี้จะผิด:
+
+[1]
+
+หลังบรรทัด `a = b;` ทั้งสองตัวเก็บ 20 ส่วนเลข 10 หายไปแล้วและเอากลับมาไม่ได้
+
+จึงต้องเก็บค่าเดิมไว้ในที่ปลอดภัย *ก่อน* จะเขียนทับ จากนั้นลองไล่ค่าลงกระดาษทีละบรรทัด ให้ตัวแปรแต่ละตัวมีคอลัมน์ของตัวเอง โปรแกรมเมอร์ตรวจความคิดของตัวเองแบบนี้
+
+ตัวแปรที่สามไม่ต้องมี `mut` เพราะได้รับค่าแค่ครั้งเดียว
+
+Rust มีเครื่องมือสำเร็จสำหรับเรื่องนี้คือ `std::mem::swap` แต่รู้ไว้ว่าข้างในเกิดอะไรขึ้นก็ดี
+
+#more variables-hard-1
+Splitting the two steps looks like this:
+
+```
+let greeting;
+{
+    let hour = 9;
+    println!("it is {hour}");
+    greeting = "Good morning";
+}
+println!("{greeting}");
+```
+
+`let greeting;` decides where the variable lives: in the outer block. The value comes later, from inside. If the `let` stood inside the inner block, the variable would end at its `}`.
+
+Rust follows every path through your code. If there is a way to reach the reading line without a value, you get an error:
+
+```error E0381
+let depth: i32;
+println!("{depth}");
+```
+
+Many other languages would print some random number here. In Rust this mistake cannot happen.
+
+You will not need this often. Most of the time `let` with a value right away is clearer.
+@th
+แยกเป็นสองขั้นได้แบบนี้:
+
+[1]
+
+`let greeting;` เป็นตัวกำหนดว่าตัวแปรอยู่ที่ไหน ในที่นี้คือบล็อกนอก ส่วนค่ามาทีหลังจากข้างใน ถ้าเขียน `let` ไว้ในบล็อกใน ตัวแปรจะจบชีวิตที่ `}` ของบล็อกนั้น
+
+Rust ไล่ดูทุกเส้นทางของโค้ด ถ้ามีทางไหนไปถึงบรรทัดที่อ่านค่าโดยยังไม่มีค่า จะได้ error:
+
+[2]
+
+หลายภาษาจะพิมพ์ตัวเลขมั่ว ๆ ออกมาตรงนี้ แต่ใน Rust ความผิดพลาดนี้เกิดขึ้นไม่ได้
+
+วิธีนี้ไม่ได้ใช้บ่อย ส่วนใหญ่ `let` ที่ใส่ค่าเลยจะอ่านง่ายกว่า
+
+#more variables-hard-2
+Rust knows two kinds of code:
+
+- A **statement** does something and has no value. It ends with `;`.
+- An **expression** is worked out and has a value, such as `5`, `a + b` or a whole block.
+
+In a block, the last line decides:
+
+```
+let water = {
+    let bottles = 3;
+    bottles * 2
+};
+println!("{water} litres"); // prints 6 litres
+```
+
+`bottles * 2` has no `;`, so 6 becomes the value of the block. With a `;`, the block would throw the result away, and `water` would hold `()`, the empty value.
+
+The `;` after the closing brace belongs to `let`. It is needed.
+
+What is this good for? Helpers like `bottles` stay inside the block and do not fill up the rest of the program. You will meet the same rule again in functions, `if` and `match`.
+@th
+Rust มีโค้ดสองประเภท:
+
+- **statement** (คำสั่ง) ทำอะไรบางอย่างแต่ไม่มีค่า จบด้วย `;`
+- **expression** (นิพจน์) คำนวณแล้วได้ค่า เช่น `5`, `a + b` หรือบล็อกทั้งบล็อก
+
+ในบล็อก บรรทัดสุดท้ายเป็นตัวตัดสิน:
+
+[1]
+
+`bottles * 2` ไม่มี `;` ดังนั้น 6 จึงเป็นค่าของบล็อก ถ้าใส่ `;` บล็อกจะทิ้งผลลัพธ์ไป แล้ว `water` จะเก็บ `()` ซึ่งเป็นค่าว่าง
+
+ส่วน `;` หลังปีกกาปิดเป็นของ `let` ต้องมีเสมอ
+
+แบบนี้มีประโยชน์ตรงที่ตัวช่วยอย่าง `bottles` อยู่แค่ในบล็อก ไม่รกไปถึงส่วนอื่นของโปรแกรม กฎเดียวกันนี้จะเจออีกในฟังก์ชัน `if` และ `match`
+
+#more variables-hard-3
+A chain of constants tells the reader where a number comes from:
+
+```
+const TABLES: u32 = 6;
+const SEATS: u32 = 4 * TABLES;
+const LEGS: u32 = 2 * SEATS;
+
+fn main() {
+    println!("{SEATS} seats, {LEGS} legs"); // prints 24 seats, 48 legs
+}
+```
+
+If you buy another table, you change the 6, and everything else follows.
+
+The compiler does this maths while it builds the program. The finished program only contains 24 and 48. So writing it out costs no time at all when the program runs.
+
+Because of this, the right side may only use things that are already known at that moment: numbers, other constants and simple calculations. A value that is only known later, such as something the user types, cannot go into a constant.
+
+The order of constants does not matter. You may even use one that is written further down.
+@th
+ค่าคงที่ที่ต่อกันเป็นทอด ๆ จะบอกคนอ่านว่าตัวเลขมาจากไหน:
+
+[1]
+
+ถ้าซื้อโต๊ะเพิ่ม ก็แก้แค่เลข 6 ที่เหลือจะเปลี่ยนตามเอง
+
+คอมไพเลอร์คำนวณให้ตั้งแต่ตอนสร้างโปรแกรม โปรแกรมที่เสร็จแล้วจึงมีแค่ 24 กับ 48 การเขียนให้เห็นที่มาจึงไม่ทำให้โปรแกรมช้าลงเลย
+
+ด้วยเหตุนี้ ข้างขวาจึงใช้ได้แค่สิ่งที่รู้แล้วในตอนนั้น คือตัวเลข ค่าคงที่อื่น และการคำนวณง่าย ๆ ค่าที่รู้ทีหลัง เช่นสิ่งที่ผู้ใช้พิมพ์เข้ามา เอามาใส่ในค่าคงที่ไม่ได้
+
+ลำดับของค่าคงที่ไม่สำคัญ จะใช้ตัวที่เขียนไว้ข้างล่างก็ยังได้
+
+#more variables-hard-4
+These two programs differ by a single word, and only one of them changes the outer variable:
+
+```
+let mut level = 1;
+{
+    let level = level + 1;
+    println!("inside {level}"); // prints inside 2
+}
+println!("outside {level}"); // prints outside 1
+level = level + 1;
+println!("changed {level}"); // prints changed 2
+```
+
+With `let`, a second variable is born that lives only until the `}`. Without `let`, the line says: go to the variable that already has this name and change it.
+
+This mistake is nasty, because the program compiles and runs. Only the result is wrong. But Rust often leaves a hint: a warning about an unused variable or an unneeded `mut` near that place. Warnings are worth reading.
+
+When a value does not change although it should, look for a `let` that does not belong there.
+@th
+สองวิธีนี้ต่างกันแค่คำเดียว และมีแค่วิธีเดียวที่เปลี่ยนตัวแปรข้างนอก:
+
+[1]
+
+ถ้ามี `let` จะเกิดตัวแปรตัวที่สองซึ่งอยู่ได้ถึงแค่ `}` ถ้าไม่มี `let` บรรทัดนั้นแปลว่า ให้ไปหาตัวแปรที่มีชื่อนี้อยู่แล้วและเปลี่ยนค่ามัน
+
+ข้อผิดพลาดนี้น่ากลัว เพราะโปรแกรมคอมไพล์ผ่านและทำงานได้ มีแค่ผลลัพธ์ที่ผิด แต่ Rust มักทิ้งร่องรอยไว้ คือคำเตือนเรื่องตัวแปรที่ไม่ได้ใช้หรือ `mut` ที่ไม่จำเป็นแถวนั้น คำเตือนจึงควรอ่าน
+
+ถ้าค่าไม่เปลี่ยนทั้งที่ควรเปลี่ยน ให้มองหา `let` ที่เกินมา
+
+#more variables-hard-5
+Choose the tool by asking two questions about each value:
+
+- Does it change while the program runs? If yes, it needs `let mut`. If no, `let` is enough.
+- Is it a fixed fact that the whole program should know? Then make it a `const`, in capitals and with a type.
+
+Here is a similar program about a balloon that goes up:
+
+```
+const GAS: u32 = 100;
+
+fn main() {
+    let mut height = 50;
+    height += GAS;
+    println!("{height} m up"); // prints 150 m up
+}
+```
+
+Notice that `height` has no type written next to it. Rust sees that a `u32` is added to it and concludes that `height` is a `u32` too.
+
+The same two lines will appear three times in your program. That feels clumsy, and it is. In the topic about control flow you will learn loops, which do the repeating for you.
+@th
+เลือกเครื่องมือได้ด้วยการถามสองข้อกับแต่ละค่า:
+
+- ค่านี้เปลี่ยนระหว่างที่โปรแกรมทำงานไหม ถ้าเปลี่ยนใช้ `let mut` ถ้าไม่เปลี่ยน `let` ก็พอ
+- เป็นค่าตายตัวที่ทั้งโปรแกรมควรรู้ไหม ถ้าใช่ให้ทำเป็น `const` ชื่อตัวพิมพ์ใหญ่และมีชนิด
+
+นี่คือโปรแกรมคล้าย ๆ กันเกี่ยวกับบอลลูนที่ลอยขึ้น:
+
+[1]
+
+สังเกตว่า `height` ไม่ได้เขียนชนิดไว้ Rust เห็นว่ามี `u32` มาบวกกับมัน จึงสรุปได้ว่า `height` เป็น `u32` เหมือนกัน
+
+ในโปรแกรมของคุณจะมีสองบรรทัดเดิมซ้ำสามรอบ มันดูเทอะทะ และก็เป็นอย่างนั้นจริง ๆ ในหัวข้อการควบคุมลำดับจะได้เรียนลูป ซึ่งทำซ้ำแทนเราได้

@@ -1,0 +1,635 @@
+key: errors
+title: Error handling | การจัดการข้อผิดพลาด
+blurb: Things go wrong. Say so in the type, and pass problems on cleanly. | เรื่องผิดพลาดเกิดได้เสมอ บอกไว้ใน type แล้วส่งต่อปัญหาอย่างเรียบร้อย
+book: Chapter 9
+link: https://doc.rust-lang.org/book/ch09-00-error-handling.html
+
+#stage Good or bad news | ข่าวดีหรือข่าวร้าย
+@learn
+`Result` is an enum like `Option`, but the empty case explains itself: `Ok(value)` or `Err(reason)`.
+
+`Result<i32, String>` means: an `i32` if all went well, a `String` if not.
+@learn.th
+`Result` เป็น enum คล้าย `Option` แต่ฝั่งที่ล้มเหลวบอกเหตุผลด้วย: `Ok(ค่า)` หรือ `Err(เหตุผล)`
+
+`Result<i32, String>` หมายถึง ถ้าสำเร็จได้ `i32` ถ้าไม่สำเร็จได้ `String`
+@task
+Return `Ok` with the age, or `Err` with the text `too young` below 10.
+@task.th
+คืน `Ok` พร้อมอายุ หรือ `Err` พร้อมข้อความ `too young` ถ้าต่ำกว่า 10
+@code
+fn check_age(age: u32) -> Result<u32, String> {
+    Ok(age)
+}
+@solution
+fn check_age(age: u32) -> Result<u32, String> {
+    if age < 10 {
+        Err(String::from("too young"))
+    } else {
+        Ok(age)
+    }
+}
+@checks
+check!(check_age(15), Ok(15));
+check!(check_age(10), Ok(10));
+check!(check_age(9), Err(String::from("too young")));
+@need Err(
+@hint
+`Err(String::from("too young"))` in one branch, `Ok(age)` in the other.
+@hint.th
+`Err(String::from("too young"))` ในทางหนึ่ง และ `Ok(age)` ในอีกทาง
+
+#stage Handle both | จัดการทั้งสองทาง
+@learn
+`"12".parse::<i32>()` returns a `Result`, because not every text is a number. `match` handles both outcomes. When you do not need the reason, write `Err(_)`.
+@learn.th
+`"12".parse::<i32>()` คืน `Result` เพราะไม่ใช่ทุกข้อความจะเป็นตัวเลข `match` จัดการได้ทั้งสองทาง ถ้าไม่ต้องการเหตุผลให้เขียน `Err(_)`
+@task
+Return the number in the text, or 0 when it is not a number.
+@task.th
+คืนตัวเลขในข้อความ หรือ 0 ถ้าไม่ใช่ตัวเลข
+@code
+fn read(text: &str) -> i32 {
+    text.parse::<i32>().unwrap()
+}
+@solution
+fn read(text: &str) -> i32 {
+    match text.parse::<i32>() {
+        Ok(n) => n,
+        Err(_) => 0,
+    }
+}
+@checks
+check!(read("42"), 42);
+check!(read("crab"), 0);
+check!(read("-7"), -7);
+check!(read(""), 0);
+@ban unwrap
+@hint
+`match text.parse::<i32>() { Ok(n) => n, Err(_) => 0 }`
+@hint.th
+`match text.parse::<i32>() { Ok(n) => n, Err(_) => 0 }`
+
+#stage A fallback | ค่าสำรอง
+@learn
+`.unwrap_or(x)` gives the value inside, or `x` when there is none. It works on `Option` and on `Result`, and never crashes.
+@learn.th
+`.unwrap_or(x)` ให้ค่าข้างใน หรือให้ `x` ถ้าไม่มี ใช้ได้ทั้งกับ `Option` และ `Result` และไม่ทำให้โปรแกรมพัง
+@task
+Read the volume from the text. If it is not a number, use 50.
+@task.th
+อ่านระดับเสียงจากข้อความ ถ้าไม่ใช่ตัวเลขให้ใช้ 50
+@code
+fn volume(text: &str) -> u32 {
+    text.parse().unwrap()
+}
+@solution
+fn volume(text: &str) -> u32 {
+    text.parse().unwrap_or(50)
+}
+@checks
+check!(volume("80"), 80);
+check!(volume("loud"), 50);
+check!(volume("-3"), 50);
+@need .unwrap_or(50)
+@hint
+Replace `unwrap()` with `unwrap_or(50)`.
+@hint.th
+เปลี่ยน `unwrap()` เป็น `unwrap_or(50)`
+
+#stage Crash with a reason | พังอย่างมีเหตุผล
+@learn
+`.unwrap()` panics when there is no value. `.expect("…")` does the same, but with your own message, which makes the cause easy to find.
+
+Both are fine when a failure would be a mistake in the program itself.
+@learn.th
+`.unwrap()` จะ panic เมื่อไม่มีค่า `.expect("…")` ก็เหมือนกันแต่ใส่ข้อความของเราเองได้ ทำให้หาสาเหตุง่าย
+
+ทั้งสองใช้ได้เมื่อความล้มเหลวนั้นหมายถึงโปรแกรมเขียนผิดเอง
+@task
+The program panics. Fix the text, so it holds a number, and swap `unwrap` for `expect` with a message.
+@task.th
+โปรแกรมนี้ panic ให้แก้ข้อความให้เป็นตัวเลข และเปลี่ยน `unwrap` เป็น `expect` พร้อมข้อความ
+@code
+fn main() {
+    let setting = "2O";
+    let lights: u32 = setting.parse().unwrap();
+    println!("{lights} lights on");
+}
+@solution
+fn main() {
+    let setting = "20";
+    let lights: u32 = setting.parse().expect("setting must be a number");
+    println!("{lights} lights on");
+}
+@output
+20 lights on
+@need .expect(
+@hint
+Look closely at the text: that is the letter O, not a zero.
+@hint.th
+ดูข้อความดี ๆ นั่นคือตัวอักษร O ไม่ใช่เลขศูนย์
+
+#stage Pass it on | ส่งต่อ
+@learn
+`?` after a `Result` means: if it is `Ok`, take the value out. If it is `Err`, leave the function now and return that error.
+
+It only works in a function that returns a `Result` itself.
+@learn.th
+`?` หลัง `Result` หมายถึง ถ้าเป็น `Ok` ให้หยิบค่าออกมา ถ้าเป็น `Err` ให้ออกจากฟังก์ชันทันทีแล้วคืน error นั้น
+
+ใช้ได้เฉพาะในฟังก์ชันที่คืน `Result` เท่านั้น
+@task
+Use `?` twice, so `add` returns the sum or the first error.
+@task.th
+ใช้ `?` สองครั้งให้ `add` คืนผลรวม หรือ error แรกที่เจอ
+@code
+use std::num::ParseIntError;
+
+fn add(a: &str, b: &str) -> Result<i32, ParseIntError> {
+    let a: i32 = a.parse();
+    let b: i32 = b.parse();
+    Ok(a + b)
+}
+@solution
+use std::num::ParseIntError;
+
+fn add(a: &str, b: &str) -> Result<i32, ParseIntError> {
+    let a: i32 = a.parse()?;
+    let b: i32 = b.parse()?;
+    Ok(a + b)
+}
+@checks
+check!(add("2", "40"), Ok(42));
+check!(add("2", "x").is_err(), true);
+check!(add("", "1").is_err(), true);
+@need .parse()?
+@hint
+Put a `?` right after each `parse()`.
+@hint.th
+ใส่ `?` ต่อท้าย `parse()` ทั้งสองที่
+
+#stage In your own words | ด้วยคำพูดของเรา
+@learn
+`.ok_or(x)` turns an `Option` into a `Result`: `Some(v)` becomes `Ok(v)`, and `None` becomes `Err(x)`. Then `?` can pass it on.
+@learn.th
+`.ok_or(x)` แปลง `Option` เป็น `Result`: `Some(v)` กลายเป็น `Ok(v)` และ `None` กลายเป็น `Err(x)` จากนั้นก็ส่งต่อด้วย `?` ได้
+@task
+Return ten times the first item, or the error `empty list`.
+@task.th
+คืนสิบเท่าของรายการแรก หรือ error `empty list`
+@code
+fn first_times_ten(list: &[i32]) -> Result<i32, String> {
+    let first = list.first();
+    Ok(first * 10)
+}
+@solution
+fn first_times_ten(list: &[i32]) -> Result<i32, String> {
+    let first = list.first().ok_or(String::from("empty list"))?;
+    Ok(first * 10)
+}
+@checks
+check!(first_times_ten(&[4, 9]), Ok(40));
+check!(first_times_ten(&[]), Err(String::from("empty list")));
+@need .ok_or( ;; ?
+@hint
+`list.first().ok_or(String::from("empty list"))?`
+@hint.th
+`list.first().ok_or(String::from("empty list"))?`
+
+#stage Question mark on Option | ? กับ Option
+@learn
+`?` works on `Option` too: `None` leaves the function with `None`. The function must return an `Option`.
+@learn.th
+`?` ใช้กับ `Option` ได้ด้วย ถ้าเป็น `None` จะออกจากฟังก์ชันพร้อม `None` โดยฟังก์ชันต้องคืน `Option`
+@task
+Return the last character of the first word, or `None` if there is no word. `.next()` takes the first item, `.last()` the last one.
+@task.th
+คืนอักขระสุดท้ายของคำแรก หรือ `None` ถ้าไม่มีคำ `.next()` หยิบตัวแรก `.last()` หยิบตัวสุดท้าย
+@code
+fn end_of_first(text: &str) -> Option<char> {
+    let word = text.split_whitespace().next();
+    word.chars().last()
+}
+@solution
+fn end_of_first(text: &str) -> Option<char> {
+    let word = text.split_whitespace().next()?;
+    word.chars().last()
+}
+@checks
+check!(end_of_first("blue whale"), Some('e'));
+check!(end_of_first("  squid"), Some('d'));
+check!(end_of_first("   "), None);
+@need ?
+@hint
+A single `?` after `.next()`.
+@hint.th
+ใส่ `?` ตัวเดียวหลัง `.next()`
+
+#stage A type for errors | type ของ error
+@learn
+An enum makes a clear error type: one variant for each thing that can go wrong. The caller can then react to each one.
+@learn.th
+enum ใช้เป็น type ของ error ได้ชัดเจน: หนึ่ง variant ต่อหนึ่งปัญหา ผู้เรียกจึงรับมือกับแต่ละแบบได้
+@task
+Return `TooDeep` with the depth above 40, `NoAir` when the air is below 10, otherwise `Ok(())`. Check the depth first.
+@task.th
+คืน `TooDeep` พร้อมความลึกถ้าเกิน 40 คืน `NoAir` เมื่ออากาศต่ำกว่า 10 ไม่อย่างนั้นคืน `Ok(())` โดยเช็กความลึกก่อน
+@code
+#[derive(Debug, PartialEq)]
+enum DiveError {
+    TooDeep(u32),
+    NoAir,
+}
+
+fn check(depth: u32, air: u32) -> Result<(), DiveError> {
+    Ok(())
+}
+@solution
+#[derive(Debug, PartialEq)]
+enum DiveError {
+    TooDeep(u32),
+    NoAir,
+}
+
+fn check(depth: u32, air: u32) -> Result<(), DiveError> {
+    if depth > 40 {
+        return Err(DiveError::TooDeep(depth));
+    }
+    if air < 10 {
+        return Err(DiveError::NoAir);
+    }
+    Ok(())
+}
+@checks
+check!(check(30, 80), Ok(()));
+check!(check(55, 80), Err(DiveError::TooDeep(55)));
+check!(check(30, 5), Err(DiveError::NoAir));
+check!(check(99, 0), Err(DiveError::TooDeep(99)));
+@hint
+`return Err(DiveError::TooDeep(depth));` inside an `if`. `Ok(())` means: fine, and nothing more to say.
+@hint.th
+`return Err(DiveError::TooDeep(depth));` อยู่ใน `if` ส่วน `Ok(())` หมายถึงเรียบร้อย ไม่มีอะไรจะบอกเพิ่ม
+
+#stage React to each | รับมือทีละแบบ
+@learn
+A pattern can look into the error: `Err(Problem::Late(n))` fits only that variant, and pulls out `n`.
+@learn.th
+pattern มองลึกถึงใน error ได้: `Err(Problem::Late(n))` ตรงเฉพาะ variant นั้น และดึง `n` ออกมา
+@task
+Turn the outcome into text: `landed`, `late by 15 min` or `lost`.
+@task.th
+แปลงผลเป็นข้อความ: `landed`, `late by 15 min` หรือ `lost`
+@code
+enum Problem {
+    Late(u32),
+    Lost,
+}
+
+fn report(r: Result<(), Problem>) -> String {
+
+}
+@solution
+enum Problem {
+    Late(u32),
+    Lost,
+}
+
+fn report(r: Result<(), Problem>) -> String {
+    match r {
+        Ok(()) => String::from("landed"),
+        Err(Problem::Late(n)) => format!("late by {n} min"),
+        Err(Problem::Lost) => String::from("lost"),
+    }
+}
+@checks
+check!(report(Ok(())), "landed");
+check!(report(Err(Problem::Late(15))), "late by 15 min");
+check!(report(Err(Problem::Lost)), "lost");
+@need match
+@hint
+Three arms: `Ok(())`, `Err(Problem::Late(n))` and `Err(Problem::Lost)`.
+@hint.th
+สามแขน: `Ok(())`, `Err(Problem::Late(n))` และ `Err(Problem::Lost)`
+
+#stage Stop at the first | หยุดที่ตัวแรก
+@learn
+`?` also works inside a loop. The first problem ends the whole function, so after the loop you know that everything was fine.
+@learn.th
+`?` ใช้ในลูปได้ด้วย ปัญหาแรกจะจบทั้งฟังก์ชัน ดังนั้นหลังลูปเรารู้ว่าทุกอย่างเรียบร้อย
+@task
+Add up all the numbers in the list of texts, or return the first error.
+@task.th
+บวกตัวเลขทั้งหมดในรายการข้อความ หรือคืน error แรกที่เจอ
+@code
+use std::num::ParseIntError;
+
+fn total(texts: &[&str]) -> Result<i32, ParseIntError> {
+    let mut sum = 0;
+
+    Ok(sum)
+}
+@solution
+use std::num::ParseIntError;
+
+fn total(texts: &[&str]) -> Result<i32, ParseIntError> {
+    let mut sum = 0;
+    for t in texts {
+        sum += t.parse::<i32>()?;
+    }
+    Ok(sum)
+}
+@checks
+check!(total(&["1", "2", "39"]), Ok(42));
+check!(total(&[]), Ok(0));
+check!(total(&["1", "two", "3"]).is_err(), true);
+@need ?
+@ban unwrap
+@hint
+`sum += t.parse::<i32>()?;`
+@hint.th
+`sum += t.parse::<i32>()?;`
+
+#stage Key and value | key กับ value
+@learn
+`text.split_once('=')` cuts a text in two at the first `=`. It returns an `Option` with a pair.
+
+`.map_err(…)` changes the error of a `Result`. `|_| x` in it means: whatever the error was, use `x`. You will meet this `|…|` form properly in the iterators topic.
+@learn.th
+`text.split_once('=')` ตัดข้อความเป็นสองส่วนที่ `=` ตัวแรก และคืน `Option` ของคู่
+
+`.map_err(…)` เปลี่ยน error ของ `Result` ส่วน `|_| x` หมายถึง error เดิมจะเป็นอะไรก็ตาม ให้ใช้ `x` รูปแบบ `|…|` นี้จะได้เรียนเต็ม ๆ ในหัวข้อ iterator
+@task
+Parse a line like `speed=30`. Without `=` the error is `no value`. If the right side is not a number it is `bad number`.
+@task.th
+อ่านบรรทัดแบบ `speed=30` ถ้าไม่มี `=` ให้ error เป็น `no value` ถ้าฝั่งขวาไม่ใช่ตัวเลขให้เป็น `bad number`
+@code
+fn setting(line: &str) -> Result<(&str, i32), &'static str> {
+
+}
+@solution
+fn setting(line: &str) -> Result<(&str, i32), &'static str> {
+    let (key, value) = line.split_once('=').ok_or("no value")?;
+    let value = value.parse().map_err(|_| "bad number")?;
+    Ok((key, value))
+}
+@checks
+check!(setting("speed=30"), Ok(("speed", 30)));
+check!(setting("speed"), Err("no value"));
+check!(setting("speed=fast"), Err("bad number"));
+check!(setting("t=-4"), Ok(("t", -4)));
+@need ?
+@hint
+Line one: `line.split_once('=').ok_or("no value")?`. Line two: `value.parse().map_err(|_| "bad number")?`
+@hint.th
+บรรทัดแรก: `line.split_once('=').ok_or("no value")?` บรรทัดที่สอง: `value.parse().map_err(|_| "bad number")?`
+
+#stage Errors that convert | error ที่แปลงเอง
+@learn
+`?` can turn one error type into another by itself, if you say how with `From`:
+
+```
+impl From<ParseIntError> for MyError {
+    fn from(_: ParseIntError) -> Self { MyError::NotANumber }
+}
+```
+@learn.th
+`?` แปลง type ของ error ให้เองได้ ถ้าเราบอกวิธีไว้ด้วย `From`:
+
+```
+impl From<ParseIntError> for MyError {
+    fn from(_: ParseIntError) -> Self { MyError::NotANumber }
+}
+```
+@task
+Write the `From` block, so `buy` works. Do not change `buy`.
+@task.th
+เขียนบล็อก `From` ให้ `buy` ทำงานได้ ห้ามแก้ `buy`
+@code
+use std::num::ParseIntError;
+
+#[derive(Debug, PartialEq)]
+enum ShopError {
+    NotANumber,
+    TooMany,
+}
+
+// impl From ...
+
+fn buy(text: &str) -> Result<u32, ShopError> {
+    let n: u32 = text.parse()?;
+    if n > 10 {
+        return Err(ShopError::TooMany);
+    }
+    Ok(n)
+}
+@solution
+use std::num::ParseIntError;
+
+#[derive(Debug, PartialEq)]
+enum ShopError {
+    NotANumber,
+    TooMany,
+}
+
+impl From<ParseIntError> for ShopError {
+    fn from(_: ParseIntError) -> Self {
+        ShopError::NotANumber
+    }
+}
+
+fn buy(text: &str) -> Result<u32, ShopError> {
+    let n: u32 = text.parse()?;
+    if n > 10 {
+        return Err(ShopError::TooMany);
+    }
+    Ok(n)
+}
+@checks
+check!(buy("7"), Ok(7));
+check!(buy("seven"), Err(ShopError::NotANumber));
+check!(buy("11"), Err(ShopError::TooMany));
+@need impl From<ParseIntError> for ShopError ;; text.parse()?;
+@hint
+It is the example with your names: `impl From<ParseIntError> for ShopError { … }`
+@hint.th
+เหมือนตัวอย่างแต่ใช้ชื่อของเรา: `impl From<ParseIntError> for ShopError { … }`
+
+#stage Always valid | ถูกต้องเสมอ
+@learn
+If the only way to create a value is a function that checks it, the rest of the program never has to check again.
+@learn.th
+ถ้าทางเดียวที่จะสร้างค่าได้คือฟังก์ชันที่ตรวจสอบก่อน ส่วนอื่นของโปรแกรมก็ไม่ต้องตรวจซ้ำอีก
+@task
+Write `Name::new`, which trims the text and returns `Err(NameError::Empty)` if nothing is left or `Err(NameError::TooLong(n))` for more than 8 characters, with `n` the number of characters. `get` lends the text.
+@task.th
+เขียน `Name::new` ที่ตัดช่องว่างหัวท้ายออก แล้วคืน `Err(NameError::Empty)` ถ้าไม่เหลืออะไร หรือ `Err(NameError::TooLong(n))` ถ้าเกิน 8 อักขระ โดย `n` คือจำนวนอักขระ ส่วน `get` ให้ยืมข้อความ
+@code
+#[derive(Debug, PartialEq)]
+enum NameError {
+    Empty,
+    TooLong(usize),
+}
+
+#[derive(Debug, PartialEq)]
+struct Name(String);
+
+impl Name {
+
+}
+@solution
+#[derive(Debug, PartialEq)]
+enum NameError {
+    Empty,
+    TooLong(usize),
+}
+
+#[derive(Debug, PartialEq)]
+struct Name(String);
+
+impl Name {
+    fn new(text: &str) -> Result<Name, NameError> {
+        let text = text.trim();
+        let n = text.chars().count();
+        match n {
+            0 => Err(NameError::Empty),
+            1..=8 => Ok(Name(text.to_string())),
+            _ => Err(NameError::TooLong(n)),
+        }
+    }
+
+    fn get(&self) -> &str {
+        &self.0
+    }
+}
+@checks
+check!(Name::new("  Ferro ").unwrap().get(), "Ferro");
+check!(Name::new("   "), Err(NameError::Empty));
+check!(Name::new("Leviathan"), Err(NameError::TooLong(9)));
+check!(Name::new("ปูแดง").unwrap().get(), "ปูแดง");
+@need .trim() ;; .chars()
+@hint
+Count with `.chars().count()`, not `.len()`, or Thai names come out too long.
+@hint.th
+นับด้วย `.chars().count()` ไม่ใช่ `.len()` ไม่อย่างนั้นชื่อภาษาไทยจะยาวเกินจริง
+
+#stage Good and bad | แยกดีกับเสีย
+@learn
+Sometimes one bad line should not stop everything. Then collect both kinds: the good values and the lines that failed.
+@learn.th
+บางครั้งบรรทัดเสียแค่บรรทัดเดียวไม่ควรหยุดทุกอย่าง ให้เก็บทั้งสองแบบ: ค่าที่ดี และบรรทัดที่ล้มเหลว
+@task
+Return the numbers that could be read, and the line numbers (counting from 1) that could not. Skip empty lines.
+@task.th
+คืนตัวเลขที่อ่านได้ และเลขบรรทัด (เริ่มนับจาก 1) ที่อ่านไม่ได้ ข้ามบรรทัดว่าง
+@code
+fn sort_lines(text: &str) -> (Vec<i32>, Vec<usize>) {
+    let mut good = Vec::new();
+    let mut bad = Vec::new();
+    let mut number = 0;
+    for line in text.lines() {
+
+    }
+    (good, bad)
+}
+@solution
+fn sort_lines(text: &str) -> (Vec<i32>, Vec<usize>) {
+    let mut good = Vec::new();
+    let mut bad = Vec::new();
+    let mut number = 0;
+    for line in text.lines() {
+        number += 1;
+        let line = line.trim();
+        if line.is_empty() {
+            continue;
+        }
+        match line.parse() {
+            Ok(n) => good.push(n),
+            Err(_) => bad.push(number),
+        }
+    }
+    (good, bad)
+}
+@checks
+check!(sort_lines("5\nsix\n\n 7 \n?"), (vec![5, 7], vec![2, 5]));
+check!(sort_lines(""), (vec![], vec![]));
+check!(sort_lines("1\n2"), (vec![1, 2], vec![]));
+@ban unwrap
+@hint
+Raise `number` first, trim the line, `continue` if it is empty, then `match line.parse()`.
+@hint.th
+เพิ่ม `number` ก่อน ตัดช่องว่างหัวท้าย ใช้ `continue` ถ้าว่าง แล้ว `match line.parse()`
+
+#stage Mission control | ศูนย์ควบคุม
+@learn
+A small command reader: split the text, look at the words, read the numbers, and report every possible problem.
+@learn.th
+ตัวอ่านคำสั่งขนาดเล็ก: แยกข้อความ ดูทีละคำ อ่านตัวเลข และรายงานทุกปัญหาที่เป็นไปได้
+@task
+Write `parse`: `"dive 30"` gives `Dive(30)`, `"rise 5"` gives `Rise(5)`, `"stop"` gives `Stop`. Errors: `Empty`, `Unknown` with the first word, `MissingNumber`, and `BadNumber` with the text.
+@task.th
+เขียน `parse`: `"dive 30"` ได้ `Dive(30)`, `"rise 5"` ได้ `Rise(5)`, `"stop"` ได้ `Stop` ส่วน error มี `Empty`, `Unknown` พร้อมคำแรก, `MissingNumber` และ `BadNumber` พร้อมข้อความ
+@code
+#[derive(Debug, PartialEq)]
+enum Command {
+    Dive(u32),
+    Rise(u32),
+    Stop,
+}
+
+#[derive(Debug, PartialEq)]
+enum ParseError {
+    Empty,
+    Unknown(String),
+    MissingNumber,
+    BadNumber(String),
+}
+
+fn parse(line: &str) -> Result<Command, ParseError> {
+
+}
+@solution
+#[derive(Debug, PartialEq)]
+enum Command {
+    Dive(u32),
+    Rise(u32),
+    Stop,
+}
+
+#[derive(Debug, PartialEq)]
+enum ParseError {
+    Empty,
+    Unknown(String),
+    MissingNumber,
+    BadNumber(String),
+}
+
+fn number(word: Option<&str>) -> Result<u32, ParseError> {
+    let word = word.ok_or(ParseError::MissingNumber)?;
+    word.parse().map_err(|_| ParseError::BadNumber(word.to_string()))
+}
+
+fn parse(line: &str) -> Result<Command, ParseError> {
+    let mut words = line.split_whitespace();
+    let first = words.next().ok_or(ParseError::Empty)?;
+    match first {
+        "dive" => Ok(Command::Dive(number(words.next())?)),
+        "rise" => Ok(Command::Rise(number(words.next())?)),
+        "stop" => Ok(Command::Stop),
+        other => Err(ParseError::Unknown(other.to_string())),
+    }
+}
+@checks
+check!(parse("dive 30"), Ok(Command::Dive(30)));
+check!(parse("  rise   5 "), Ok(Command::Rise(5)));
+check!(parse("stop"), Ok(Command::Stop));
+check!(parse(""), Err(ParseError::Empty));
+check!(parse("fly 3"), Err(ParseError::Unknown(String::from("fly"))));
+check!(parse("dive"), Err(ParseError::MissingNumber));
+check!(parse("rise x"), Err(ParseError::BadNumber(String::from("x"))));
+@need ?
+@ban unwrap
+@hint
+Keep the words in `let mut words = line.split_whitespace();` and take them with `words.next()`. A helper that reads the number saves writing it twice.
+@hint.th
+เก็บคำไว้ใน `let mut words = line.split_whitespace();` แล้วหยิบทีละคำด้วย `words.next()` เขียนฟังก์ชันช่วยอ่านตัวเลขจะได้ไม่ต้องเขียนซ้ำ

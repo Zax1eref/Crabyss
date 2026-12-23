@@ -1,0 +1,562 @@
+#more enums-easy-1
+A struct says "this *and* this *and* this". An enum says "this *or* this *or* this". A traffic light is never red and green at once, so an enum fits.
+
+```
+#[derive(Debug, PartialEq)]
+enum Season {
+    Dry,
+    Rainy,
+}
+
+fn main() {
+    let now = Season::Rainy;
+    println!("{now:?}");                // prints Rainy
+    println!("{}", now == Season::Dry); // prints false
+}
+```
+
+You could use texts such as `"rainy"` instead. But then a typing mistake like `"rany"` would only show up when the program runs. With an enum, `Season::Rany` does not even compile.
+
+Variant names start with a capital letter and are separated by commas.
+
+The line above the enum lets Rust write two abilities for you: `Debug` is for printing with `{:?}`, `PartialEq` for comparing with `==`.
+@th
+struct บอกว่า "มีอันนี้ *และ* อันนี้ *และ* อันนี้" ส่วน enum บอกว่า "เป็นอันนี้ *หรือ* อันนี้ *หรือ* อันนี้" ไฟจราจรไม่มีทางแดงกับเขียวพร้อมกัน enum จึงเหมาะ
+
+[1]
+
+จะใช้ข้อความอย่าง `"rainy"` แทนก็ได้ แต่ถ้าพิมพ์ผิดเป็น `"rany"` จะรู้ก็ตอนโปรแกรมทำงานแล้ว ถ้าใช้ enum แล้วเขียน `Season::Rany` จะไม่คอมไพล์ตั้งแต่แรก
+
+ชื่อ variant ขึ้นต้นด้วยตัวพิมพ์ใหญ่และคั่นด้วยจุลภาค
+
+บรรทัดเหนือ enum ให้ Rust เขียนความสามารถสองอย่างให้ คือ `Debug` สำหรับพิมพ์ด้วย `{:?}` และ `PartialEq` สำหรับเปรียบเทียบด้วย `==`
+
+#more enums-easy-2
+Each line of a `match` is called an *arm*. On the left of `=>` stands a pattern, on the right what should come out.
+
+The best thing about `match` is that you cannot forget a case:
+
+```error E0004
+enum Size {
+    Small,
+    Medium,
+    Large,
+}
+
+fn price(s: Size) -> u32 {
+    match s {
+        Size::Small => 30,
+        Size::Large => 50,
+    }
+}
+
+fn main() {
+    println!("{}", price(Size::Medium));
+}
+```
+
+`non-exhaustive patterns: Size::Medium not covered`. If you add a new variant in a year, the compiler shows you every `match` in the program that has to learn about it.
+
+Arms are separated by commas and not by `;`. If an arm needs several steps, put them in braces.
+
+The whole `match` is the last line of the function here, so its value is the answer.
+@th
+แต่ละบรรทัดของ `match` เรียกว่า *arm* ข้างซ้ายของ `=>` เป็น pattern ข้างขวาคือสิ่งที่จะได้ออกมา
+
+ข้อดีที่สุดของ `match` คือเราลืมกรณีใดไม่ได้:
+
+[1]
+
+`non-exhaustive patterns: Size::Medium not covered` ถ้าอีกหนึ่งปีเราเพิ่ม variant ใหม่ คอมไพเลอร์จะชี้ทุก `match` ในโปรแกรมที่ต้องรู้จักมัน
+
+arm คั่นด้วยจุลภาค ไม่ใช่ `;` ถ้า arm ไหนต้องทำหลายขั้น ให้ใส่ในปีกกา
+
+ในด่านนี้ `match` ทั้งก้อนเป็นบรรทัดสุดท้ายของฟังก์ชัน ค่าของมันจึงเป็นคำตอบ
+
+#more enums-easy-3
+Four kinds of patterns for values:
+
+```
+fn floor_name(floor: i32) -> &'static str {
+    match floor {
+        0 => "ground",
+        1..=3 => "shops",
+        4 | 8 => "closed",
+        _ => "offices",
+    }
+}
+
+fn main() {
+    println!("{}", floor_name(2)); // prints shops
+    println!("{}", floor_name(8)); // prints closed
+    println!("{}", floor_name(6)); // prints offices
+}
+```
+
+One value, a range, several values with `|` for "or", and `_` for all the rest.
+
+A number has billions of possible values, and you cannot list them all. Since `match` must cover everything, you nearly always need `_` with numbers and texts.
+
+The order counts. The first arm that fits wins. If `_` stood at the top, the others would never be reached, and Rust would warn you with `unreachable pattern`.
+@th
+pattern สำหรับค่ามีสี่แบบ:
+
+[1]
+
+ค่าเดียว ช่วงของค่า หลายค่าโดยใช้ `|` แทน "หรือ" และ `_` แทนที่เหลือทั้งหมด
+
+ตัวเลขเป็นไปได้หลายพันล้านค่า เขียนให้ครบไม่ได้ แต่ `match` ต้องครอบคลุมทุกอย่าง ดังนั้นกับตัวเลขและข้อความเราต้องใช้ `_` แทบทุกครั้ง
+
+ลำดับมีความสำคัญ arm แรกที่ตรงจะชนะ ถ้าเอา `_` ไว้บนสุด ตัวอื่นจะไม่มีวันถูกใช้ และ Rust จะเตือนว่า `unreachable pattern`
+
+#more enums-easy-4
+Other languages have a value called `null`, which means "nothing". The trouble is that it can hide in any variable, and the program crashes when you use it. Its inventor called it his billion-dollar mistake.
+
+Rust writes the possibility into the type. `i32` is always a number. `Option<i32>` is perhaps a number:
+
+```
+fn first_even(a: i32, b: i32) -> Option<i32> {
+    if a % 2 == 0 {
+        Some(a)
+    } else if b % 2 == 0 {
+        Some(b)
+    } else {
+        None
+    }
+}
+
+fn main() {
+    println!("{:?}", first_even(3, 8)); // prints Some(8)
+    println!("{:?}", first_even(3, 5)); // prints None
+}
+```
+
+Whoever reads the signature knows at once that there may be no answer.
+
+Do not forget the `Some(…)` around the value. A bare `8` is an `i32` and not an `Option<i32>`, and the types would not match.
+@th
+ภาษาอื่นมีค่าที่ชื่อ `null` แปลว่า "ไม่มีอะไร" ปัญหาคือมันซ่อนอยู่ในตัวแปรไหนก็ได้ แล้วโปรแกรมจะพังตอนที่เราใช้มัน คนที่คิดมันขึ้นมาเรียกมันว่าความผิดพลาดมูลค่าพันล้านดอลลาร์
+
+Rust เขียนความเป็นไปได้นี้ไว้ในชนิด `i32` เป็นตัวเลขเสมอ ส่วน `Option<i32>` อาจจะเป็นตัวเลข:
+
+[1]
+
+ใครอ่านบรรทัดแรกของฟังก์ชันก็รู้ทันทีว่าอาจไม่มีคำตอบ
+
+อย่าลืม `Some(…)` ครอบค่าไว้ เลข `8` เปล่า ๆ เป็น `i32` ไม่ใช่ `Option<i32>` ชนิดจะไม่ตรงกัน
+
+#more enums-easy-5
+Think of an `Option` as a box that may be empty. You have to open it before you can use what is inside:
+
+```error E0369
+let maybe: Option<i32> = Some(4);
+println!("{:?}", maybe + 1);
+```
+
+`cannot add {integer} to Option<i32>`. Rust asks: and what if the box is empty?
+
+`match` answers both questions at once:
+
+```
+let maybe: Option<i32> = Some(4);
+let next = match maybe {
+    Some(n) => n + 1,
+    None => 1,
+};
+println!("{next}"); // prints 5
+```
+
+The `n` in `Some(n)` is a new name that you choose. It gets the inner value and exists only in this arm.
+
+`None` has nothing inside, so there is no name. You decide what should happen in this case, and Rust makes sure that you do decide.
+@th
+ให้นึกว่า `Option` เป็นกล่องที่อาจจะว่าง ต้องเปิดก่อนจึงจะใช้ของข้างในได้:
+
+[1]
+
+`cannot add {integer} to Option<i32>` Rust ถามว่า แล้วถ้ากล่องว่างล่ะ
+
+`match` ตอบทั้งสองคำถามพร้อมกัน:
+
+[2]
+
+`n` ใน `Some(n)` เป็นชื่อใหม่ที่เราตั้งเอง มันได้ค่าข้างในและมีอยู่แค่ใน arm นี้
+
+`None` ไม่มีอะไรข้างใน จึงไม่มีชื่อ เราเป็นคนตัดสินใจว่ากรณีนี้จะทำอะไร และ Rust ดูแลให้เราต้องตัดสินใจ
+
+#more enums-medium-1
+Every variant is like a small parcel with a label. Some parcels have something inside, others only the label counts.
+
+```
+enum Mail {
+    Letter(String),
+    Money(u32),
+    Empty,
+}
+
+fn open(m: Mail) -> String {
+    match m {
+        Mail::Letter(text) => format!("it says {text}"),
+        Mail::Money(amount) => format!("{amount} baht"),
+        Mail::Empty => String::from("nothing"),
+    }
+}
+
+fn main() {
+    println!("{}", open(Mail::Money(50))); // prints 50 baht
+    println!("{}", open(Mail::Empty));     // prints nothing
+}
+```
+
+In the definition the brackets hold a *type*: `Money(u32)`. When you make a value they hold a *value*: `Money(50)`. In a pattern they hold a *name*: `Money(amount)`.
+
+`Option` is built in exactly the same way. It is an ordinary enum with the variants `Some(value)` and `None`.
+@th
+แต่ละ variant เหมือนพัสดุชิ้นเล็กที่มีป้าย บางชิ้นมีของข้างใน บางชิ้นมีแค่ป้ายก็พอ
+
+[1]
+
+ในนิยาม วงเล็บมี *ชนิด* คือ `Money(u32)` ตอนสร้างค่า วงเล็บมี *ค่า* คือ `Money(50)` ส่วนใน pattern วงเล็บมี *ชื่อ* คือ `Money(amount)`
+
+`Option` ก็สร้างแบบเดียวกันเลย มันเป็น enum ธรรมดาที่มี variant `Some(value)` กับ `None`
+
+#more enums-medium-2
+`if let` is a `match` with one interesting arm. These two do the same:
+
+```
+let score: Option<i32> = Some(3);
+
+match score {
+    Some(n) => println!("score {n}"), // prints score 3
+    None => {}
+}
+
+if let Some(n) = score {
+    println!("score {n}"); // prints score 3
+}
+```
+
+The second one has no empty arm that says nothing.
+
+The way it is written looks odd at first: the pattern is on the left and the value on the right, with a single `=`. Read it as "if this pattern fits this value".
+
+The name `n` is only known inside the braces.
+
+Which one should you take? Use `if let` when one case matters. Use `match` when several cases do, because then the compiler also checks that you have thought of all of them.
+@th
+`if let` คือ `match` ที่มี arm ที่น่าสนใจแค่อันเดียว สองแบบนี้ทำเหมือนกัน:
+
+[1]
+
+แบบที่สองไม่ต้องมี arm ว่าง ๆ ที่ไม่ได้บอกอะไร
+
+ตอนแรกอาจดูแปลก เพราะ pattern อยู่ซ้าย ค่าอยู่ขวา และใช้ `=` ตัวเดียว ให้อ่านว่า "ถ้า pattern นี้ตรงกับค่านี้"
+
+ชื่อ `n` ใช้ได้แค่ในปีกกา
+
+ควรใช้แบบไหน ใช้ `if let` เมื่อสนใจกรณีเดียว ใช้ `match` เมื่อสนใจหลายกรณี เพราะคอมไพเลอร์จะช่วยตรวจด้วยว่าคิดครบทุกกรณีแล้ว
+
+#more enums-medium-3
+Names inside a variant help when there are several numbers. Compare `Rect(2.0, 5.0)` with `Rect { w: 2.0, h: 5.0 }`: only the second one says which is which.
+
+An enum can have an `impl` block, just like a struct:
+
+```
+enum Job {
+    Walk { km: u32 },
+    Swim(u32),
+}
+
+impl Job {
+    fn minutes(&self) -> u32 {
+        match self {
+            Job::Walk { km } => km * 12,
+            Job::Swim(laps) => laps * 2,
+        }
+    }
+}
+
+fn main() {
+    println!("{}", Job::Walk { km: 3 }.minutes()); // prints 36
+    println!("{}", Job::Swim(10).minutes());       // prints 20
+}
+```
+
+You match on `self`, which is the value itself. The pattern has to look like the variant: braces for named fields, brackets for unnamed ones.
+
+Because `self` is borrowed, `km` is a reference as well. For calculations this makes no difference.
+@th
+ชื่อใน variant ช่วยได้เมื่อมีตัวเลขหลายตัว ลองเทียบ `Rect(2.0, 5.0)` กับ `Rect { w: 2.0, h: 5.0 }` มีแค่แบบที่สองที่บอกว่าตัวไหนคืออะไร
+
+enum มีบล็อก `impl` ได้เหมือน struct:
+
+[1]
+
+เรา match กับ `self` ซึ่งก็คือค่านั้นเอง pattern ต้องหน้าตาเหมือน variant คือใช้ปีกกาถ้า field มีชื่อ และใช้วงเล็บถ้าไม่มีชื่อ
+
+เพราะ `self` ถูกยืมมา `km` จึงเป็น reference ด้วย แต่ในการคำนวณไม่มีผลต่างกัน
+
+#more enums-medium-4
+A pattern can check the shape of a value, but not every question. "Is it larger than 40?" is a condition, and that is what a guard is for:
+
+```
+fn shop(money: Option<u32>) -> &'static str {
+    match money {
+        Some(n) if n >= 100 => "rich",
+        Some(0) => "broke",
+        Some(_) => "okay",
+        None => "lost the purse",
+    }
+}
+
+fn main() {
+    println!("{}", shop(Some(250))); // prints rich
+    println!("{}", shop(Some(20)));  // prints okay
+}
+```
+
+Rust checks the pattern first. If it fits, `n` gets its value, and then the condition is tested. If the condition is false, Rust goes on to the next arm.
+
+`Some(_)` means: there is something inside, and I do not need to know what.
+
+The compiler does not think about the content of guards. Even if your conditions cover everything, it wants one arm for `Some` without a guard.
+@th
+pattern ตรวจรูปร่างของค่าได้ แต่ตอบไม่ได้ทุกคำถาม "มากกว่า 40 ไหม" เป็นเงื่อนไข และ guard มีไว้สำหรับเรื่องนี้:
+
+[1]
+
+Rust ตรวจ pattern ก่อน ถ้าตรง `n` จะได้ค่า แล้วค่อยทดสอบเงื่อนไข ถ้าเงื่อนไขเป็นเท็จ Rust จะไป arm ถัดไป
+
+`Some(_)` แปลว่า ข้างในมีอะไรอยู่ แต่ฉันไม่ต้องรู้ว่าอะไร
+
+คอมไพเลอร์ไม่ได้คิดถึงเนื้อหาของ guard ถึงเงื่อนไขของเราจะครอบคลุมทุกอย่างแล้ว มันก็ยังต้องการ arm ของ `Some` ที่ไม่มี guard อีกหนึ่งอัน
+
+#more enums-medium-5
+Something that goes through fixed states is called a *state machine*. A lift, a washing machine and a game menu all work like this. The enum lists the states, and one method knows what comes next:
+
+```
+#[derive(Debug)]
+enum Egg {
+    Raw,
+    Boiled,
+    Eaten,
+}
+
+impl Egg {
+    fn next(&self) -> Self {
+        match self {
+            Egg::Raw => Egg::Boiled,
+            Egg::Boiled => Egg::Eaten,
+            Egg::Eaten => Egg::Eaten,
+        }
+    }
+}
+
+fn main() {
+    let egg = Egg::Raw;
+    println!("{:?}", egg.next());        // prints Boiled
+    println!("{:?}", egg.next().next()); // prints Eaten
+}
+```
+
+On the left side of each arm is the state now, on the right side the state after it.
+
+`next` changes nothing. It returns a new value, and the caller decides what to do with it, for example `light = light.next();`.
+
+An egg stops at the end. Your traffic light has to go round in a circle.
+@th
+สิ่งที่เดินไปตามสถานะที่กำหนดไว้เรียกว่า *state machine* ลิฟต์ เครื่องซักผ้า และเมนูเกมทำงานแบบนี้ทั้งนั้น enum บอกว่ามีสถานะอะไรบ้าง และเมธอดเดียวรู้ว่าอะไรมาต่อ:
+
+[1]
+
+ข้างซ้ายของแต่ละ arm คือสถานะตอนนี้ ข้างขวาคือสถานะถัดไป
+
+`next` ไม่ได้แก้อะไร มันส่งค่าใหม่กลับ แล้วคนเรียกตัดสินใจเองว่าจะทำอะไร เช่น `light = light.next();`
+
+ไข่จบที่ขั้นสุดท้าย แต่ไฟจราจรของคุณต้องวนเป็นวงกลม
+
+#more enums-hard-1
+With three hands for each player there are nine combinations. You could nest one `match` in another, but a tuple is flatter and shows the rules as pairs:
+
+```
+enum Weather {
+    Sun,
+    Rain,
+}
+
+use Weather::*;
+
+fn take(today: Weather, tomorrow: Weather) -> &'static str {
+    match (today, tomorrow) {
+        (Sun, Sun) => "sunglasses",
+        (Rain, _) => "umbrella",
+        (Sun, Rain) => "both",
+    }
+}
+
+fn main() {
+    println!("{}", take(Rain, Sun)); // prints umbrella
+}
+```
+
+You build the tuple only for the `match`. It is taken apart again at once.
+
+In the game only three of the nine combinations win for `a`. Put these three into one arm with `|`, and let `_` answer for the others. Equal hands are among them, so nobody wins there.
+
+The macro `matches!((a, b), …)` does the same in one line, if you like it short.
+@th
+ผู้เล่นแต่ละคนออกได้สามแบบ รวมเป็นเก้าแบบ จะซ้อน `match` ใน `match` ก็ได้ แต่ใช้ tuple จะแบนกว่าและเห็นกฎเป็นคู่ ๆ:
+
+[1]
+
+เราสร้าง tuple ขึ้นมาเพื่อ `match` เท่านั้น แล้วมันก็ถูกแยกออกทันที
+
+ในเกมนี้จากเก้าแบบมีแค่สามแบบที่ `a` ชนะ ให้รวมสามแบบนั้นไว้ใน arm เดียวด้วย `|` แล้วให้ `_` ตอบแทนที่เหลือ กรณีออกเหมือนกันก็อยู่ในนั้น จึงไม่มีใครชนะ
+
+ถ้าชอบแบบสั้น มาโคร `matches!((a, b), …)` ทำเรื่องเดียวกันได้ในบรรทัดเดียว
+
+#more enums-hard-2
+Compare the shapes. With `if let` the main work moves to the right, one level for each question. With `let … else` you ask the questions at the door and then have a clear way:
+
+```
+fn seat(row: Option<u32>, number: Option<u32>) -> String {
+    let Some(r) = row else {
+        return String::from("no row");
+    };
+    let Some(n) = number else {
+        return String::from("no number");
+    };
+    format!("row {r}, seat {n}")
+}
+
+fn main() {
+    println!("{}", seat(Some(4), Some(12))); // prints row 4, seat 12
+    println!("{}", seat(Some(4), None));     // prints no number
+}
+```
+
+The names `r` and `n` are available in the whole rest of the function, not only inside braces. That is the difference to `if let`.
+
+The `else` block has to leave: with `return`, or with `break` or `continue` in a loop. Otherwise the code below would run with a name that has no value.
+
+There is a `;` after the closing brace, because the whole thing is a `let`.
+@th
+ลองเทียบรูปร่าง ถ้าใช้ `if let` งานหลักจะเยื้องไปทางขวาทีละชั้นตามจำนวนคำถาม ถ้าใช้ `let … else` เราถามให้จบที่หน้าประตู แล้วทางก็โล่ง:
+
+[1]
+
+ชื่อ `r` กับ `n` ใช้ได้ตลอดส่วนที่เหลือของฟังก์ชัน ไม่ใช่แค่ในปีกกา ตรงนี้ต่างจาก `if let`
+
+บล็อก `else` ต้องออกไปเสมอ คือใช้ `return` หรือใช้ `break` กับ `continue` ในลูป ไม่อย่างนั้นโค้ดข้างล่างจะทำงานทั้งที่ชื่อนั้นไม่มีค่า
+
+หลังปีกกาปิดมี `;` เพราะทั้งหมดนี้คือ `let` หนึ่งคำสั่ง
+
+#more enums-hard-3
+Without `@` you have to choose. The pattern `1..=9` tests the range, but you do not learn the number. The pattern `n` gives you the number, but fits everything. `@` does both:
+
+```
+fn parking(minutes: u32) -> String {
+    match minutes {
+        0 => String::from("free"),
+        m @ 1..=60 => format!("{m} baht"),
+        m => format!("{} baht", m * 2),
+    }
+}
+
+fn main() {
+    println!("{}", parking(45)); // prints 45 baht
+    println!("{}", parking(90)); // prints 180 baht
+}
+```
+
+Read `m @ 1..=60` as "call it `m`, if it is between 1 and 60".
+
+You could also use a guard, as in `m if m <= 60`. The range has an advantage: Rust understands it and can check that nothing is left out.
+
+All arms must have the same type. `format!` gives a `String`, so a plain text in quotes has to be turned into one as well.
+@th
+ถ้าไม่มี `@` ต้องเลือกอย่างใดอย่างหนึ่ง pattern `1..=9` ตรวจช่วงได้แต่ไม่บอกว่าเลขอะไร ส่วน pattern `n` ให้ตัวเลขแต่ตรงกับทุกอย่าง `@` ทำได้ทั้งคู่:
+
+[1]
+
+อ่าน `m @ 1..=60` ว่า "เรียกมันว่า `m` ถ้าอยู่ระหว่าง 1 ถึง 60"
+
+จะใช้ guard อย่าง `m if m <= 60` ก็ได้ แต่ช่วงมีข้อดีคือ Rust เข้าใจมัน และตรวจให้ได้ว่าไม่มีอะไรตกหล่น
+
+ทุก arm ต้องเป็นชนิดเดียวกัน `format!` ให้ `String` ข้อความในเครื่องหมายคำพูดธรรมดาจึงต้องแปลงเป็น `String` ด้วย
+
+#more enums-hard-4
+The pattern looks like the slice it wants to fit:
+
+```
+fn show(row: &[i32]) -> String {
+    match row {
+        [] => String::from("empty"),
+        [one] => format!("only {one}"),
+        [first, rest @ ..] => format!("{first} and {} more", rest.len()),
+    }
+}
+
+fn main() {
+    println!("{}", show(&[7]));       // prints only 7
+    println!("{}", show(&[4, 5, 6])); // prints 4 and 2 more
+}
+```
+
+This is safer than using indexes. `row[0]` crashes on an empty slice. With patterns, the compiler makes you think about the empty case, because `match` must cover every length.
+
+The slice is borrowed, so the names in the pattern are references: `one` is a `&i32`. If you need the number itself, for example to put it into a tuple of `i32`, write `*one`.
+
+`..` may appear only once in a pattern. With two of them, Rust could not know where to split.
+@th
+pattern หน้าตาเหมือน slice ที่อยากให้ตรง:
+
+[1]
+
+แบบนี้ปลอดภัยกว่าใช้ index `row[0]` จะพังถ้า slice ว่าง แต่ถ้าใช้ pattern คอมไพเลอร์จะบังคับให้คิดถึงกรณีว่างด้วย เพราะ `match` ต้องครอบคลุมทุกความยาว
+
+slice ถูกยืมมา ชื่อใน pattern จึงเป็น reference เช่น `one` เป็น `&i32` ถ้าต้องการตัวเลขเอง เช่นจะใส่ใน tuple ของ `i32` ให้เขียน `*one`
+
+`..` มีได้แค่ครั้งเดียวใน pattern ถ้ามีสองครั้ง Rust จะไม่รู้ว่าต้องแบ่งตรงไหน
+
+#more enums-hard-5
+Go step by step:
+
+- Write the enum. A variant can hold two values: `Add(i32, i32)`.
+- Write `impl Op` with `fn run(&self) -> Option<i32>`.
+- Match on `self`, and give each arm names for both numbers.
+
+Every normal answer needs `Some(…)`, because the return type is an `Option`.
+
+A pattern can contain a fixed value too, and that solves the division by zero without any `if`:
+
+```
+fn share(cake: Option<(i32, i32)>) -> String {
+    match cake {
+        Some((_, 0)) => String::from("nobody came"),
+        Some((slices, guests)) => format!("{} each", slices / guests),
+        None => String::from("no cake"),
+    }
+}
+
+fn main() {
+    println!("{}", share(Some((12, 4)))); // prints 3 each
+    println!("{}", share(Some((12, 0)))); // prints nobody came
+}
+```
+
+The special arm has to stand *above* the general one. The other way round, the general arm would catch the zero, and the division would stop the program.
+@th
+ทำไปทีละขั้น:
+
+- เขียน enum โดย variant เก็บสองค่าได้ เช่น `Add(i32, i32)`
+- เขียน `impl Op` ที่มี `fn run(&self) -> Option<i32>`
+- match กับ `self` แล้วตั้งชื่อให้ตัวเลขทั้งสองในแต่ละ arm
+
+คำตอบปกติทุกตัวต้องมี `Some(…)` เพราะชนิดที่ส่งกลับเป็น `Option`
+
+pattern ใส่ค่าตายตัวได้ด้วย จึงแก้เรื่องหารด้วยศูนย์ได้โดยไม่ต้องใช้ `if`:
+
+[1]
+
+arm พิเศษต้องอยู่ *เหนือ* arm ทั่วไป ถ้าสลับกัน arm ทั่วไปจะรับเลขศูนย์ไป แล้วการหารจะทำให้โปรแกรมหยุด

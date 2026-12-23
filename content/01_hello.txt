@@ -1,0 +1,476 @@
+key: hello
+title: Hello, Rust | สวัสดี Rust
+blurb: Write a program, print text, and read your first compiler errors. | เขียนโปรแกรมแรก พิมพ์ข้อความ และอ่าน error จากคอมไพเลอร์
+book: Chapter 1
+link: https://doc.rust-lang.org/book/ch01-02-hello-world.html
+
+#stage First words | คำแรก
+@learn
+Every Rust program starts in a function called `main`. The code between `{` and `}` runs from top to bottom.
+
+`println!` prints one line of text. The text goes between double quotes, and the line ends with `;`.
+@learn.th
+โปรแกรม Rust ทุกตัวเริ่มทำงานที่ฟังก์ชันชื่อ `main` โค้ดที่อยู่ระหว่าง `{` กับ `}` จะทำงานจากบนลงล่าง
+
+`println!` ใช้พิมพ์ข้อความหนึ่งบรรทัด ข้อความอยู่ในเครื่องหมาย `"` และจบบรรทัดด้วย `;`
+@task
+Make the program print `Hello, world!`
+@task.th
+ทำให้โปรแกรมพิมพ์ `Hello, world!`
+@code
+fn main() {
+    println!("");
+}
+@solution
+fn main() {
+    println!("Hello, world!");
+}
+@output
+Hello, world!
+@hint
+Type the text between the two quotes. Capital letters, the comma and the `!` all count.
+@hint.th
+พิมพ์ข้อความลงไประหว่างเครื่องหมาย `"` ทั้งสองตัว ตัวพิมพ์ใหญ่ จุลภาค และ `!` ต้องตรงทั้งหมด
+
+#stage Two lines | สองบรรทัด
+@learn
+Each `println!` prints its text and then moves to a new line. To print two lines, write two of them, one under the other.
+@learn.th
+`println!` แต่ละครั้งจะพิมพ์ข้อความแล้วขึ้นบรรทัดใหม่ ถ้าอยากได้สองบรรทัดก็เขียนสองครั้งต่อกันลงมา
+@task
+Print `I am a crab.` on the first line and `I write Rust.` on the second.
+@task.th
+พิมพ์ `I am a crab.` ในบรรทัดแรก และ `I write Rust.` ในบรรทัดที่สอง
+@code
+fn main() {
+    println!("I am a crab.");
+    // write the second line here
+}
+@solution
+fn main() {
+    println!("I am a crab.");
+    println!("I write Rust.");
+}
+@output
+I am a crab.
+I write Rust.
+@hint
+Copy the first `println!` line and change the text inside the quotes.
+@hint.th
+คัดลอกบรรทัด `println!` แรก แล้วเปลี่ยนข้อความในเครื่องหมายคำพูด
+
+#stage The compiler helps | คอมไพเลอร์ช่วยได้
+@learn
+Before Rust runs your code, the **compiler** checks it. When something is wrong it tells you the line and often the fix.
+
+Press Run on this broken program first and read the message. Reading errors is half of learning Rust.
+@learn.th
+ก่อนรันโค้ด Rust จะมี **คอมไพเลอร์** ตรวจให้ก่อน ถ้ามีอะไรผิด มันจะบอกบรรทัดและมักบอกวิธีแก้ด้วย
+
+ลองกดรันโปรแกรมที่พังนี้ก่อนแล้วอ่านข้อความดู การอ่าน error เป็นคือครึ่งหนึ่งของการเรียน Rust
+@task
+Fix the program so it prints both lines.
+@task.th
+แก้โปรแกรมให้พิมพ์ได้ครบทั้งสองบรรทัด
+@code
+fn main() {
+    println!("Dive in")
+    println!("The water is warm");
+}
+@solution
+fn main() {
+    println!("Dive in");
+    println!("The water is warm");
+}
+@output
+Dive in
+The water is warm
+@hint
+Look at the end of the first `println!` line. The one below it has something extra.
+@hint.th
+ดูท้ายบรรทัด `println!` แรก บรรทัดข้างล่างมีบางอย่างที่บรรทัดนี้ไม่มี
+
+#stage Notes to yourself | โน้ตถึงตัวเอง
+@learn
+Rust skips everything after `//` on a line. This is a **comment**: a note for people, not for the computer.
+
+Putting `//` in front of a line of code is also a quick way to switch it off.
+@learn.th
+Rust จะข้ามทุกอย่างหลัง `//` ในบรรทัดนั้น เรียกว่า **comment** คือโน้ตสำหรับคนอ่าน ไม่ใช่สำหรับคอมพิวเตอร์
+
+การใส่ `//` หน้าบรรทัดโค้ดก็เป็นวิธีปิดบรรทัดนั้นชั่วคราวแบบเร็ว ๆ
+@task
+Switch off the shark with `//`. Do not delete it. Only the crab should be printed.
+@task.th
+ปิดบรรทัดของฉลามด้วย `//` โดยไม่ต้องลบ ให้พิมพ์แค่ปู
+@code
+fn main() {
+    println!("crab");
+    println!("shark");
+}
+@solution
+fn main() {
+    println!("crab");
+    // println!("shark");
+}
+@output
+crab
+@hint
+Put `//` at the start of the line that prints `shark`.
+@hint.th
+ใส่ `//` ไว้หน้าบรรทัดที่พิมพ์ `shark`
+
+#stage Fill the gap | เติมช่องว่าง
+@learn
+`{}` inside the text is a gap. The values after the text fill the gaps in order.
+
+```
+println!("{} crabs", 3);
+```
+
+This prints `3 crabs`. A value can also be a calculation, such as `2 + 3`.
+@learn.th
+`{}` ในข้อความคือช่องว่าง ค่าที่เขียนต่อท้ายข้อความจะเข้าไปเติมตามลำดับ
+
+```
+println!("{} crabs", 3);
+```
+
+บรรทัดนี้พิมพ์ `3 crabs` ค่าที่ใส่จะเป็นการคำนวณก็ได้ เช่น `2 + 3`
+@task
+Print `7 x 6 = 42`. Let Rust work out the last number.
+@task.th
+พิมพ์ `7 x 6 = 42` โดยให้ Rust คำนวณเลขตัวสุดท้ายเอง
+@code
+fn main() {
+    println!("7 x 6 = {}", 0);
+}
+@solution
+fn main() {
+    println!("7 x 6 = {}", 7 * 6);
+}
+@output
+7 x 6 = 42
+@need 7 * 6
+@hint
+Multiplication is written with `*`. Replace the `0`.
+@hint.th
+การคูณใช้เครื่องหมาย `*` ให้แทนที่เลข `0`
+
+#stage Stay on the line | อยู่บรรทัดเดิม
+@learn
+`print!` works like `println!` but does not move to a new line. The next print carries on right behind it.
+@learn.th
+`print!` ทำงานเหมือน `println!` แต่ไม่ขึ้นบรรทัดใหม่ สิ่งที่พิมพ์ถัดไปจะต่อท้ายทันที
+@task
+Print `3 2 1 Go!` on one line. Use one `print!` for each number and a `println!` for `Go!`.
+@task.th
+พิมพ์ `3 2 1 Go!` ในบรรทัดเดียว ใช้ `print!` หนึ่งครั้งต่อตัวเลขหนึ่งตัว และใช้ `println!` กับ `Go!`
+@code
+fn main() {
+    print!("3 ");
+
+}
+@solution
+fn main() {
+    print!("3 ");
+    print!("2 ");
+    print!("1 ");
+    println!("Go!");
+}
+@output
+3 2 1 Go!
+@need print!("2 ") ;; println!
+@hint
+Keep the space inside the quotes, after each number: `print!("2 ");`
+@hint.th
+ใส่เว้นวรรคไว้ในเครื่องหมายคำพูดหลังตัวเลขด้วย: `print!("2 ");`
+
+#stage Special characters | อักขระพิเศษ
+@learn
+A backslash starts a special character inside text:
+
+- `\n` starts a new line
+- `\"` is a double quote
+- `\\` is one backslash
+@learn.th
+เครื่องหมาย `\` ในข้อความใช้เริ่มอักขระพิเศษ
+
+- `\n` คือขึ้นบรรทัดใหม่
+- `\"` คือเครื่องหมายคำพูด
+- `\\` คือ backslash หนึ่งตัว
+@task
+Use a single `println!` to print these two lines, quotes included.
+@task.th
+ใช้ `println!` แค่ครั้งเดียวพิมพ์สองบรรทัดนี้ รวมเครื่องหมายคำพูดด้วย
+@code
+fn main() {
+    println!("The crab said: hi");
+}
+@solution
+fn main() {
+    println!("The crab said:\n\"Click clack\"");
+}
+@output
+The crab said:
+"Click clack"
+@need ~\n
+@hint
+Between `said:` and the quote you need `\n`. Each printed quote is written `\"`.
+@hint.th
+ระหว่าง `said:` กับเครื่องหมายคำพูดต้องมี `\n` และเครื่องหมายคำพูดที่จะพิมพ์ให้เขียน `\"`
+
+#stage Numbered gaps | ช่องว่างมีเลข
+@learn
+A number in the braces picks a value by position, counting from 0. The same value can be used many times.
+
+```
+println!("{0}, {1}, {0}", "tick", "tock");
+```
+@learn.th
+ใส่ตัวเลขในปีกกาเพื่อเลือกค่าตามตำแหน่ง โดยเริ่มนับจาก 0 ค่าเดียวกันใช้ซ้ำกี่ครั้งก็ได้
+
+```
+println!("{0}, {1}, {0}", "tick", "tock");
+```
+@task
+Print `red fish blue fish red boat`. Write `red` and `fish` only once each.
+@task.th
+พิมพ์ `red fish blue fish red boat` โดยเขียนคำว่า `red` และ `fish` แค่คำละครั้ง
+@code
+fn main() {
+    println!("{0} {1}", "red", "fish");
+}
+@solution
+fn main() {
+    println!("{0} {1} blue {1} {0} boat", "red", "fish");
+}
+@output
+red fish blue fish red boat
+@need "red", "fish"
+@hint
+`blue` and `boat` can sit in the text itself. The rest is `{0}` and `{1}`.
+@hint.th
+`blue` กับ `boat` เขียนไว้ในข้อความได้เลย ที่เหลือใช้ `{0}` กับ `{1}`
+
+#stage From a blank page | จากหน้าว่าง
+@learn
+You have seen every part of a small program: `fn main()`, a pair of braces, and statements that end with `;`.
+
+Now write one with nothing to start from.
+@learn.th
+คุณรู้จักทุกส่วนของโปรแกรมเล็ก ๆ แล้ว คือ `fn main()` ปีกกาหนึ่งคู่ และคำสั่งที่จบด้วย `;`
+
+คราวนี้ลองเขียนเองทั้งหมดโดยไม่มีโค้ดตั้งต้น
+@task
+Write a whole program that prints `Ready` and then `10 seconds`. Fill in the number with `{}`.
+@task.th
+เขียนโปรแกรมทั้งตัวให้พิมพ์ `Ready` แล้วตามด้วย `10 seconds` โดยเติมตัวเลขด้วย `{}`
+@code
+// Your program goes here.
+@solution
+fn main() {
+    println!("Ready");
+    println!("{} seconds", 10);
+}
+@output
+Ready
+10 seconds
+@need ~{}
+@hint
+Start with `fn main() {` and end with `}` on its own line.
+@hint.th
+เริ่มด้วย `fn main() {` และจบด้วย `}` ในบรรทัดของมันเอง
+
+#stage Bug hunt | ล่าบั๊ก
+@learn
+One mistake can hide another. Fix the first error, run again, and take the next one. That is how everyone works.
+@learn.th
+ความผิดหนึ่งอาจบังอีกความผิดหนึ่งไว้ แก้ error แรกก่อน รันใหม่ แล้วค่อยแก้อันถัดไป ใคร ๆ ก็ทำแบบนี้
+@task
+There are three mistakes. Fix them all.
+@task.th
+มีจุดผิดสามจุด แก้ให้ครบ
+@code
+fn main() {
+    printn!("Depth check");
+    println!("Now at {} metres", );
+    println!("Going down...);
+}
+@solution
+fn main() {
+    println!("Depth check");
+    println!("Now at {} metres", 40);
+    println!("Going down...");
+}
+@output
+Depth check
+Now at 40 metres
+Going down...
+@hint
+Line 2 has a spelling mistake, line 3 has a gap with no value (use 40), and line 4 has a text that never ends.
+@hint.th
+บรรทัด 2 สะกดผิด บรรทัด 3 มีช่องว่างที่ไม่มีค่ามาเติม (ใช้ 40) และบรรทัด 4 ข้อความยังไม่ปิด
+
+#stage Line up the numbers | จัดตัวเลขให้ตรง
+@learn
+`{:5}` makes a gap at least 5 characters wide. `{:>5}` pushes the value to the right side, `{:<5}` to the left.
+
+This is how you print columns that line up.
+@learn.th
+`{:5}` ทำให้ช่องกว้างอย่างน้อย 5 ตัวอักษร `{:>5}` ดันค่าไปชิดขวา ส่วน `{:<5}` ชิดซ้าย
+
+ใช้วิธีนี้พิมพ์คอลัมน์ให้ตรงกัน
+@task
+Print 7, 42 and 1500 under each other, right-aligned in a gap 6 wide.
+@task.th
+พิมพ์ 7, 42 และ 1500 เรียงลงมา ชิดขวาในช่องกว้าง 6
+@code
+fn main() {
+    println!("{}", 7);
+    println!("{}", 42);
+    println!("{}", 1500);
+}
+@solution
+fn main() {
+    println!("{:>6}", 7);
+    println!("{:>6}", 42);
+    println!("{:>6}", 1500);
+}
+@output
+     7
+    42
+  1500
+@hint
+Inside the braces write `:>6`.
+@hint.th
+ในปีกกาให้เขียน `:>6`
+
+#stage Two columns | สองคอลัมน์
+@learn
+Every gap can have its own width. Text usually goes left with `{:<10}`, numbers go right with `{:>4}`.
+@learn.th
+แต่ละช่องกำหนดความกว้างแยกกันได้ ข้อความมักชิดซ้ายด้วย `{:<10}` ส่วนตัวเลขชิดขวาด้วย `{:>4}`
+@task
+Print this table. Names are in a gap 8 wide, numbers in a gap 3 wide.
+@task.th
+พิมพ์ตารางนี้ ชื่ออยู่ในช่องกว้าง 8 ตัวเลขอยู่ในช่องกว้าง 3
+@code
+fn main() {
+    println!("{}{}", "crab", 12);
+    println!("{}{}", "octopus", 3);
+    println!("{}{}", "eel", 105);
+}
+@solution
+fn main() {
+    println!("{:<8}{:>3}", "crab", 12);
+    println!("{:<8}{:>3}", "octopus", 3);
+    println!("{:<8}{:>3}", "eel", 105);
+}
+@output
+crab     12
+octopus   3
+eel     105
+@hint
+The text of all three lines is the same: `"{:<8}{:>3}"`.
+@hint.th
+ข้อความรูปแบบของทั้งสามบรรทัดเหมือนกันคือ `"{:<8}{:>3}"`
+
+#stage Fancy frame | กรอบสวย ๆ
+@learn
+A character before the arrow fills the empty space: `{:*>5}` pads with `*`. The arrow `^` puts the value in the middle.
+
+```
+println!("{:-^9}", "sea");   // ---sea---
+```
+@learn.th
+อักขระที่อยู่หน้าลูกศรจะถูกใช้เติมที่ว่าง เช่น `{:*>5}` เติมด้วย `*` ส่วนลูกศร `^` จัดค่าไว้ตรงกลาง
+
+```
+println!("{:-^9}", "sea");   // ---sea---
+```
+@task
+Print the title in a frame 20 wide: `=` around `CRABYSS`, then a full line of 20 `=` from the empty text `""`.
+@task.th
+พิมพ์ชื่อในกรอบกว้าง 20 โดยมี `=` ล้อมรอบ `CRABYSS` แล้วพิมพ์ `=` เต็มบรรทัด 20 ตัวจากข้อความว่าง `""`
+@code
+fn main() {
+    println!("{}", "CRABYSS");
+    println!("{}", "");
+}
+@solution
+fn main() {
+    println!("{:=^20}", "CRABYSS");
+    println!("{:=^20}", "");
+}
+@output
+======CRABYSS=======
+====================
+@need "CRABYSS" ;; ""
+@hint
+Both lines use the same gap: `{:=^20}`.
+@hint.th
+ทั้งสองบรรทัดใช้ช่องแบบเดียวกันคือ `{:=^20}`
+
+#stage Just enough decimals | ทศนิยมพอดี ๆ
+@learn
+`{:.2}` prints a decimal number with 2 digits after the point. Rust rounds the last digit for you.
+
+It combines with a width: `{:>8.2}` is 8 wide with 2 decimals.
+@learn.th
+`{:.2}` พิมพ์เลขทศนิยม 2 ตำแหน่ง โดย Rust ปัดเศษให้
+
+ใช้ร่วมกับความกว้างได้ `{:>8.2}` คือกว้าง 8 และมีทศนิยม 2 ตำแหน่ง
+@task
+Print `10.0 / 3.0` twice: first with 3 decimals, then right-aligned in 10 characters with 1 decimal.
+@task.th
+พิมพ์ผลของ `10.0 / 3.0` สองครั้ง ครั้งแรกทศนิยม 3 ตำแหน่ง ครั้งที่สองชิดขวาในช่องกว้าง 10 ทศนิยม 1 ตำแหน่ง
+@code
+fn main() {
+    println!("{}", 10.0 / 3.0);
+    println!("{}", 10.0 / 3.0);
+}
+@solution
+fn main() {
+    println!("{:.3}", 10.0 / 3.0);
+    println!("{:>10.1}", 10.0 / 3.0);
+}
+@output
+3.333
+       3.3
+@need 10.0 / 3.0
+@hint
+The second one is arrow, width, point, decimals: `{:>10.1}`.
+@hint.th
+อันที่สองเรียงเป็น ลูกศร ความกว้าง จุด จำนวนทศนิยม: `{:>10.1}`
+
+#stage The receipt | ใบเสร็จ
+@learn
+Time to put it all together: text, calculations, widths, fills and decimals in one small program.
+@learn.th
+ถึงเวลารวมทุกอย่าง ทั้งข้อความ การคำนวณ ความกว้าง ตัวเติม และทศนิยม ในโปรแกรมเล็ก ๆ ตัวเดียว
+@task
+Print the receipt. It is 16 wide: names 8 to the left, prices 8 to the right with 2 decimals. The line is made of 16 `-`. Let Rust add up the total of 12.5 and 7.25.
+@task.th
+พิมพ์ใบเสร็จกว้าง 16 โดยชื่อกว้าง 8 ชิดซ้าย ราคากว้าง 8 ชิดขวา ทศนิยม 2 ตำแหน่ง เส้นคั่นคือ `-` 16 ตัว และให้ Rust รวมยอดของ 12.5 กับ 7.25 เอง
+@code
+fn main() {
+    // coffee costs 12.5, bread costs 7.25
+}
+@solution
+fn main() {
+    println!("{:<8}{:>8.2}", "coffee", 12.5);
+    println!("{:<8}{:>8.2}", "bread", 7.25);
+    println!("{:-^16}", "");
+    println!("{:<8}{:>8.2}", "total", 12.5 + 7.25);
+}
+@output
+coffee     12.50
+bread       7.25
+----------------
+total      19.75
+@need 12.5 + 7.25
+@hint
+Three of the four lines share the text `"{:<8}{:>8.2}"`. The line between is `{:-^16}` with `""`.
+@hint.th
+สามในสี่บรรทัดใช้รูปแบบ `"{:<8}{:>8.2}"` เหมือนกัน ส่วนเส้นคั่นใช้ `{:-^16}` กับ `""`

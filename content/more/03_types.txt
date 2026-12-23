@@ -1,0 +1,486 @@
+#more types-easy-1
+The type tells Rust how to store a value and what you may do with it. The letters and numbers in the name have a meaning:
+
+- `i` is for *integer*, a whole number that can be below zero.
+- `u` is for *unsigned*, without a minus sign, so zero or more.
+- `32` is the space it takes, 32 bits.
+
+If you write no type, a whole number becomes `i32`.
+
+```
+let floor: i32 = -3;
+let people: u32 = 12;
+println!("{people} people on floor {floor}");
+```
+
+Choose the type that fits the meaning. A number of people is never negative, so `u32` is a good choice. If a mistake ever tried to make it negative, Rust would notice.
+
+Writing the type is like writing a label on a box. Rust checks that the content matches the label and refuses to compile if it does not.
+@th
+ชนิดบอก Rust ว่าต้องเก็บค่าอย่างไรและทำอะไรกับมันได้บ้าง ตัวอักษรกับตัวเลขในชื่อมีความหมาย:
+
+- `i` มาจาก *integer* คือจำนวนเต็มที่ต่ำกว่าศูนย์ได้
+- `u` มาจาก *unsigned* แปลว่าไม่มีเครื่องหมายลบ จึงเป็นศูนย์ขึ้นไป
+- `32` คือพื้นที่ที่ใช้เก็บ คือ 32 บิต
+
+ถ้าไม่เขียนชนิด จำนวนเต็มจะเป็น `i32`
+
+[1]
+
+ให้เลือกชนิดที่ตรงกับความหมาย จำนวนคนไม่มีทางติดลบ `u32` จึงเหมาะ ถ้าวันหนึ่งมีข้อผิดพลาดทำให้มันติดลบ Rust จะจับได้
+
+การเขียนชนิดเหมือนติดป้ายบนกล่อง Rust จะตรวจว่าของข้างในตรงกับป้าย ถ้าไม่ตรงก็ไม่ยอมคอมไพล์
+
+#more types-easy-2
+The point decides what kind of number it is, and with it what kind of division you get:
+
+```
+println!("{}", 9 / 4);     // prints 2
+println!("{}", 9.0 / 4.0); // prints 2.25
+```
+
+Whole numbers never round. `9 / 4` is 2 and `11 / 4` is also 2, because everything after the point is dropped.
+
+When you mix both kinds, you get an error:
+
+```error E0277
+println!("{}", 9.0 / 4);
+```
+
+`cannot divide a float by an integer`. *Float* is the usual word for a decimal number, and it is where the `f` in `f64` comes from. The fix is to write `4.0`.
+
+One small surprise: `println!("{}", 5.0)` prints just `5`. The value is still a decimal number. Only its printed form is short.
+@th
+จุดทศนิยมเป็นตัวบอกว่าเป็นตัวเลขแบบไหน และการหารก็เป็นแบบนั้นตามไปด้วย:
+
+[1]
+
+จำนวนเต็มไม่มีการปัดเศษขึ้น `9 / 4` ได้ 2 และ `11 / 4` ก็ได้ 2 เพราะทุกอย่างหลังจุดถูกทิ้ง
+
+ถ้าผสมสองแบบจะเจอ error:
+
+[2]
+
+`cannot divide a float by an integer` คำว่า *float* คือเลขทศนิยม และเป็นที่มาของ `f` ใน `f64` วิธีแก้คือเขียน `4.0`
+
+มีเรื่องน่าแปลกนิดหน่อย `println!("{}", 5.0)` พิมพ์ออกมาแค่ `5` แต่ค่ายังเป็นเลขทศนิยมอยู่ แค่ตอนพิมพ์มันสั้นลง
+
+#more types-easy-3
+A comparison is a question with the answer yes or no. The answer is a value like any other, so you can give it a name:
+
+```
+let age = 12;
+let is_child = age < 18;
+println!("{is_child}"); // prints true
+println!("{}", age == 12); // prints true
+println!("{}", age != 12); // prints false
+```
+
+Do not mix up these two:
+
+- `=` puts a value into a variable.
+- `==` asks if two values are equal.
+
+Names for a `bool` often start with `is_` or `has_`. Then the code reads like a question.
+
+At the border, think carefully. `18 < 18` is `false`, but `18 <= 18` is `true`. "More than 200" does not include 200 itself, "at least 200" does.
+
+You could write `true` directly, but then the answer would stay the same when the number changes.
+@th
+การเปรียบเทียบคือคำถามที่ตอบว่าใช่หรือไม่ใช่ คำตอบก็เป็นค่าเหมือนค่าอื่น จึงตั้งชื่อให้ได้:
+
+[1]
+
+อย่าสับสนสองตัวนี้:
+
+- `=` ใส่ค่าลงในตัวแปร
+- `==` ถามว่าสองค่าเท่ากันไหม
+
+ชื่อของ `bool` มักขึ้นต้นด้วย `is_` หรือ `has_` โค้ดจะอ่านเหมือนคำถาม
+
+ตรงขอบต้องคิดดี ๆ `18 < 18` เป็น `false` แต่ `18 <= 18` เป็น `true` คำว่า "มากกว่า 200" ไม่รวม 200 แต่ "อย่างน้อย 200" รวมด้วย
+
+จะเขียน `true` ลงไปตรง ๆ ก็ได้ แต่ถ้าตัวเลขเปลี่ยน คำตอบจะไม่เปลี่ยนตาม
+
+#more types-easy-4
+The kind of quote decides the type:
+
+```
+let letter: char = 'x';
+let word: &str = "x";
+println!("{letter} {word}"); // prints x x
+```
+
+They look the same when printed, but they are stored differently. `&str` (say "string slice" or just "text") can hold any number of characters, even none. A `char` is always exactly one.
+
+A `char` is not limited to English. Rust uses *Unicode*, a list of the characters of nearly all writing systems. That is why Thai letters, Chinese signs and emoji all work.
+
+Mistakes you may run into:
+
+- `'ab'` does not compile, because there are two characters between single quotes.
+- `''` does not compile either. There is no empty `char`.
+
+A Thai letter with a tone mark, such as ก้, counts as two characters, because the mark is a character of its own.
+@th
+เครื่องหมายคำพูดแบบไหนเป็นตัวกำหนดชนิด:
+
+[1]
+
+พิมพ์ออกมาเหมือนกัน แต่เก็บคนละแบบ `&str` (เรียกว่า string slice หรือข้อความเฉย ๆ ก็ได้) เก็บกี่ตัวอักษรก็ได้ จะว่างเลยก็ยังได้ ส่วน `char` มีหนึ่งตัวพอดีเสมอ
+
+`char` ไม่ได้จำกัดแค่ภาษาอังกฤษ Rust ใช้ *Unicode* ซึ่งเป็นรายชื่อตัวอักษรของเกือบทุกระบบการเขียน ตัวไทย ตัวจีน และอีโมจิจึงใช้ได้หมด
+
+ข้อผิดพลาดที่อาจเจอ:
+
+- `'ab'` ไม่คอมไพล์ เพราะมีสองตัวในเครื่องหมายคำพูดเดี่ยว
+- `''` ก็ไม่คอมไพล์ เพราะไม่มี `char` ว่าง
+
+ตัวอักษรไทยที่มีวรรณยุกต์ เช่น ก้ นับเป็นสองตัว เพราะวรรณยุกต์เป็นตัวอักษรของมันเอง
+
+#more types-easy-5
+`/` and `%` belong together. One tells you how often something fits, the other what remains:
+
+```
+let sweets = 23;
+println!("{} for each", sweets / 5); // prints 4 for each
+println!("{} left", sweets % 5);     // prints 3 left
+```
+
+You can check it: 4 times 5 is 20, plus 3 is 23.
+
+The remainder is always smaller than the number you divide by. With `% 5` you get 0, 1, 2, 3 or 4, never 5.
+
+Two everyday uses:
+
+- `n % 2 == 0` is true for even numbers, because nothing is left over.
+- `n % 10` is the last digit of a number: `1984 % 10` is 4.
+
+And one warning: dividing by 0 is impossible, with `/` as well as with `%`. Rust stops the program with a clear message instead of giving a wrong answer.
+@th
+`/` กับ `%` เป็นคู่กัน ตัวหนึ่งบอกว่าแบ่งได้กี่ครั้ง อีกตัวบอกว่าเหลือเท่าไร:
+
+[1]
+
+ลองตรวจดูได้ 4 คูณ 5 ได้ 20 บวก 3 ก็ได้ 23
+
+เศษจะน้อยกว่าตัวหารเสมอ ถ้าใช้ `% 5` จะได้ 0, 1, 2, 3 หรือ 4 ไม่มีทางได้ 5
+
+ใช้ในชีวิตจริงได้สองอย่าง:
+
+- `n % 2 == 0` เป็นจริงเมื่อเป็นเลขคู่ เพราะหารแล้วไม่เหลือเศษ
+- `n % 10` คือหลักสุดท้ายของตัวเลข เช่น `1984 % 10` ได้ 4
+
+ข้อควรระวังคือหารด้วย 0 ไม่ได้ ทั้ง `/` และ `%` Rust จะหยุดโปรแกรมพร้อมข้อความที่ชัดเจน แทนที่จะให้คำตอบผิด
+
+#more types-medium-1
+Use a tuple when a few values belong together but have different types. The brackets and commas build it, the dot and a number take a part out:
+
+```
+let boat = ("Marlin", 1998, 12.5);
+println!("{}", boat.0); // prints Marlin
+println!("{}", boat.2); // prints 12.5
+```
+
+Its type is written the same way: `(&str, i32, f64)`. The number and the order of the parts are fixed.
+
+Counting starts at 0, so the last of three parts is `.2`. If you ask for `boat.3`, the program does not compile. Rust knows how many parts there are.
+
+A path such as `boat.0` may not stand inside the braces of a text. Write `{}` and put `boat.0` after the comma.
+
+Tuples are good for two or three values. With more parts it gets hard to remember what `.4` was. Then a struct is better, which you will meet later.
+@th
+ใช้ tuple เมื่อมีค่าไม่กี่ตัวที่อยู่ด้วยกันแต่ต่างชนิด วงเล็บกับจุลภาคใช้สร้าง จุดกับตัวเลขใช้หยิบออกมา:
+
+[1]
+
+ชนิดของมันก็เขียนแบบเดียวกัน คือ `(&str, i32, f64)` จำนวนและลำดับของส่วนต่าง ๆ ตายตัว
+
+นับเริ่มจาก 0 ส่วนสุดท้ายของสามส่วนจึงเป็น `.2` ถ้าขอ `boat.3` โปรแกรมจะไม่คอมไพล์ เพราะ Rust รู้ว่ามีกี่ส่วน
+
+`boat.0` ใส่ในปีกกาของข้อความไม่ได้ ให้เขียน `{}` แล้ววาง `boat.0` ไว้หลังจุลภาค
+
+tuple เหมาะกับสองถึงสามค่า ถ้ามากกว่านั้นจะเริ่มจำไม่ได้ว่า `.4` คืออะไร ตอนนั้นใช้ struct ดีกว่า ซึ่งจะได้เจอทีหลัง
+
+#more types-medium-2
+The left side of `let` can have the same shape as the value. Rust lays one over the other and fills in the names:
+
+```
+let date = (24, "December", 2026);
+let (day, month, _) = date;
+println!("{day} {month}"); // prints 24 December
+```
+
+`day` gets 24, `month` gets the text, and `_` says: there is something here, but I do not want it.
+
+The shape has to match completely. With three parts in the tuple, you need three places on the left. If you leave one out, the message is `expected a tuple with 3 elements, found one with 2 elements`. That is what `_` is for.
+
+This is called *destructuring*. Compared with `date.0` and `date.1` it has a big advantage: good names, and you only have to think about the positions once.
+
+The tuple itself is still there afterwards and can be used again.
+@th
+ข้างซ้ายของ `let` เขียนให้มีรูปร่างเหมือนค่าได้ Rust จะเอามาทาบกันแล้วใส่ค่าให้แต่ละชื่อ:
+
+[1]
+
+`day` ได้ 24 `month` ได้ข้อความ ส่วน `_` บอกว่า ตรงนี้มีค่าอยู่แต่ฉันไม่เอา
+
+รูปร่างต้องตรงกันทั้งหมด ถ้า tuple มีสามส่วน ข้างซ้ายก็ต้องมีสามที่ ถ้าขาดไปจะเจอข้อความ `expected a tuple with 3 elements, found one with 2 elements` นี่คือเหตุผลที่ต้องมี `_`
+
+วิธีนี้เรียกว่า *destructuring* เทียบกับ `date.0` และ `date.1` แล้วดีกว่ามาก เพราะได้ชื่อที่สื่อความหมาย และคิดเรื่องตำแหน่งแค่ครั้งเดียว
+
+ตัว tuple เองยังอยู่เหมือนเดิมและใช้ต่อได้
+
+#more types-medium-3
+Picture an array as a row of numbered boxes. The numbers start at 0:
+
+```
+let days = ["Mon", "Tue", "Wed", "Thu"];
+println!("{}", days[0]);     // prints Mon
+println!("{}", days[2]);     // prints Wed
+println!("{}", days.len());  // prints 4
+```
+
+There are 4 boxes, but the last one has number 3. That is why the last index is always `len() - 1`. Being off by one here is perhaps the most common mistake in all of programming.
+
+If you ask for a box that does not exist, Rust stops with `index out of bounds`. Some other languages would read whatever is next in memory. That is a classic security hole, and Rust closes it.
+
+Writing `days.len() - 1` instead of `3` keeps the code right when the list gets longer.
+
+The type of an array is written `[&str; 4]`: the type of the values and how many there are.
+@th
+ให้นึกถึง array เป็นกล่องเรียงกันที่มีหมายเลข โดยหมายเลขเริ่มจาก 0:
+
+[1]
+
+มี 4 กล่อง แต่กล่องสุดท้ายคือหมายเลข 3 index สุดท้ายจึงเป็น `len() - 1` เสมอ การนับพลาดไปหนึ่งตรงนี้น่าจะเป็นข้อผิดพลาดที่พบบ่อยที่สุดในการเขียนโปรแกรม
+
+ถ้าขอกล่องที่ไม่มีอยู่ Rust จะหยุดพร้อมข้อความ `index out of bounds` บางภาษาจะอ่านอะไรก็ตามที่อยู่ถัดไปในหน่วยความจำ ซึ่งเป็นช่องโหว่ความปลอดภัยที่รู้จักกันดี และ Rust ปิดมันไว้แล้ว
+
+การเขียน `days.len() - 1` แทน `3` ทำให้โค้ดยังถูกต้องเมื่อรายการยาวขึ้น
+
+ชนิดของ array เขียนว่า `[&str; 4]` คือชนิดของค่าและจำนวนค่า
+
+#more types-medium-4
+A slot of an array behaves like a variable of its own. You can put a new value in or calculate with the old one:
+
+```
+let mut scores = [3, 0, 8];
+scores[1] = 5;
+scores[2] *= 10;
+println!("{:?}", scores); // prints [3, 5, 80]
+```
+
+The `mut` belongs to the array as a whole. Either all slots may change or none.
+
+"The third" in everyday language is index 2. It helps to say the index aloud: zero, one, two.
+
+About printing: `{}` is meant for people, and Rust does not know how you want to show a list. `{:?}` is the *debug* form, meant for programmers. It shows the brackets, and quotes around texts. When something goes wrong in your program, print the whole array with `{:?}` and you see at once what is in it.
+
+With names it works inside the braces as well: `{scores:?}`.
+@th
+แต่ละช่องของ array ทำตัวเหมือนตัวแปรหนึ่งตัว จะใส่ค่าใหม่หรือคำนวณจากค่าเดิมก็ได้:
+
+[1]
+
+`mut` เป็นของทั้ง array จะเปลี่ยนได้ทุกช่องหรือเปลี่ยนไม่ได้เลย
+
+"ตัวที่สาม" ในภาษาทั่วไปคือ index 2 ลองนับออกเสียงจะช่วยได้ ศูนย์ หนึ่ง สอง
+
+เรื่องการพิมพ์ `{}` มีไว้แสดงให้คนทั่วไปดู และ Rust ไม่รู้ว่าเราอยากแสดงรายการแบบไหน ส่วน `{:?}` คือแบบ *debug* สำหรับโปรแกรมเมอร์ มันแสดงวงเล็บและใส่เครื่องหมายคำพูดรอบข้อความ ถ้าโปรแกรมมีอะไรผิดปกติ ให้พิมพ์ทั้ง array ด้วย `{:?}` แล้วจะเห็นทันทีว่าข้างในมีอะไร
+
+ใช้กับชื่อในปีกกาก็ได้ เขียนว่า `{scores:?}`
+
+#more types-medium-5
+`as` stands behind a value and gives you a converted copy. The variable keeps its type:
+
+```
+let cups: i32 = 7;
+let litres = cups as f64 * 0.25;
+println!("{litres}"); // prints 1.75
+println!("{}", 3.99 as i32); // prints 3
+```
+
+`as` belongs to the value right before it and is done before `*` and `/`. So `cups as f64 * 0.25` first converts and then multiplies.
+
+Where you convert makes a big difference:
+
+- `(7 / 2) as f64` is `3`. The division has already dropped the half before the conversion.
+- `7 as f64 / 2 as f64` is `3.5`.
+
+Convert first, then divide.
+
+To round properly instead of cutting, use `3.99_f64.round() as i32`, which gives 4.
+
+Why does Rust not convert by itself? Because something can get lost, and you should see the place where that happens.
+@th
+`as` เขียนไว้หลังค่า แล้วจะได้สำเนาที่แปลงชนิดแล้ว ส่วนตัวแปรยังเป็นชนิดเดิม:
+
+[1]
+
+`as` จับคู่กับค่าที่อยู่ข้างหน้ามันพอดี และทำก่อน `*` กับ `/` ดังนั้น `cups as f64 * 0.25` คือแปลงก่อนแล้วค่อยคูณ
+
+แปลงตรงไหนมีผลมาก:
+
+- `(7 / 2) as f64` ได้ `3` เพราะการหารทิ้งเศษไปแล้วก่อนจะแปลง
+- `7 as f64 / 2 as f64` ได้ `3.5`
+
+ให้แปลงก่อนแล้วค่อยหาร
+
+ถ้าอยากปัดเศษจริง ๆ แทนการตัดทิ้ง ใช้ `3.99_f64.round() as i32` ซึ่งได้ 4
+
+ทำไม Rust ไม่แปลงให้เอง เพราะการแปลงอาจทำให้ข้อมูลหาย และเราควรเห็นว่ามันเกิดขึ้นตรงไหน
+
+#more types-hard-1
+Everything that comes from outside is text at first: what a user types, what a file contains. `.parse()` is the bridge from text to number.
+
+```
+let text = "250";
+let metres: i32 = text.parse().unwrap();
+println!("{}", metres + 50); // prints 300
+```
+
+`parse` can produce many types, so it needs to know which one you want. The type after the name tells it. There is a second way to say it: `text.parse::<i32>()`.
+
+Reading can fail, because `"abc"` is not a number. So `parse` does not give you the number directly but a sealed parcel: either the number or an error. `.unwrap()` opens the parcel. If there is an error inside, the program stops:
+
+```panic
+let metres: i32 = "deep".parse().unwrap();
+println!("{metres}");
+```
+
+A space counts too: `" 42"` fails. `.trim()` removes spaces at both ends, as in `text.trim().parse()`.
+@th
+ทุกอย่างที่มาจากข้างนอกจะเป็นข้อความก่อน ทั้งสิ่งที่ผู้ใช้พิมพ์และสิ่งที่อยู่ในไฟล์ `.parse()` เป็นสะพานจากข้อความไปเป็นตัวเลข
+
+[1]
+
+`parse` แปลงได้หลายชนิด จึงต้องรู้ว่าเราอยากได้ชนิดไหน ชนิดที่เขียนหลังชื่อเป็นตัวบอก หรือจะบอกอีกแบบก็ได้ คือ `text.parse::<i32>()`
+
+การอ่านอาจล้มเหลวได้ เพราะ `"abc"` ไม่ใช่ตัวเลข `parse` จึงไม่ได้ให้ตัวเลขมาตรง ๆ แต่ให้มาเป็นพัสดุที่ปิดผนึกไว้ ข้างในเป็นตัวเลขหรือไม่ก็ error `.unwrap()` คือการแกะพัสดุ ถ้าข้างในเป็น error โปรแกรมจะหยุด:
+
+[2]
+
+ช่องว่างก็มีผล `" 42"` จะอ่านไม่ผ่าน ใช้ `.trim()` ตัดช่องว่างหัวท้ายได้ เช่น `text.trim().parse()`
+
+#more types-hard-2
+A `u8` has 8 bits. Each bit is 0 or 1, so there are 2 × 2 × 2 × 2 × 2 × 2 × 2 × 2 = 256 patterns, the numbers 0 to 255. It is like a counter with a fixed number of digits.
+
+```panic
+let counter: u8 = "255".parse().unwrap();
+println!("{}", counter + 1);
+```
+
+This stops with `attempt to add with overflow`. In some languages the counter would silently jump back to 0. Such a bug once made real rockets and bank programs fail.
+
+The signed types share their patterns between both sides of zero: `i8` goes from -128 to 127, `i32` from about -2.1 to 2.1 billion.
+
+How to choose:
+
+- `i32` is fine for most things.
+- Take a small type when you store millions of values.
+- Take `u64` or `i64` when numbers may get really large.
+
+`u8::MAX` gives you the largest value of a type, in case you do not remember it.
+@th
+`u8` มี 8 บิต แต่ละบิตเป็น 0 หรือ 1 จึงมี 2 × 2 × 2 × 2 × 2 × 2 × 2 × 2 = 256 แบบ คือเลข 0 ถึง 255 เหมือนมิเตอร์ที่มีจำนวนหลักจำกัด
+
+[1]
+
+โปรแกรมจะหยุดพร้อมข้อความ `attempt to add with overflow` บางภาษามิเตอร์จะวนกลับไปที่ 0 เงียบ ๆ บั๊กแบบนี้เคยทำให้จรวดและโปรแกรมธนาคารพังมาแล้วจริง ๆ
+
+ชนิดที่มีเครื่องหมายจะแบ่งจำนวนแบบไปสองฝั่งของศูนย์ `i8` จึงเก็บได้ -128 ถึง 127 ส่วน `i32` เก็บได้ประมาณ -2.1 ถึง 2.1 พันล้าน
+
+วิธีเลือก:
+
+- `i32` ใช้ได้กับเรื่องส่วนใหญ่
+- ใช้ชนิดเล็กเมื่อต้องเก็บค่าเป็นล้าน ๆ ตัว
+- ใช้ `u64` หรือ `i64` เมื่อตัวเลขอาจใหญ่มาก
+
+ถ้าจำค่าสูงสุดของชนิดไม่ได้ ให้ใช้ `u8::MAX`
+
+#more types-hard-3
+Build the type from the inside out. `[0; 2]` is one row with two zeros. `[[0; 2]; 3]` is three such rows:
+
+```
+let mut seats = [[0; 2]; 3];
+seats[2][0] = 5;
+println!("{:?}", seats); // prints [[0, 0], [0, 0], [5, 0]]
+```
+
+Read `seats[2][0]` from left to right. `seats[2]` is the row with index 2, which is itself an array. `[0]` then takes the first value of that row.
+
+So the order is always: row first, then column. When you create the grid it is the other way round, with the columns inside and the number of rows outside. That is easy to mix up. A quick check: `seats.len()` is the number of rows, `seats[0].len()` the number of columns.
+
+Do not confuse the `;` with a comma. `[0; 4]` is four zeros. `[0, 4]` is an array with the two values 0 and 4.
+@th
+ให้สร้างจากข้างในออกมาข้างนอก `[0; 2]` คือหนึ่งแถวที่มีศูนย์สองตัว `[[0; 2]; 3]` คือแถวแบบนั้นสามแถว:
+
+[1]
+
+อ่าน `seats[2][0]` จากซ้ายไปขวา `seats[2]` คือแถวที่ index 2 ซึ่งเป็น array อีกตัว แล้ว `[0]` หยิบค่าแรกของแถวนั้น
+
+ลำดับจึงเป็นแถวก่อนแล้วค่อยคอลัมน์เสมอ แต่ตอนสร้างตารางจะกลับกัน คือจำนวนคอลัมน์อยู่ข้างใน จำนวนแถวอยู่ข้างนอก ตรงนี้สับสนง่าย ตรวจเร็ว ๆ ได้โดย `seats.len()` คือจำนวนแถว และ `seats[0].len()` คือจำนวนคอลัมน์
+
+อย่าสับสน `;` กับจุลภาค `[0; 4]` คือศูนย์สี่ตัว ส่วน `[0, 4]` คือ array ที่มีสองค่าคือ 0 กับ 4
+
+#more types-hard-4
+A method call has three parts: the value, a dot, and the name of the method with brackets.
+
+```
+let side: f64 = 2.5;
+println!("{}", side.powi(2));  // prints 6.25
+println!("{}", side.floor());  // prints 2
+println!("{}", side.max(9.0)); // prints 9
+```
+
+The value before the dot is the main character. What stands in the brackets is extra information.
+
+Why does the type matter so much here? The type decides which methods exist. `sqrt` exists for `f64` but not for `i32`. For a bare number such as `2`, Rust does not know yet which type it will be, and says `can't call method on ambiguous numeric type`. You can write the type after the name, or stick it to the number: `2_i32.pow(3)`.
+
+A minus sign needs care. `-5_i32.abs()` is read as `-(5.abs())` and gives -5. With brackets, `(-5_i32).abs()`, you get 5.
+@th
+การเรียกเมธอดมีสามส่วน คือค่า จุด และชื่อเมธอดพร้อมวงเล็บ
+
+[1]
+
+ค่าที่อยู่หน้าจุดเป็นตัวเอก ส่วนสิ่งที่อยู่ในวงเล็บคือข้อมูลเพิ่ม
+
+ทำไมชนิดถึงสำคัญมากตรงนี้ เพราะชนิดเป็นตัวกำหนดว่ามีเมธอดอะไรบ้าง `sqrt` มีใน `f64` แต่ไม่มีใน `i32` ถ้าเป็นเลขเปล่า ๆ อย่าง `2` Rust ยังไม่รู้ว่าจะเป็นชนิดไหน จึงบอกว่า `can't call method on ambiguous numeric type` จะเขียนชนิดไว้หลังชื่อก็ได้ หรือติดไว้กับตัวเลขเลยก็ได้ เช่น `2_i32.pow(3)`
+
+เครื่องหมายลบต้องระวัง `-5_i32.abs()` จะถูกอ่านเป็น `-(5.abs())` ซึ่งได้ -5 ถ้าใส่วงเล็บเป็น `(-5_i32).abs()` จะได้ 5
+
+#more types-hard-5
+Take the type apart first: `[(&str, i32); 2]` is an array of two things, and each thing is a tuple of a text and a whole number.
+
+So you need two steps to reach a value. Here with fruit:
+
+```
+let fruit: [(&str, i32); 2] = [("mango", 3), ("lime", 10)];
+let (name, count) = fruit[1];
+println!("{name}: {count}"); // prints lime: 10
+println!("{}", fruit[0].1);  // prints 3
+```
+
+`fruit[1]` is a complete tuple, and `let (name, count)` unpacks it. `fruit[0].1` does both steps at once.
+
+A plan for the task:
+
+- Get name and temperature of both cities.
+- The formula contains 1.8, so the temperature has to become an `f64` first.
+- For the average, add the two whole numbers and convert the sum. The brackets make sure that the sum is done first.
+- The number of decimals is a matter of printing: `{:.1}`.
+@th
+แยกชนิดออกดูก่อน `[(&str, i32); 2]` คือ array ที่มีของสองชิ้น แต่ละชิ้นเป็น tuple ของข้อความกับจำนวนเต็ม
+
+จึงต้องใช้สองขั้นกว่าจะถึงค่า ตัวอย่างนี้ใช้ผลไม้:
+
+[1]
+
+`fruit[1]` คือ tuple ทั้งก้อน แล้ว `let (name, count)` แกะมันออก ส่วน `fruit[0].1` ทำสองขั้นในครั้งเดียว
+
+แผนสำหรับภารกิจนี้:
+
+- หยิบชื่อกับอุณหภูมิของทั้งสองเมือง
+- สูตรมี 1.8 จึงต้องแปลงอุณหภูมิเป็น `f64` ก่อน
+- ค่าเฉลี่ยให้บวกจำนวนเต็มสองตัวแล้วค่อยแปลงผลรวม วงเล็บทำให้บวกก่อน
+- จำนวนทศนิยมเป็นเรื่องของการพิมพ์ คือ `{:.1}`

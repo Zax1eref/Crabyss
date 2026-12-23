@@ -1,0 +1,635 @@
+key: enums
+title: Enums & match | enum และ match
+blurb: Say "one of these", and let the compiler check that you handled them all. | บอกว่า "เป็นหนึ่งในนี้" แล้วให้คอมไพเลอร์เช็กว่าจัดการครบทุกแบบ
+book: Chapters 6 and 18
+link: https://doc.rust-lang.org/book/ch06-00-enums.html
+
+#stage One of these | หนึ่งในนี้
+@learn
+An `enum` lists the possible **variants** of a type. A value is exactly one of them, written with `::`.
+
+```
+enum Light { Red, Green }
+let now = Light::Green;
+```
+@learn.th
+`enum` คือรายการ **variant** ที่เป็นไปได้ของ type ค่าหนึ่งจะเป็นได้แค่อย่างเดียว เขียนด้วย `::`
+
+```
+enum Light { Red, Green }
+let now = Light::Green;
+```
+@task
+Add the missing variant `Left`, and return it from `turn`.
+@task.th
+เพิ่ม variant ที่ขาดคือ `Left` แล้วคืนมันจาก `turn`
+@code
+#[derive(Debug, PartialEq)]
+enum Direction {
+    Right,
+}
+
+fn turn() -> Direction {
+    Direction::Right
+}
+@solution
+#[derive(Debug, PartialEq)]
+enum Direction {
+    Right,
+    Left,
+}
+
+fn turn() -> Direction {
+    Direction::Left
+}
+@checks
+check!(turn(), Direction::Left);
+@hint
+Add `Left,` under `Right,`. The derive line lets the game print and compare the values.
+@hint.th
+เพิ่ม `Left,` ใต้ `Right,` ส่วนบรรทัด derive ช่วยให้เกมพิมพ์และเทียบค่าได้
+
+#stage Match it | จับคู่
+@learn
+`match` compares a value with patterns, from top to bottom, and runs the arm that fits. It gives a value, like `if`.
+
+```
+match light {
+    Light::Red => 0,
+    Light::Green => 50,
+}
+```
+@learn.th
+`match` เทียบค่ากับ pattern จากบนลงล่าง แล้วทำแขนที่ตรง และให้ค่าออกมาได้เหมือน `if`
+
+```
+match light {
+    Light::Red => 0,
+    Light::Green => 50,
+}
+```
+@task
+A shrimp has 10 legs, an octopus 8, a fish 0.
+@task.th
+กุ้งมี 10 ขา หมึกยักษ์ 8 ขา ปลา 0 ขา
+@code
+enum Animal {
+    Shrimp,
+    Octopus,
+    Fish,
+}
+
+fn legs(a: Animal) -> u32 {
+    match a {
+        Animal::Shrimp => 10,
+    }
+}
+@solution
+enum Animal {
+    Shrimp,
+    Octopus,
+    Fish,
+}
+
+fn legs(a: Animal) -> u32 {
+    match a {
+        Animal::Shrimp => 10,
+        Animal::Octopus => 8,
+        Animal::Fish => 0,
+    }
+}
+@checks
+check!(legs(Animal::Shrimp), 10);
+check!(legs(Animal::Octopus), 8);
+check!(legs(Animal::Fish), 0);
+@need match
+@hint
+Run it once first: the error lists the variants you forgot.
+@hint.th
+ลองรันก่อนหนึ่งครั้ง error จะบอกว่าลืม variant ไหน
+
+#stage Everything else | ที่เหลือทั้งหมด
+@learn
+`match` works on numbers and texts too. `_` is the pattern that fits anything. Put it last.
+
+One arm can hold several patterns, separated by `|`.
+@learn.th
+`match` ใช้กับตัวเลขและข้อความได้ด้วย `_` คือ pattern ที่ตรงกับทุกอย่าง ให้วางไว้ท้ายสุด
+
+แขนเดียวใส่ได้หลาย pattern โดยคั่นด้วย `|`
+@task
+Days 6 and 7 are `"rest"`, days 1 to 5 are `"work"`, anything else is `"?"`. A range works as a pattern: `1..=5`.
+@task.th
+วันที่ 6 และ 7 คือ `"rest"` วันที่ 1 ถึง 5 คือ `"work"` นอกนั้นคือ `"?"` ใช้ช่วงเป็น pattern ได้: `1..=5`
+@code
+fn plan(day: u32) -> &'static str {
+    match day {
+        1 => "work",
+        _ => "?",
+    }
+}
+@solution
+fn plan(day: u32) -> &'static str {
+    match day {
+        1..=5 => "work",
+        6 | 7 => "rest",
+        _ => "?",
+    }
+}
+@checks
+check!(plan(1), "work");
+check!(plan(5), "work");
+check!(plan(6), "rest");
+check!(plan(7), "rest");
+check!(plan(8), "?");
+@need 6 | 7
+@hint
+Three arms: `1..=5`, `6 | 7` and `_`.
+@hint.th
+สามแขน: `1..=5`, `6 | 7` และ `_`
+
+#stage Something or nothing | มีหรือไม่มี
+@learn
+`Option` is an enum that Rust brings along: `Some(value)` or `None`. It is used wherever a value may be missing.
+
+`Option<i32>` means: maybe an `i32`. You can write `Some` and `None` without any prefix.
+@learn.th
+`Option` คือ enum ที่ Rust เตรียมไว้ให้ เป็น `Some(ค่า)` หรือ `None` ใช้ทุกที่ที่ค่าอาจไม่มี
+
+`Option<i32>` หมายถึงอาจมี `i32` หรือไม่มีก็ได้ เขียน `Some` กับ `None` ได้เลยโดยไม่ต้องมีคำนำหน้า
+@task
+Dividing by zero has no answer. Return `None` then, otherwise the result in `Some`.
+@task.th
+หารด้วยศูนย์ไม่มีคำตอบ กรณีนั้นให้คืน `None` ไม่อย่างนั้นคืนผลลัพธ์ใน `Some`
+@code
+fn divide(a: i32, b: i32) -> Option<i32> {
+    a / b
+}
+@solution
+fn divide(a: i32, b: i32) -> Option<i32> {
+    if b == 0 {
+        None
+    } else {
+        Some(a / b)
+    }
+}
+@checks
+check!(divide(10, 2), Some(5));
+check!(divide(7, 0), None);
+check!(divide(0, 3), Some(0));
+@need Some( ;; None
+@hint
+`if b == 0 { None } else { Some(a / b) }`
+@hint.th
+`if b == 0 { None } else { Some(a / b) }`
+
+#stage Open the box | เปิดกล่อง
+@learn
+A pattern can pull out what is inside. In `Some(n) => n + 1`, the name `n` holds the inner value.
+
+You cannot use an `Option` as if it were the value. That is why Rust programs have no surprise "null" crashes.
+@learn.th
+pattern ดึงของข้างในออกมาได้ ใน `Some(n) => n + 1` ชื่อ `n` คือค่าข้างใน
+
+เราใช้ `Option` แทนค่าตรง ๆ ไม่ได้ โปรแกรม Rust จึงไม่พังเพราะ "null" แบบไม่ทันตั้งตัว
+@task
+Return the number doubled, or 0 when there is none. Use `match`.
+@task.th
+คืนตัวเลขคูณสอง หรือ 0 ถ้าไม่มี โดยใช้ `match`
+@code
+fn double_or_zero(maybe: Option<i32>) -> i32 {
+    maybe * 2
+}
+@solution
+fn double_or_zero(maybe: Option<i32>) -> i32 {
+    match maybe {
+        Some(n) => n * 2,
+        None => 0,
+    }
+}
+@checks
+check!(double_or_zero(Some(21)), 42);
+check!(double_or_zero(None), 0);
+@need match maybe
+@hint
+Two arms: `Some(n) => …` and `None => …`.
+@hint.th
+สองแขน: `Some(n) => …` และ `None => …`
+
+#stage Variants with luggage | variant ที่มีของติดมา
+@learn
+Each variant can carry its own data: `Move(i32)` holds a number, `Say(String)` a text, `Quit` nothing. `match` takes the data out again.
+@learn.th
+แต่ละ variant พกข้อมูลของตัวเองได้ `Move(i32)` ถือตัวเลข `Say(String)` ถือข้อความ `Quit` ไม่ถืออะไร แล้ว `match` ก็ดึงข้อมูลออกมา
+@task
+Return the new depth: `Sink(n)` adds, `Rise(n)` subtracts, `Surface` goes to 0.
+@task.th
+คืนความลึกใหม่: `Sink(n)` บวก `Rise(n)` ลบ และ `Surface` กลับไปที่ 0
+@code
+enum Command {
+    Sink(i32),
+    Rise(i32),
+    Surface,
+}
+
+fn apply(depth: i32, c: Command) -> i32 {
+    depth
+}
+@solution
+enum Command {
+    Sink(i32),
+    Rise(i32),
+    Surface,
+}
+
+fn apply(depth: i32, c: Command) -> i32 {
+    match c {
+        Command::Sink(n) => depth + n,
+        Command::Rise(n) => depth - n,
+        Command::Surface => 0,
+    }
+}
+@checks
+check!(apply(10, Command::Sink(5)), 15);
+check!(apply(10, Command::Rise(4)), 6);
+check!(apply(300, Command::Surface), 0);
+@need match c
+@hint
+`Command::Sink(n) => depth + n,`
+@hint.th
+`Command::Sink(n) => depth + n,`
+
+#stage Just one case | สนใจแค่กรณีเดียว
+@learn
+When only one pattern matters, `if let` is shorter than `match`:
+
+```
+if let Some(n) = maybe {
+    println!("got {n}");
+}
+```
+
+An `else` may follow.
+@learn.th
+ถ้าสนใจแค่ pattern เดียว `if let` สั้นกว่า `match`:
+
+```
+if let Some(n) = maybe {
+    println!("got {n}");
+}
+```
+
+ตามด้วย `else` ก็ได้
+@task
+Greet by name with `if let`: `Hi Mia!`, or `Hi stranger!` when there is no name.
+@task.th
+ทักทายด้วยชื่อโดยใช้ `if let`: `Hi Mia!` หรือ `Hi stranger!` ถ้าไม่มีชื่อ
+@code
+fn greet(name: Option<&str>) -> String {
+    String::from("Hi stranger!")
+}
+@solution
+fn greet(name: Option<&str>) -> String {
+    if let Some(n) = name {
+        format!("Hi {n}!")
+    } else {
+        String::from("Hi stranger!")
+    }
+}
+@checks
+check!(greet(Some("Mia")), "Hi Mia!");
+check!(greet(None), "Hi stranger!");
+@need if let Some(
+@hint
+`if let Some(n) = name { format!("Hi {n}!") } else { … }`
+@hint.th
+`if let Some(n) = name { format!("Hi {n}!") } else { … }`
+
+#stage Shapes | รูปทรง
+@learn
+A variant can also have named fields, like a struct: `Rect { w: f64, h: f64 }`. The pattern looks the same: `Shape::Rect { w, h } => w * h`.
+@learn.th
+variant มี field ที่มีชื่อได้เหมือน struct: `Rect { w: f64, h: f64 }` pattern ก็หน้าตาเหมือนกัน: `Shape::Rect { w, h } => w * h`
+@task
+Write the method `area`. For the circle use `3.0 * r * r`, to keep the numbers simple.
+@task.th
+เขียน method `area` สำหรับวงกลมใช้ `3.0 * r * r` เพื่อให้ตัวเลขง่าย
+@code
+enum Shape {
+    Circle(f64),
+    Rect { w: f64, h: f64 },
+}
+
+impl Shape {
+    fn area(&self) -> f64 {
+        0.0
+    }
+}
+@solution
+enum Shape {
+    Circle(f64),
+    Rect { w: f64, h: f64 },
+}
+
+impl Shape {
+    fn area(&self) -> f64 {
+        match self {
+            Shape::Circle(r) => 3.0 * r * r,
+            Shape::Rect { w, h } => w * h,
+        }
+    }
+}
+@checks
+check!(Shape::Circle(2.0).area(), 12.0);
+check!(Shape::Rect { w: 2.5, h: 4.0 }.area(), 10.0);
+@need match self
+@hint
+Enums can have methods, just like structs. Start with `match self { … }`.
+@hint.th
+enum มี method ได้เหมือน struct เริ่มด้วย `match self { … }`
+
+#stage With a condition | มีเงื่อนไขเพิ่ม
+@learn
+A **guard** adds an `if` to an arm: `Some(n) if n > 100 => …`. The arm only fits when the pattern and the condition both do.
+@learn.th
+**guard** คือการเติม `if` ให้แขน: `Some(n) if n > 100 => …` แขนนี้จะตรงเมื่อทั้ง pattern และเงื่อนไขเป็นจริง
+@task
+Return `"danger"` above 40, `"ok"` for any other reading and `"no signal"` for `None`. Use a guard.
+@task.th
+คืน `"danger"` ถ้ามากกว่า 40, `"ok"` สำหรับค่าอื่น และ `"no signal"` ถ้าเป็น `None` โดยใช้ guard
+@code
+fn alarm(reading: Option<i32>) -> &'static str {
+    match reading {
+        Some(n) => "ok",
+        None => "no signal",
+    }
+}
+@solution
+fn alarm(reading: Option<i32>) -> &'static str {
+    match reading {
+        Some(n) if n > 40 => "danger",
+        Some(_) => "ok",
+        None => "no signal",
+    }
+}
+@checks
+check!(alarm(Some(41)), "danger");
+check!(alarm(Some(40)), "ok");
+check!(alarm(None), "no signal");
+@need if n > 40
+@ban else
+@hint
+Put `Some(n) if n > 40 => "danger",` above the other `Some`.
+@hint.th
+วาง `Some(n) if n > 40 => "danger",` ไว้เหนือ `Some` อีกตัว
+
+#stage Traffic light | ไฟจราจร
+@learn
+Enums are perfect for things that move from one state to the next. A method can return the next variant as `Self`.
+@learn.th
+enum เหมาะมากกับสิ่งที่เปลี่ยนสถานะไปเรื่อย ๆ method คืน variant ถัดไปเป็น `Self` ได้
+@task
+Write `next`: green, then yellow, then red, then green again.
+@task.th
+เขียน `next`: เขียว แล้วเหลือง แล้วแดง แล้วกลับมาเขียว
+@code
+#[derive(Debug, PartialEq)]
+enum Light {
+    Green,
+    Yellow,
+    Red,
+}
+
+impl Light {
+
+}
+@solution
+#[derive(Debug, PartialEq)]
+enum Light {
+    Green,
+    Yellow,
+    Red,
+}
+
+impl Light {
+    fn next(&self) -> Self {
+        match self {
+            Light::Green => Light::Yellow,
+            Light::Yellow => Light::Red,
+            Light::Red => Light::Green,
+        }
+    }
+}
+@checks
+check!(Light::Green.next(), Light::Yellow);
+check!(Light::Yellow.next(), Light::Red);
+check!(Light::Red.next(), Light::Green);
+@hint
+`fn next(&self) -> Self` with a `match self` of three arms.
+@hint.th
+`fn next(&self) -> Self` ที่มี `match self` สามแขน
+
+#stage Two at a time | ทีละสองค่า
+@learn
+You can match on a tuple to look at two values together: `match (a, b) { … }`. `_` works for a single part too: `(Paper, _)`.
+
+`use Hand::*;` lets you write the variants without the prefix.
+@learn.th
+ใช้ match กับ tuple เพื่อดูสองค่าพร้อมกันได้: `match (a, b) { … }` ใช้ `_` กับแค่ส่วนเดียวก็ได้: `(Paper, _)`
+
+`use Hand::*;` ช่วยให้เขียน variant ได้โดยไม่ต้องมีคำนำหน้า
+@task
+Rock beats scissors, scissors beat paper, paper beats rock. Return `true` if `a` wins.
+@task.th
+ค้อนชนะกรรไกร กรรไกรชนะกระดาษ กระดาษชนะค้อน คืน `true` ถ้า `a` ชนะ
+@code
+enum Hand {
+    Rock,
+    Paper,
+    Scissors,
+}
+
+use Hand::*;
+
+fn wins(a: Hand, b: Hand) -> bool {
+
+}
+@solution
+enum Hand {
+    Rock,
+    Paper,
+    Scissors,
+}
+
+use Hand::*;
+
+fn wins(a: Hand, b: Hand) -> bool {
+    match (a, b) {
+        (Rock, Scissors) | (Scissors, Paper) | (Paper, Rock) => true,
+        _ => false,
+    }
+}
+@checks
+check!(wins(Hand::Rock, Hand::Scissors), true);
+check!(wins(Hand::Paper, Hand::Rock), true);
+check!(wins(Hand::Scissors, Hand::Paper), true);
+check!(wins(Hand::Rock, Hand::Paper), false);
+check!(wins(Hand::Rock, Hand::Rock), false);
+@need match (a, b)
+@hint
+One arm with the three winning pairs joined by `|`, and `_ => false`.
+@hint.th
+แขนเดียวรวมสามคู่ที่ชนะด้วย `|` แล้วตามด้วย `_ => false`
+
+#stage Leave if empty | ไม่มีก็ออก
+@learn
+`let … else` unpacks a pattern or leaves the function. The happy path stays on the left, without nesting.
+
+```
+let Some(n) = maybe else {
+    return 0;
+};
+```
+@learn.th
+`let … else` แกะ pattern ถ้าไม่ตรงก็ออกจากฟังก์ชัน ทำให้ทางหลักของโค้ดไม่ต้องซ้อนลึก
+
+```
+let Some(n) = maybe else {
+    return 0;
+};
+```
+@task
+Add both numbers. If either is missing, return `None`. Use `let … else` twice.
+@task.th
+บวกทั้งสองตัว ถ้าขาดตัวใดตัวหนึ่งให้คืน `None` โดยใช้ `let … else` สองครั้ง
+@code
+fn add(a: Option<i32>, b: Option<i32>) -> Option<i32> {
+
+}
+@solution
+fn add(a: Option<i32>, b: Option<i32>) -> Option<i32> {
+    let Some(x) = a else {
+        return None;
+    };
+    let Some(y) = b else {
+        return None;
+    };
+    Some(x + y)
+}
+@checks
+check!(add(Some(2), Some(3)), Some(5));
+check!(add(Some(2), None), None);
+check!(add(None, Some(3)), None);
+check!(add(None, None), None);
+@need else { return None; }
+@hint
+`let Some(x) = a else { return None; };` and the same for `b`.
+@hint.th
+`let Some(x) = a else { return None; };` และทำแบบเดียวกันกับ `b`
+
+#stage Catch and test | จับและตรวจ
+@learn
+`name @ pattern` tests a value and keeps it at the same time: `n @ 1..=9` fits only 1 to 9, and `n` holds which one it was.
+@learn.th
+`ชื่อ @ pattern` ตรวจค่าและเก็บค่าไว้พร้อมกัน `n @ 1..=9` ตรงเฉพาะ 1 ถึง 9 และ `n` เก็บว่าเป็นตัวไหน
+@task
+Return `"kid 7"` for ages 0 to 12, `"teen 15"` for 13 to 19 and `"adult"` above. Use `@` for the first two.
+@task.th
+คืน `"kid 7"` สำหรับอายุ 0 ถึง 12, `"teen 15"` สำหรับ 13 ถึง 19 และ `"adult"` ถ้ามากกว่านั้น โดยใช้ `@` กับสองแบบแรก
+@code
+fn group(age: u32) -> String {
+
+}
+@solution
+fn group(age: u32) -> String {
+    match age {
+        n @ 0..=12 => format!("kid {n}"),
+        n @ 13..=19 => format!("teen {n}"),
+        _ => String::from("adult"),
+    }
+}
+@checks
+check!(group(7), "kid 7");
+check!(group(12), "kid 12");
+check!(group(15), "teen 15");
+check!(group(20), "adult");
+@need @
+@hint
+`n @ 0..=12 => format!("kid {n}"),`
+@hint.th
+`n @ 0..=12 => format!("kid {n}"),`
+
+#stage Slices as patterns | slice เป็น pattern
+@learn
+Slices can be matched by shape. `[]` is empty, `[x]` has one item, `[first, .., last]` has at least two. `..` skips whatever lies between.
+@learn.th
+slice จับคู่ตามรูปร่างได้ `[]` คือว่าง `[x]` มีหนึ่งตัว `[first, .., last]` มีอย่างน้อยสองตัว และ `..` ข้ามทุกอย่างที่อยู่ตรงกลาง
+@task
+Return the first and last value as a pair. A single item is both. Empty gives `None`.
+@task.th
+คืนค่าแรกและค่าสุดท้ายเป็นคู่ ถ้ามีตัวเดียวให้เป็นทั้งสองค่า ถ้าว่างคืน `None`
+@code
+fn ends(values: &[i32]) -> Option<(i32, i32)> {
+    match values {
+
+    }
+}
+@solution
+fn ends(values: &[i32]) -> Option<(i32, i32)> {
+    match values {
+        [] => None,
+        [x] => Some((*x, *x)),
+        [first, .., last] => Some((*first, *last)),
+    }
+}
+@checks
+check!(ends(&[1, 2, 3]), Some((1, 3)));
+check!(ends(&[7]), Some((7, 7)));
+check!(ends(&[4, 5]), Some((4, 5)));
+check!(ends(&[]), None);
+@need [first, .., last]
+@hint
+The names are references, so write `*first` and `*last`.
+@hint.th
+ชื่อพวกนี้เป็น reference จึงต้องเขียน `*first` และ `*last`
+
+#stage Little calculator | เครื่องคิดเลขจิ๋ว
+@learn
+Put it all together: an enum with data, a method, `match`, and `Option` for the case that has no answer.
+@learn.th
+รวมทุกอย่าง: enum ที่มีข้อมูล method การ `match` และ `Option` สำหรับกรณีที่ไม่มีคำตอบ
+@task
+Write the enum `Op` with `Add`, `Sub`, `Mul` and `Div`, each holding two `i32`. Its method `run` returns `Option<i32>`, with `None` for a division by zero.
+@task.th
+เขียน enum `Op` ที่มี `Add`, `Sub`, `Mul` และ `Div` แต่ละตัวถือ `i32` สองค่า method `run` คืน `Option<i32>` และเป็น `None` เมื่อหารด้วยศูนย์
+@code
+// enum Op and its impl go here
+@solution
+enum Op {
+    Add(i32, i32),
+    Sub(i32, i32),
+    Mul(i32, i32),
+    Div(i32, i32),
+}
+
+impl Op {
+    fn run(&self) -> Option<i32> {
+        match self {
+            Op::Add(a, b) => Some(a + b),
+            Op::Sub(a, b) => Some(a - b),
+            Op::Mul(a, b) => Some(a * b),
+            Op::Div(_, 0) => None,
+            Op::Div(a, b) => Some(a / b),
+        }
+    }
+}
+@checks
+check!(Op::Add(2, 3).run(), Some(5));
+check!(Op::Sub(2, 3).run(), Some(-1));
+check!(Op::Mul(4, 3).run(), Some(12));
+check!(Op::Div(9, 2).run(), Some(4));
+check!(Op::Div(9, 0).run(), None);
+@hint
+A pattern may contain a fixed value: `Op::Div(_, 0) => None`. Put it before the normal `Div` arm.
+@hint.th
+pattern ใส่ค่าตายตัวได้: `Op::Div(_, 0) => None` ให้วางไว้ก่อนแขน `Div` ปกติ

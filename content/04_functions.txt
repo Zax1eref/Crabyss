@@ -1,0 +1,500 @@
+key: functions
+title: Functions | ฟังก์ชัน
+blurb: Give a piece of work a name, hand it values, and get an answer back. | ตั้งชื่อให้งานชิ้นหนึ่ง ส่งค่าเข้าไป แล้วรับคำตอบกลับ
+book: Chapter 3.3
+link: https://doc.rust-lang.org/book/ch03-03-how-functions-work.html
+
+#stage Your own function | ฟังก์ชันของคุณเอง
+@learn
+`fn` creates a function. Its name is in small letters, with `_` between words. Writing the name with `()` runs it, as often as you like.
+
+```
+fn wave() {
+    println!("hi!");
+}
+```
+@learn.th
+`fn` ใช้สร้างฟังก์ชัน ตั้งชื่อเป็นตัวพิมพ์เล็ก คั่นคำด้วย `_` เขียนชื่อตามด้วย `()` เพื่อเรียกให้ทำงาน กี่ครั้งก็ได้
+
+```
+fn wave() {
+    println!("hi!");
+}
+```
+@task
+Call `snap` twice from `main`.
+@task.th
+เรียก `snap` สองครั้งจาก `main`
+@code
+fn main() {
+    // call snap here
+}
+
+fn snap() {
+    println!("Snap!");
+}
+@solution
+fn main() {
+    snap();
+    snap();
+}
+
+fn snap() {
+    println!("Snap!");
+}
+@output
+Snap!
+Snap!
+@need snap(); snap();
+@hint
+A call is `snap();`
+@hint.th
+การเรียกเขียนว่า `snap();`
+
+#stage Hand over a value | ส่งค่าเข้าไป
+@learn
+A function can take values, called **parameters**. You must write the type of each one.
+
+```
+fn greet(age: i32) {
+    println!("You are {age}");
+}
+```
+
+Text in quotes has the type `&str`.
+@learn.th
+ฟังก์ชันรับค่าได้ เรียกว่า **parameter** และต้องระบุ type ของทุกตัว
+
+```
+fn greet(age: i32) {
+    println!("You are {age}");
+}
+```
+
+ข้อความในเครื่องหมายคำพูดมี type เป็น `&str`
+@task
+Give `dive` a parameter `metres` of type `i32`.
+@task.th
+เพิ่ม parameter ชื่อ `metres` ที่มี type เป็น `i32` ให้ `dive`
+@code
+fn main() {
+    dive(10);
+    dive(25);
+}
+
+fn dive() {
+    println!("Diving to {metres} m");
+}
+@solution
+fn main() {
+    dive(10);
+    dive(25);
+}
+
+fn dive(metres: i32) {
+    println!("Diving to {metres} m");
+}
+@output
+Diving to 10 m
+Diving to 25 m
+@need metres: i32
+@hint
+The parameter goes between the parentheses: `name: type`.
+@hint.th
+parameter อยู่ในวงเล็บ เขียนเป็น `ชื่อ: type`
+
+#stage Get an answer | รับคำตอบกลับ
+@learn
+`-> i32` says that the function gives back an `i32`. The last line, without `;`, is the answer.
+
+```
+fn next(n: i32) -> i32 {
+    n + 1
+}
+```
+
+From now on many stages have no `main`. The game calls your function itself and shows what it got.
+@learn.th
+`-> i32` บอกว่าฟังก์ชันนี้คืนค่า `i32` บรรทัดสุดท้ายที่ไม่มี `;` คือคำตอบ
+
+```
+fn next(n: i32) -> i32 {
+    n + 1
+}
+```
+
+ตั้งแต่ด่านนี้ไป หลายด่านจะไม่มี `main` เกมจะเรียกฟังก์ชันของคุณเองแล้วแสดงผลที่ได้
+@task
+Make `double` return its number times two.
+@task.th
+ทำให้ `double` คืนค่าตัวเลขคูณสอง
+@code
+fn double(n: i32) -> i32 {
+    0
+}
+@solution
+fn double(n: i32) -> i32 {
+    n * 2
+}
+@checks
+check!(double(4), 8);
+check!(double(0), 0);
+check!(double(-7), -14);
+@hint
+Replace the `0` with a calculation that uses `n`.
+@hint.th
+แทนที่ `0` ด้วยการคำนวณที่ใช้ `n`
+
+#stage Two at once | สองค่าพร้อมกัน
+@learn
+Parameters are separated by commas. Each one gets its own type: `fn mix(a: i32, b: i32)`.
+@learn.th
+คั่น parameter ด้วยจุลภาค และแต่ละตัวต้องมี type ของตัวเอง: `fn mix(a: i32, b: i32)`
+@task
+Write `area`. It takes `width` and `height` as `u32` and returns the area.
+@task.th
+เขียนฟังก์ชัน `area` รับ `width` และ `height` เป็น `u32` แล้วคืนพื้นที่
+@code
+// fn area ...
+@solution
+fn area(width: u32, height: u32) -> u32 {
+    width * height
+}
+@checks
+check!(area(3, 4), 12);
+check!(area(10, 10), 100);
+check!(area(7, 0), 0);
+@hint
+`fn area(width: u32, height: u32) -> u32 { … }`
+@hint.th
+`fn area(width: u32, height: u32) -> u32 { … }`
+
+#stage The tiny semicolon | เซมิโคลอนตัวเล็ก
+@learn
+A `;` turns the answer into a plain statement, and then nothing is returned. The compiler will say it expected `i32`, found `()`. `()` means "nothing".
+@learn.th
+`;` ทำให้คำตอบกลายเป็นแค่คำสั่งธรรมดา แล้วจะไม่มีอะไรถูกคืนกลับ คอมไพเลอร์จะบอกว่า expected `i32`, found `()` โดย `()` แปลว่า "ไม่มีค่า"
+@task
+Run it and read the message. Then fix the function.
+@task.th
+ลองรันแล้วอ่านข้อความ จากนั้นแก้ฟังก์ชัน
+@code
+fn add(a: i32, b: i32) -> i32 {
+    a + b;
+}
+@solution
+fn add(a: i32, b: i32) -> i32 {
+    a + b
+}
+@checks
+check!(add(2, 3), 5);
+check!(add(-1, 1), 0);
+@hint
+Remove one character.
+@hint.th
+ลบออกหนึ่งตัวอักษร
+
+#stage Functions use functions | ฟังก์ชันเรียกฟังก์ชัน
+@learn
+A function can call another one and use the answer in a calculation. Small functions are easy to test and to reuse.
+@learn.th
+ฟังก์ชันเรียกฟังก์ชันอื่นแล้วเอาคำตอบไปคำนวณต่อได้ ฟังก์ชันเล็ก ๆ ทดสอบง่ายและใช้ซ้ำง่าย
+@task
+Write `cube` so it uses `square`.
+@task.th
+เขียน `cube` โดยเรียกใช้ `square`
+@code
+fn square(n: i32) -> i32 {
+    n * n
+}
+
+fn cube(n: i32) -> i32 {
+    0
+}
+@solution
+fn square(n: i32) -> i32 {
+    n * n
+}
+
+fn cube(n: i32) -> i32 {
+    square(n) * n
+}
+@checks
+check!(cube(2), 8);
+check!(cube(-3), -27);
+check!(square(5), 25);
+@need square(n)
+@hint
+A cube is the square times the number once more.
+@hint.th
+กำลังสามคือกำลังสองคูณตัวเลขเดิมอีกครั้ง
+
+#stage Yes or no | ใช่หรือไม่
+@learn
+A function can return a `bool`. The comparison itself is the answer. Names like `is_even` read like a question.
+@learn.th
+ฟังก์ชันคืน `bool` ได้ โดยตัวการเปรียบเทียบคือคำตอบเลย ชื่อแบบ `is_even` อ่านแล้วเหมือนเป็นคำถาม
+@task
+Write `is_even(n: i32)`, which is `true` when `n` divides by 2 with nothing left over.
+@task.th
+เขียน `is_even(n: i32)` ให้ได้ `true` เมื่อ `n` หารด้วย 2 ลงตัว
+@code
+// fn is_even ...
+@solution
+fn is_even(n: i32) -> bool {
+    n % 2 == 0
+}
+@checks
+check!(is_even(4), true);
+check!(is_even(7), false);
+check!(is_even(0), true);
+check!(is_even(-3), false);
+@hint
+`n % 2` is the remainder. Compare it with 0 using `==`.
+@hint.th
+`n % 2` คือเศษ ให้เทียบกับ 0 ด้วย `==`
+
+#stage Two answers | สองคำตอบ
+@learn
+A function returns one value, but that value can be a tuple: `-> (i32, i32)`. This way it can give back several things together.
+@learn.th
+ฟังก์ชันคืนได้ค่าเดียว แต่ค่านั้นเป็น tuple ได้: `-> (i32, i32)` จึงคืนหลายอย่างพร้อมกันได้
+@task
+Write `split`, which turns minutes into full hours and the minutes left: `split(135)` is `(2, 15)`.
+@task.th
+เขียน `split` แปลงนาทีเป็นชั่วโมงเต็มกับนาทีที่เหลือ เช่น `split(135)` ได้ `(2, 15)`
+@code
+fn split(minutes: u32) -> (u32, u32) {
+    (0, 0)
+}
+@solution
+fn split(minutes: u32) -> (u32, u32) {
+    (minutes / 60, minutes % 60)
+}
+@checks
+check!(split(135), (2, 15));
+check!(split(59), (0, 59));
+check!(split(120), (2, 0));
+@hint
+One part is `minutes / 60`, the other `minutes % 60`.
+@hint.th
+ส่วนหนึ่งคือ `minutes / 60` อีกส่วนคือ `minutes % 60`
+
+#stage Steps inside | ขั้นตอนข้างใน
+@learn
+A function body can have as many `let` lines as you need before its last line. Named steps are easier to read than one long formula.
+@learn.th
+ในฟังก์ชันมีบรรทัด `let` กี่บรรทัดก็ได้ก่อนถึงบรรทัดสุดท้าย แบ่งเป็นขั้นตอนที่มีชื่อ อ่านง่ายกว่าสูตรยาว ๆ บรรทัดเดียว
+@task
+A ticket costs 120 each. Groups pay a booking fee of 50 once. Complete `cost`.
+@task.th
+ตั๋วราคาใบละ 120 และแต่ละกลุ่มจ่ายค่าจอง 50 ครั้งเดียว เติม `cost` ให้ครบ
+@code
+fn cost(people: u32) -> u32 {
+    let tickets = 0;
+    let fee = 50;
+
+}
+@solution
+fn cost(people: u32) -> u32 {
+    let tickets = people * 120;
+    let fee = 50;
+    tickets + fee
+}
+@checks
+check!(cost(1), 170);
+check!(cost(4), 530);
+check!(cost(0), 50);
+@need let tickets = people * 120
+@hint
+Set `tickets` to `people * 120`, then end with the sum of both names.
+@hint.th
+ให้ `tickets` เป็น `people * 120` แล้วจบด้วยผลบวกของทั้งสองชื่อ
+
+#stage Take an array | รับ array
+@learn
+The type of an array includes its length: `[i32; 3]` is three `i32` values. A function that takes one gets the whole row.
+@learn.th
+type ของ array รวมความยาวไว้ด้วย: `[i32; 3]` คือ `i32` สามค่า ฟังก์ชันที่รับจะได้ไปทั้งแถว
+@task
+Write `average` for three `f64` values.
+@task.th
+เขียน `average` ให้หาค่าเฉลี่ยของ `f64` สามค่า
+@code
+fn average(values: [f64; 3]) -> f64 {
+    0.0
+}
+@solution
+fn average(values: [f64; 3]) -> f64 {
+    (values[0] + values[1] + values[2]) / 3.0
+}
+@checks
+check!(average([1.0, 2.0, 3.0]), 2.0);
+check!(average([10.0, 0.0, 5.0]), 5.0);
+@hint
+Add the three slots inside parentheses, then divide by `3.0`.
+@hint.th
+บวกสามช่องไว้ในวงเล็บ แล้วหารด้วย `3.0`
+
+#stage Broken signatures | หัวฟังก์ชันพัง
+@learn
+The first line of a function is its **signature**. It is a promise: these types go in, this type comes out. The compiler holds both sides to it.
+@learn.th
+บรรทัดแรกของฟังก์ชันคือ **signature** เป็นคำสัญญาว่ารับ type อะไรเข้า และคืน type อะไรออก คอมไพเลอร์คอยดูให้ทั้งสองฝั่งทำตาม
+@task
+Both bodies are right, but both signatures are wrong. Fix only the signatures.
+@task.th
+เนื้อในของทั้งสองฟังก์ชันถูกแล้ว แต่ signature ผิดทั้งคู่ แก้เฉพาะ signature
+@code
+fn half(n: i32) -> i32 {
+    n / 2.0
+}
+
+fn is_long(text: &str) -> usize {
+    text.len() > 5
+}
+@solution
+fn half(n: f64) -> f64 {
+    n / 2.0
+}
+
+fn is_long(text: &str) -> bool {
+    text.len() > 5
+}
+@checks
+check!(half(5.0), 2.5);
+check!(is_long("octopus"), true);
+check!(is_long("crab"), false);
+@need n / 2.0 ;; text.len() > 5
+@hint
+What type is `2.0`? And what type does a comparison give?
+@hint.th
+`2.0` เป็น type อะไร และการเปรียบเทียบให้ type อะไร
+
+#stage Seconds to clock | วินาทีเป็นนาฬิกา
+@learn
+Work from the biggest unit to the smallest. Take out the hours, keep the rest, take the minutes out of the rest.
+@learn.th
+ทำจากหน่วยใหญ่ไปหน่วยเล็ก แยกชั่วโมงออกก่อน เก็บเศษไว้ แล้วแยกนาทีออกจากเศษนั้น
+@task
+Write `clock(seconds: u32)`, which returns `(hours, minutes, seconds)`.
+@task.th
+เขียน `clock(seconds: u32)` ให้คืน `(ชั่วโมง, นาที, วินาที)`
+@code
+// fn clock ...
+@solution
+fn clock(seconds: u32) -> (u32, u32, u32) {
+    let hours = seconds / 3600;
+    let rest = seconds % 3600;
+    (hours, rest / 60, rest % 60)
+}
+@checks
+check!(clock(3661), (1, 1, 1));
+check!(clock(59), (0, 0, 59));
+check!(clock(7200), (2, 0, 0));
+check!(clock(86399), (23, 59, 59));
+@hint
+An hour is 3600 seconds. `let rest = seconds % 3600;` is what remains for minutes and seconds.
+@hint.th
+หนึ่งชั่วโมงมี 3600 วินาที `let rest = seconds % 3600;` คือส่วนที่เหลือไว้แบ่งเป็นนาทีกับวินาที
+
+#stage How far apart | ห่างกันแค่ไหน
+@learn
+The distance between two points is the square root of dx² + dy², where dx and dy are the differences in each direction.
+
+A tuple can be unpacked right in the parameter list: `fn f((x, y): (f64, f64))`.
+@learn.th
+ระยะระหว่างสองจุดคือรากที่สองของ dx² + dy² โดย dx และ dy คือผลต่างในแต่ละแนว
+
+แกะ tuple ในรายการ parameter ได้เลย: `fn f((x, y): (f64, f64))`
+@task
+Write `distance`, which takes two points of type `(f64, f64)` and returns an `f64`.
+@task.th
+เขียน `distance` รับจุดสองจุดที่มี type `(f64, f64)` แล้วคืน `f64`
+@code
+// fn distance ...
+@solution
+fn distance((x1, y1): (f64, f64), (x2, y2): (f64, f64)) -> f64 {
+    let dx = x2 - x1;
+    let dy = y2 - y1;
+    (dx * dx + dy * dy).sqrt()
+}
+@checks
+check!(distance((0.0, 0.0), (3.0, 4.0)), 5.0);
+check!(distance((1.0, 1.0), (1.0, 1.0)), 0.0);
+check!(distance((-2.0, 0.0), (4.0, 8.0)), 10.0);
+@need .sqrt()
+@hint
+Name the differences `dx` and `dy`, then `(dx * dx + dy * dy).sqrt()`.
+@hint.th
+ตั้งชื่อผลต่างเป็น `dx` กับ `dy` แล้วใช้ `(dx * dx + dy * dy).sqrt()`
+
+#stage Digits | แยกหลัก
+@learn
+`% 10` gives the last digit of a number, and `/ 10` removes it. With these two you can take any number apart.
+@learn.th
+`% 10` ให้เลขหลักสุดท้าย และ `/ 10` ตัดหลักสุดท้ายทิ้ง แค่สองอย่างนี้ก็แยกตัวเลขได้ทุกตัว
+@task
+Write `reverse`, which turns a three-digit number around: `reverse(123)` is `321`.
+@task.th
+เขียน `reverse` กลับลำดับของเลขสามหลัก เช่น `reverse(123)` ได้ `321`
+@code
+fn reverse(n: u32) -> u32 {
+    let ones = n % 10;
+
+    0
+}
+@solution
+fn reverse(n: u32) -> u32 {
+    let ones = n % 10;
+    let tens = n / 10 % 10;
+    let hundreds = n / 100;
+    ones * 100 + tens * 10 + hundreds
+}
+@checks
+check!(reverse(123), 321);
+check!(reverse(907), 709);
+check!(reverse(555), 555);
+check!(reverse(120), 21);
+@hint
+`n / 10 % 10` is the middle digit. The old `ones` is worth 100 in the answer.
+@hint.th
+`n / 10 % 10` คือหลักกลาง ส่วน `ones` เดิมจะมีค่าหลักร้อยในคำตอบ
+
+#stage The dive shop | ร้านดำน้ำ
+@learn
+Split a bigger job into functions, and let the last one put the answers together.
+@learn.th
+แบ่งงานใหญ่เป็นหลายฟังก์ชัน แล้วให้ฟังก์ชันสุดท้ายเอาคำตอบมารวมกัน
+@task
+Write three functions on `f64`: `gear(days)` costs 300 per day, `with_tax(price)` adds 7 percent, and `bill(days, boat)` adds the boat price to the gear and then adds tax. `bill` must use both others.
+@task.th
+เขียนสามฟังก์ชันที่ใช้ `f64`: `gear(days)` คิดวันละ 300, `with_tax(price)` บวกภาษี 7 เปอร์เซ็นต์ และ `bill(days, boat)` รวมค่าเรือกับค่าอุปกรณ์แล้วบวกภาษี โดย `bill` ต้องเรียกใช้อีกสองตัว
+@code
+// fn gear ...
+
+// fn with_tax ...
+
+// fn bill ...
+@solution
+fn gear(days: f64) -> f64 {
+    days * 300.0
+}
+
+fn with_tax(price: f64) -> f64 {
+    price * 1.07
+}
+
+fn bill(days: f64, boat: f64) -> f64 {
+    with_tax(gear(days) + boat)
+}
+@checks
+check!(gear(2.0), 600.0);
+check!(with_tax(100.0).round(), 107.0);
+check!(bill(1.0, 700.0).round(), 1070.0);
+check!(bill(2.0, 0.0).round(), 642.0);
+@need with_tax(gear(
+@hint
+`bill` is one line: `with_tax(gear(days) + boat)`. Adding 7 percent is times `1.07`.
+@hint.th
+`bill` มีบรรทัดเดียว: `with_tax(gear(days) + boat)` การบวก 7 เปอร์เซ็นต์คือคูณ `1.07`

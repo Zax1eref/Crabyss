@@ -1,0 +1,535 @@
+key: types
+title: Data types | ชนิดข้อมูล
+blurb: Whole numbers, decimals, true or false, letters, tuples and arrays. | จำนวนเต็ม ทศนิยม จริงเท็จ ตัวอักษร tuple และ array
+book: Chapter 3.2
+link: https://doc.rust-lang.org/book/ch03-02-data-types.html
+
+#stage Say the type | ระบุชนิด
+@learn
+Every value has a **type**. Rust usually works it out, but you can write it after a colon: `let x: i32 = 5;`
+
+`i32` is a whole number that may be negative. `u32` is a whole number that may not.
+@learn.th
+ทุกค่ามี **type (ชนิด)** ปกติ Rust รู้เอง แต่เราเขียนระบุหลัง `:` ได้ เช่น `let x: i32 = 5;`
+
+`i32` คือจำนวนเต็มที่ติดลบได้ ส่วน `u32` คือจำนวนเต็มที่ติดลบไม่ได้
+@task
+The temperature is below zero, so `u32` cannot hold it. Change the type.
+@task.th
+อุณหภูมิติดลบ `u32` จึงเก็บไม่ได้ ให้เปลี่ยน type
+@code
+fn main() {
+    let temperature: u32 = -2;
+    println!("{temperature} degrees");
+}
+@solution
+fn main() {
+    let temperature: i32 = -2;
+    println!("{temperature} degrees");
+}
+@output
+-2 degrees
+@need temperature: i32
+@hint
+The `u` stands for unsigned, which means no minus sign. The `i` types allow one.
+@hint.th
+`u` ย่อมาจาก unsigned คือไม่มีเครื่องหมายลบ ส่วน type ที่ขึ้นด้วย `i` มีได้
+
+#stage Whole or decimal | เต็มหรือทศนิยม
+@learn
+Dividing whole numbers gives a whole number: `7 / 2` is `3`. The rest is thrown away.
+
+Decimal numbers have the type `f64` and need a point: `7.0 / 2.0` is `3.5`. You cannot mix the two kinds.
+@learn.th
+หารจำนวนเต็มจะได้จำนวนเต็ม `7 / 2` ได้ `3` เศษถูกตัดทิ้ง
+
+เลขทศนิยมมี type เป็น `f64` และต้องมีจุด `7.0 / 2.0` ได้ `3.5` และเอาสองแบบมาผสมกันไม่ได้
+@task
+Make the program print `Each crab gets 2.5 fish`.
+@task.th
+ทำให้โปรแกรมพิมพ์ `Each crab gets 2.5 fish`
+@code
+fn main() {
+    let fish = 5;
+    let crabs = 2;
+    println!("Each crab gets {} fish", fish / crabs);
+}
+@solution
+fn main() {
+    let fish = 5.0;
+    let crabs = 2.0;
+    println!("Each crab gets {} fish", fish / crabs);
+}
+@output
+Each crab gets 2.5 fish
+@need fish / crabs
+@hint
+Give both numbers a decimal point.
+@hint.th
+ใส่จุดทศนิยมให้ตัวเลขทั้งสองตัว
+
+#stage True or false | จริงหรือเท็จ
+@learn
+A `bool` is either `true` or `false`. Comparing gives a `bool`: `<`, `>`, `<=`, `>=`, `==` (equal) and `!=` (not equal).
+
+`!` turns a `bool` around.
+@learn.th
+`bool` มีได้แค่ `true` หรือ `false` การเปรียบเทียบให้ผลเป็น `bool` ได้แก่ `<`, `>`, `<=`, `>=`, `==` (เท่ากัน) และ `!=` (ไม่เท่ากัน)
+
+`!` ใช้กลับค่า `bool`
+@task
+Set `is_deep` by comparing: deep means `depth` is more than 200.
+@task.th
+ตั้งค่า `is_deep` ด้วยการเปรียบเทียบ โดยลึกหมายถึง `depth` มากกว่า 200
+@code
+fn main() {
+    let depth = 350;
+    let is_deep = false;
+    println!("Deep? {is_deep}");
+    println!("Shallow? {}", !is_deep);
+}
+@solution
+fn main() {
+    let depth = 350;
+    let is_deep = depth > 200;
+    println!("Deep? {is_deep}");
+    println!("Shallow? {}", !is_deep);
+}
+@output
+Deep? true
+Shallow? false
+@need depth > 200
+@hint
+A comparison can stand on the right side of `let`.
+@hint.th
+การเปรียบเทียบเขียนไว้ฝั่งขวาของ `let` ได้เลย
+
+#stage One character | ตัวอักษรเดียว
+@learn
+A `char` is a single character in **single** quotes: `'R'`. It can be any letter in the world, or an emoji. Text in double quotes is a different type, even with one letter in it.
+@learn.th
+`char` คืออักขระตัวเดียวในเครื่องหมาย `'` เช่น `'R'` เป็นตัวอักษรภาษาไหนก็ได้ หรืออีโมจิก็ได้ ส่วนข้อความใน `"` เป็นคนละ type แม้จะมีตัวเดียว
+@task
+Fix the types so both characters are of type `char`.
+@task.th
+แก้ให้ทั้งสองตัวเป็น type `char`
+@code
+fn main() {
+    let grade: char = "A";
+    let thai: char = "ก";
+    println!("{grade} {thai}");
+}
+@solution
+fn main() {
+    let grade: char = 'A';
+    let thai: char = 'ก';
+    println!("{grade} {thai}");
+}
+@output
+A ก
+@need : char = 'A'
+@hint
+Only the quotes are wrong.
+@hint.th
+ผิดแค่เครื่องหมายคำพูด
+
+#stage What is left over | เศษที่เหลือ
+@learn
+`%` gives the remainder of a division. `17 / 5` is `3` and `17 % 5` is `2`, because 3 times 5 is 15 and 2 is left.
+@learn.th
+`%` ให้เศษของการหาร `17 / 5` ได้ `3` และ `17 % 5` ได้ `2` เพราะ 3 คูณ 5 ได้ 15 เหลือ 2
+@task
+47 eggs go into boxes of 6. Work out the full boxes and the eggs left over.
+@task.th
+ไข่ 47 ฟอง ใส่กล่องละ 6 ฟอง หาจำนวนกล่องที่เต็มและไข่ที่เหลือ
+@code
+fn main() {
+    let eggs = 47;
+    let boxes = 0;
+    let left = 0;
+    println!("{boxes} boxes, {left} left");
+}
+@solution
+fn main() {
+    let eggs = 47;
+    let boxes = eggs / 6;
+    let left = eggs % 6;
+    println!("{boxes} boxes, {left} left");
+}
+@output
+7 boxes, 5 left
+@need eggs / 6 ;; eggs % 6
+@hint
+One line uses `/`, the other `%`.
+@hint.th
+บรรทัดหนึ่งใช้ `/` อีกบรรทัดใช้ `%`
+
+#stage Pack a tuple | รวมเป็น tuple
+@learn
+A **tuple** groups values of different types: `let crab = ("Ferro", 3);`
+
+Reach a part by its position, starting at 0: `crab.0` is `"Ferro"`.
+@learn.th
+**tuple** รวมค่าต่างชนิดไว้ด้วยกัน: `let crab = ("Ferro", 3);`
+
+เข้าถึงแต่ละส่วนด้วยตำแหน่ง เริ่มจาก 0 เช่น `crab.0` คือ `"Ferro"`
+@task
+Print `Coral is 4 years old and weighs 1.5 kg` using the tuple.
+@task.th
+พิมพ์ `Coral is 4 years old and weighs 1.5 kg` โดยใช้ tuple
+@code
+fn main() {
+    let crab = ("Coral", 4, 1.5);
+    println!("{} is {} years old and weighs {} kg", "?", "?", "?");
+}
+@solution
+fn main() {
+    let crab = ("Coral", 4, 1.5);
+    println!("{} is {} years old and weighs {} kg", crab.0, crab.1, crab.2);
+}
+@output
+Coral is 4 years old and weighs 1.5 kg
+@need crab.0 ;; crab.1 ;; crab.2
+@hint
+Positions are 0, 1 and 2. They go after the text, not inside the braces.
+@hint.th
+ตำแหน่งคือ 0, 1 และ 2 ให้เขียนต่อท้ายข้อความ ไม่ใช่ในปีกกา
+
+#stage Unpack a tuple | แกะ tuple
+@learn
+You can take a tuple apart in one step: `let (name, age) = crab;` creates two variables.
+
+Use `_` for a part you do not need.
+@learn.th
+แกะ tuple ได้ในขั้นตอนเดียว: `let (name, age) = crab;` จะได้ตัวแปรสองตัว
+
+ส่วนที่ไม่ใช้ให้เขียน `_`
+@task
+Unpack `position` into `x` and `z`, skipping the middle value.
+@task.th
+แกะ `position` ออกเป็น `x` และ `z` โดยข้ามค่ากลาง
+@code
+fn main() {
+    let position = (12, 99, -40);
+
+    println!("x = {x}, z = {z}");
+}
+@solution
+fn main() {
+    let position = (12, 99, -40);
+    let (x, _, z) = position;
+    println!("x = {x}, z = {z}");
+}
+@output
+x = 12, z = -40
+@need let (x, _, z) = position
+@hint
+The left side looks like a tuple of names, with `_` in the middle.
+@hint.th
+ฝั่งซ้ายหน้าตาเหมือน tuple ของชื่อ โดยมี `_` ตรงกลาง
+
+#stage A row of values | ค่าเรียงแถว
+@learn
+An **array** holds a fixed number of values of the same type: `[10, 20, 30]`. You read one with its index, starting at 0: `depths[0]`.
+
+`depths.len()` is how many there are, so the last one is at `len() - 1`.
+@learn.th
+**array** เก็บค่าชนิดเดียวกันตามจำนวนที่ตายตัว: `[10, 20, 30]` อ่านทีละค่าด้วยตำแหน่ง เริ่มจาก 0: `depths[0]`
+
+`depths.len()` คือจำนวนทั้งหมด ค่าสุดท้ายจึงอยู่ที่ `len() - 1`
+@task
+Print the first and the last depth. Use `len()` to find the last.
+@task.th
+พิมพ์ความลึกตัวแรกและตัวสุดท้าย ใช้ `len()` หาตัวสุดท้าย
+@code
+fn main() {
+    let depths = [5, 18, 30, 12, 44];
+    let first = 0;
+    let last = 0;
+    println!("first {first}, last {last}");
+}
+@solution
+fn main() {
+    let depths = [5, 18, 30, 12, 44];
+    let first = depths[0];
+    let last = depths[depths.len() - 1];
+    println!("first {first}, last {last}");
+}
+@output
+first 5, last 44
+@need depths[0] ;; depths.len() - 1
+@hint
+Any calculation can go inside the `[ ]`, including `depths.len() - 1`.
+@hint.th
+ใน `[ ]` ใส่การคำนวณได้ รวมถึง `depths.len() - 1`
+
+#stage Change a slot | แก้หนึ่งช่อง
+@learn
+A `mut` array lets you change single values: `tanks[1] = 50;`. Its length never changes.
+
+`{:?}` prints a whole array or tuple. Plain `{}` cannot.
+@learn.th
+array ที่เป็น `mut` แก้ค่าทีละช่องได้: `tanks[1] = 50;` แต่ความยาวไม่มีวันเปลี่ยน
+
+`{:?}` พิมพ์ array หรือ tuple ได้ทั้งก้อน แต่ `{}` ธรรมดาทำไม่ได้
+@task
+Set the third tank to 0, add 5 to the first one, and print the whole array.
+@task.th
+ตั้งถังที่สามเป็น 0 เพิ่มถังแรกอีก 5 แล้วพิมพ์ทั้ง array
+@code
+fn main() {
+    let tanks = [20, 40, 60];
+
+    println!("{}", tanks);
+}
+@solution
+fn main() {
+    let mut tanks = [20, 40, 60];
+    tanks[2] = 0;
+    tanks[0] += 5;
+    println!("{:?}", tanks);
+}
+@output
+[25, 40, 0]
+@need tanks[2] ;; tanks[0]
+@hint
+The third one has index 2. You need `mut` and `{:?}` as well.
+@hint.th
+ตัวที่สามคือตำแหน่ง 2 และต้องใช้ `mut` กับ `{:?}` ด้วย
+
+#stage Change of type | แปลงชนิด
+@learn
+Rust never turns one number type into another behind your back. You ask for it with `as`: `count as f64`.
+
+Going from a decimal to a whole number cuts off everything after the point.
+@learn.th
+Rust ไม่แปลงชนิดตัวเลขให้เองลับหลังคุณ ต้องสั่งด้วย `as` เช่น `count as f64`
+
+ถ้าแปลงจากทศนิยมเป็นจำนวนเต็ม ส่วนหลังจุดจะถูกตัดทิ้ง
+@task
+Work out the average as a decimal number. Do not change the first two lines.
+@task.th
+หาค่าเฉลี่ยเป็นทศนิยม โดยไม่แก้สองบรรทัดแรก
+@code
+fn main() {
+    let total: i32 = 17;
+    let days: i32 = 4;
+    let average: f64 = total / days;
+    println!("{average} per day");
+}
+@solution
+fn main() {
+    let total: i32 = 17;
+    let days: i32 = 4;
+    let average: f64 = total as f64 / days as f64;
+    println!("{average} per day");
+}
+@output
+4.25 per day
+@need total as f64 ;; let total: i32 = 17 ;; let days: i32 = 4
+@hint
+Both sides of `/` must be `f64`, so both need `as f64`.
+@hint.th
+ทั้งสองฝั่งของ `/` ต้องเป็น `f64` จึงต้องใส่ `as f64` ทั้งคู่
+
+#stage Text into numbers | ข้อความเป็นตัวเลข
+@learn
+`"42"` is text, so you cannot calculate with it. `.parse()` reads a number out of it. You must say which type you want.
+
+```
+let n: i32 = "42".parse().unwrap();
+```
+
+`.unwrap()` means: give me the number, and stop the program if it was not one. You will learn better ways later.
+@learn.th
+`"42"` เป็นข้อความ เอาไปคำนวณไม่ได้ `.parse()` อ่านตัวเลขออกมาให้ แต่ต้องบอกว่าต้องการ type ไหน
+
+```
+let n: i32 = "42".parse().unwrap();
+```
+
+`.unwrap()` หมายถึง ขอตัวเลขเลย ถ้าไม่ใช่ตัวเลขให้หยุดโปรแกรม ภายหลังจะได้เรียนวิธีที่ดีกว่านี้
+@task
+Turn both texts into `i32` and print their sum.
+@task.th
+แปลงข้อความทั้งสองเป็น `i32` แล้วพิมพ์ผลรวม
+@code
+fn main() {
+    let a = "19";
+    let b = "23";
+
+    println!("{}", a + b);
+}
+@solution
+fn main() {
+    let a = "19";
+    let b = "23";
+    let a: i32 = a.parse().unwrap();
+    let b: i32 = b.parse().unwrap();
+    println!("{}", a + b);
+}
+@output
+42
+@need .parse ;; a + b
+@hint
+Shadowing is handy here: `let a: i32 = a.parse().unwrap();`
+@hint.th
+ใช้ shadowing จะสะดวก: `let a: i32 = a.parse().unwrap();`
+
+#stage Too big to fit | ใหญ่เกินเก็บ
+@learn
+The number in a type is its size in bits. `u8` holds 0 to 255, `u16` up to 65,535, `u32` over 4 billion and `u64` far more.
+
+If a result does not fit, the program stops with an *overflow* error.
+@learn.th
+ตัวเลขในชื่อ type คือขนาดเป็นบิต `u8` เก็บได้ 0 ถึง 255, `u16` ถึง 65,535, `u32` เกิน 4 พันล้าน และ `u64` มากกว่านั้นอีกเยอะ
+
+ถ้าผลลัพธ์เก็บไม่พอ โปรแกรมจะหยุดพร้อม error แบบ overflow
+@task
+Pick the smallest type from the list above that holds the result.
+@task.th
+เลือก type ที่เล็กที่สุดจากรายการข้างบนที่เก็บผลลัพธ์ได้พอ
+@code
+fn main() {
+    let waves: u8 = 250;
+    let more: u8 = 250;
+    println!("{} waves", waves + more);
+}
+@solution
+fn main() {
+    let waves: u16 = 250;
+    let more: u16 = 250;
+    println!("{} waves", waves + more);
+}
+@output
+500 waves
+@need : u16 ;; waves + more
+@hint
+500 is more than 255 but far less than 65,535.
+@hint.th
+500 มากกว่า 255 แต่น้อยกว่า 65,535 มาก
+
+#stage A grid | ตาราง
+@learn
+An array can hold arrays. `map[1][2]` first takes row 1, then column 2 in that row.
+
+`[0; 4]` is a short way to write four zeros.
+@learn.th
+array เก็บ array ข้างในได้ `map[1][2]` คือหยิบแถว 1 ก่อน แล้วหยิบคอลัมน์ 2 ในแถวนั้น
+
+`[0; 4]` เป็นวิธีเขียนแบบสั้นของเลขศูนย์สี่ตัว
+@task
+Build a grid of 3 rows and 4 columns filled with 0. Put a 7 in the last column of row 1.
+@task.th
+สร้างตาราง 3 แถว 4 คอลัมน์ที่เป็น 0 ทั้งหมด แล้วใส่ 7 ที่คอลัมน์สุดท้ายของแถว 1
+@code
+fn main() {
+    let mut map = [0; 4];
+
+    println!("{:?}", map[0]);
+    println!("{:?}", map[1]);
+    println!("{:?}", map[2]);
+}
+@solution
+fn main() {
+    let mut map = [[0; 4]; 3];
+    map[1][3] = 7;
+    println!("{:?}", map[0]);
+    println!("{:?}", map[1]);
+    println!("{:?}", map[2]);
+}
+@output
+[0, 0, 0, 0]
+[0, 0, 0, 7]
+[0, 0, 0, 0]
+@need [[0; 4]; 3]
+@hint
+The same short form works around a row: `[[0; 4]; 3]`. Rows and columns both start at 0.
+@hint.th
+รูปแบบสั้นใช้ซ้อนกันได้: `[[0; 4]; 3]` ทั้งแถวและคอลัมน์เริ่มนับจาก 0
+
+#stage Number tools | เครื่องมือของตัวเลข
+@learn
+Numbers come with methods. You call them with a dot: `(-5_i32).abs()` is `5`.
+
+- `a.pow(3)` is a × a × a
+- `a.max(b)` is the larger of the two, `a.min(b)` the smaller
+- `x.sqrt()` is the square root of an `f64`
+
+The method needs to know the type, so write it down.
+@learn.th
+ตัวเลขมี method ติดมาด้วย เรียกด้วยจุด เช่น `(-5_i32).abs()` ได้ `5`
+
+- `a.pow(3)` คือ a × a × a
+- `a.max(b)` คือตัวที่มากกว่า ส่วน `a.min(b)` คือตัวที่น้อยกว่า
+- `x.sqrt()` คือรากที่สองของ `f64`
+
+method ต้องรู้ type ก่อน จึงต้องเขียนระบุ
+@task
+Print 2 to the power of 10, the larger of `a` and `b`, and the square root of 144.
+@task.th
+พิมพ์ 2 ยกกำลัง 10 ตัวที่มากกว่าระหว่าง `a` กับ `b` และรากที่สองของ 144
+@code
+fn main() {
+    let base: i32 = 2;
+    let a: i32 = -8;
+    let b: i32 = 3;
+    let area: f64 = 144.0;
+
+}
+@solution
+fn main() {
+    let base: i32 = 2;
+    let a: i32 = -8;
+    let b: i32 = 3;
+    let area: f64 = 144.0;
+    println!("{}", base.pow(10));
+    println!("{}", a.max(b));
+    println!("{}", area.sqrt());
+}
+@output
+1024
+3
+12
+@need .pow(10) ;; .sqrt() ;; .max(
+@hint
+Three `println!` lines. The first is `println!("{}", base.pow(10));`
+@hint.th
+ใช้ `println!` สามบรรทัด บรรทัดแรกคือ `println!("{}", base.pow(10));`
+
+#stage Weather station | สถานีตรวจอากาศ
+@learn
+Here everything meets: an array of tuples, type changes and calculation.
+
+Fahrenheit is Celsius times 1.8, plus 32.
+@learn.th
+ด่านนี้รวมทุกอย่าง: array ของ tuple การแปลงชนิด และการคำนวณ
+
+ฟาเรนไฮต์เท่ากับเซลเซียสคูณ 1.8 แล้วบวก 32
+@task
+For both cities print the name and the temperature in Fahrenheit with 1 decimal. Then print the average of the two in Celsius, with 1 decimal.
+@task.th
+พิมพ์ชื่อเมืองกับอุณหภูมิเป็นฟาเรนไฮต์ทศนิยม 1 ตำแหน่งทั้งสองเมือง แล้วพิมพ์ค่าเฉลี่ยของทั้งคู่เป็นเซลเซียสทศนิยม 1 ตำแหน่ง
+@code
+fn main() {
+    let cities: [(&str, i32); 2] = [("Bangkok", 34), ("Oslo", -3)];
+
+}
+@solution
+fn main() {
+    let cities: [(&str, i32); 2] = [("Bangkok", 34), ("Oslo", -3)];
+    let (name_a, a) = cities[0];
+    let (name_b, b) = cities[1];
+    println!("{name_a}: {:.1} F", a as f64 * 1.8 + 32.0);
+    println!("{name_b}: {:.1} F", b as f64 * 1.8 + 32.0);
+    println!("average: {:.1} C", (a + b) as f64 / 2.0);
+}
+@output
+Bangkok: 93.2 F
+Oslo: 26.6 F
+average: 15.5 C
+@need as f64 ;; let cities: [(&str, i32); 2]
+@hint
+Unpack each city first: `let (name_a, a) = cities[0];`. Then `a as f64 * 1.8 + 32.0`.
+@hint.th
+แกะแต่ละเมืองก่อน: `let (name_a, a) = cities[0];` แล้วใช้ `a as f64 * 1.8 + 32.0`

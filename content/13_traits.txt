@@ -1,0 +1,751 @@
+key: traits
+title: Generics & traits | generic และ trait
+blurb: Write code once for many types, and describe what a type can do. | เขียนโค้ดครั้งเดียวใช้ได้หลาย type และบอกว่า type ทำอะไรได้
+book: Chapters 10.1 and 10.2
+link: https://doc.rust-lang.org/book/ch10-00-generics.html
+
+#stage Any type will do | type ไหนก็ได้
+@learn
+`<T>` after a function's name declares a placeholder for a type. Rust fills it in at each call. This is called a **generic**.
+
+```
+fn same<T>(x: T) -> T { x }
+```
+@learn.th
+`<T>` หลังชื่อฟังก์ชันคือการประกาศตัวแทนของ type แล้ว Rust จะแทนค่าให้ในการเรียกแต่ละครั้ง เรียกว่า **generic**
+
+```
+fn same<T>(x: T) -> T { x }
+```
+@task
+Make `swap` work for any type, not just `i32`.
+@task.th
+ทำให้ `swap` ใช้ได้กับทุก type ไม่ใช่แค่ `i32`
+@code
+fn swap(pair: (i32, i32)) -> (i32, i32) {
+    (pair.1, pair.0)
+}
+@solution
+fn swap<T>(pair: (T, T)) -> (T, T) {
+    (pair.1, pair.0)
+}
+@checks
+check!(swap((1, 2)), (2, 1));
+check!(swap(("sea", "sky")), ("sky", "sea"));
+check!(swap((true, false)), (false, true));
+@need <T>
+@hint
+Add `<T>` after the name and write `T` in place of every `i32`.
+@hint.th
+เติม `<T>` หลังชื่อ แล้วเขียน `T` แทน `i32` ทุกที่
+
+#stage A generic box | กล่อง generic
+@learn
+Structs can be generic too: `struct Pair<T> { a: T, b: T }`. You have used this all along: `Vec<T>` and `Option<T>` are generic types.
+@learn.th
+struct ก็เป็น generic ได้: `struct Pair<T> { a: T, b: T }` ที่จริงคุณใช้มาตลอด เพราะ `Vec<T>` กับ `Option<T>` ก็เป็น generic
+@task
+Make `Crate` generic, so `item` can have any type.
+@task.th
+ทำให้ `Crate` เป็น generic เพื่อให้ `item` เป็น type ไหนก็ได้
+@code
+struct Crate {
+    item: i32,
+    weight: u32,
+}
+@solution
+struct Crate<T> {
+    item: T,
+    weight: u32,
+}
+@checks
+let a = Crate { item: "rope", weight: 5 };
+let b = Crate { item: 3.5, weight: 1 };
+check!(a.item, "rope");
+check!(b.item, 3.5);
+check!(a.weight + b.weight, 6);
+@need Crate<T>
+@hint
+`struct Crate<T>` and `item: T`. The weight stays `u32`.
+@hint.th
+`struct Crate<T>` และ `item: T` ส่วนน้ำหนักยังเป็น `u32`
+
+#stage A shared skill | ความสามารถร่วม
+@learn
+A **trait** describes a skill: the methods a type must have. `impl Trait for Type` teaches that skill to a type.
+
+```
+trait Speak {
+    fn speak(&self) -> String;
+}
+```
+@learn.th
+**trait** บรรยายความสามารถ คือ method ที่ type ต้องมี และ `impl Trait for Type` คือการสอนความสามารถนั้นให้ type
+
+```
+trait Speak {
+    fn speak(&self) -> String;
+}
+```
+@task
+Teach `Dolphin` to `Speak`. It says `Eee!`
+@task.th
+สอน `Dolphin` ให้ `Speak` โดยพูดว่า `Eee!`
+@code
+trait Speak {
+    fn speak(&self) -> String;
+}
+
+struct Crab;
+struct Dolphin;
+
+impl Speak for Crab {
+    fn speak(&self) -> String {
+        String::from("Click!")
+    }
+}
+
+// Dolphin here
+@solution
+trait Speak {
+    fn speak(&self) -> String;
+}
+
+struct Crab;
+struct Dolphin;
+
+impl Speak for Crab {
+    fn speak(&self) -> String {
+        String::from("Click!")
+    }
+}
+
+impl Speak for Dolphin {
+    fn speak(&self) -> String {
+        String::from("Eee!")
+    }
+}
+@checks
+check!(Dolphin.speak(), "Eee!");
+check!(Crab.speak(), "Click!");
+@need impl Speak for Dolphin
+@hint
+Copy the block for `Crab` and change two things.
+@hint.th
+คัดลอกบล็อกของ `Crab` แล้วเปลี่ยนสองจุด
+
+#stage Anything that can | อะไรก็ได้ที่ทำเป็น
+@learn
+`item: &impl Speak` means: a reference to any type that has the trait `Speak`. Inside, you may use the methods of that trait and nothing else.
+@learn.th
+`item: &impl Speak` หมายถึง reference ไปยัง type ใดก็ได้ที่มี trait `Speak` ข้างในใช้ได้เฉพาะ method ของ trait นั้น
+@task
+Make `twice` accept anything that has a `Price`.
+@task.th
+ทำให้ `twice` รับอะไรก็ได้ที่มี `Price`
+@code
+trait Price {
+    fn price(&self) -> u32;
+}
+
+struct Net;
+struct Boat {
+    seats: u32,
+}
+
+impl Price for Net {
+    fn price(&self) -> u32 { 20 }
+}
+
+impl Price for Boat {
+    fn price(&self) -> u32 { self.seats * 100 }
+}
+
+fn twice(item: &Net) -> u32 {
+    item.price() * 2
+}
+@solution
+trait Price {
+    fn price(&self) -> u32;
+}
+
+struct Net;
+struct Boat {
+    seats: u32,
+}
+
+impl Price for Net {
+    fn price(&self) -> u32 { 20 }
+}
+
+impl Price for Boat {
+    fn price(&self) -> u32 { self.seats * 100 }
+}
+
+fn twice(item: &impl Price) -> u32 {
+    item.price() * 2
+}
+@checks
+check!(twice(&Net), 40);
+check!(twice(&Boat { seats: 3 }), 600);
+@hint
+The parameter becomes `&impl Price`.
+@hint.th
+parameter กลายเป็น `&impl Price`
+
+#stage Skills for free | ความสามารถแถม
+@learn
+`#[derive(…)]` writes common traits for you: `Debug` for `{:?}`, `Clone` for `.clone()`, `PartialEq` for `==`, `Copy` for small values that copy instead of move.
+
+`Copy` always needs `Clone` as well.
+@learn.th
+`#[derive(…)]` เขียน trait ที่ใช้บ่อยให้: `Debug` สำหรับ `{:?}`, `Clone` สำหรับ `.clone()`, `PartialEq` สำหรับ `==` และ `Copy` สำหรับค่าเล็ก ๆ ที่คัดลอกแทนการย้าย
+
+`Copy` ต้องมี `Clone` ด้วยเสมอ
+@task
+Derive what `main` needs. Do not change `main`.
+@task.th
+ใส่ derive ตามที่ `main` ต้องใช้ ห้ามแก้ `main`
+@code
+struct Spot {
+    x: i32,
+    y: i32,
+}
+
+fn main() {
+    let a = Spot { x: 1, y: 2 };
+    let b = a;
+    println!("{:?}", a);
+    println!("{}", a == b);
+}
+@solution
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct Spot {
+    x: i32,
+    y: i32,
+}
+
+fn main() {
+    let a = Spot { x: 1, y: 2 };
+    let b = a;
+    println!("{:?}", a);
+    println!("{}", a == b);
+}
+@output
+Spot { x: 1, y: 2 }
+true
+@need derive ;; let b = a;
+@hint
+You need all four from the lesson, separated by commas.
+@hint.th
+ต้องใช้ทั้งสี่ตัวจากบทเรียน คั่นด้วยจุลภาค
+
+#stage A condition on T | เงื่อนไขของ T
+@learn
+With a bare `T` you can do almost nothing, because it could be anything. A **bound** asks for a skill: `T: PartialOrd` allows `<` and `>`. Several are joined with `+`: `T: PartialOrd + Copy`.
+@learn.th
+ถ้ามีแค่ `T` เฉย ๆ แทบทำอะไรไม่ได้ เพราะเป็นอะไรก็ได้ **bound** คือการขอความสามารถ: `T: PartialOrd` ทำให้ใช้ `<` และ `>` ได้ ต้องการหลายอย่างให้ต่อด้วย `+`: `T: PartialOrd + Copy`
+@task
+Add the bound, so `larger` compiles.
+@task.th
+เติม bound ให้ `larger` คอมไพล์ผ่าน
+@code
+fn larger<T>(a: T, b: T) -> T {
+    if a > b {
+        a
+    } else {
+        b
+    }
+}
+@solution
+fn larger<T: PartialOrd>(a: T, b: T) -> T {
+    if a > b {
+        a
+    } else {
+        b
+    }
+}
+@checks
+check!(larger(3, 8), 8);
+check!(larger(2.5, 1.5), 2.5);
+check!(larger('a', 'z'), 'z');
+@need PartialOrd
+@hint
+`fn larger<T: PartialOrd>(…)`
+@hint.th
+`fn larger<T: PartialOrd>(…)`
+
+#stage Ready-made method | method สำเร็จรูป
+@learn
+A trait can bring a finished method, a **default**. Every type gets it for free and may replace it. The default can call the other methods of the trait.
+@learn.th
+trait มี method สำเร็จรูปได้ เรียกว่า **default** ทุก type ได้ไปฟรีและเขียนทับได้ โดย default เรียก method อื่นของ trait ได้ด้วย
+@task
+Give `Named` a default `hello`, which returns `I am ` and the name. `Robot` keeps its own version.
+@task.th
+ให้ `Named` มี default `hello` ที่คืน `I am ` ตามด้วยชื่อ ส่วน `Robot` ใช้แบบของตัวเอง
+@code
+trait Named {
+    fn name(&self) -> String;
+
+    fn hello(&self) -> String;
+}
+
+struct Crab;
+struct Robot;
+
+impl Named for Crab {
+    fn name(&self) -> String { String::from("Ferro") }
+}
+
+impl Named for Robot {
+    fn name(&self) -> String { String::from("R1") }
+    fn hello(&self) -> String { String::from("beep") }
+}
+@solution
+trait Named {
+    fn name(&self) -> String;
+
+    fn hello(&self) -> String {
+        format!("I am {}", self.name())
+    }
+}
+
+struct Crab;
+struct Robot;
+
+impl Named for Crab {
+    fn name(&self) -> String { String::from("Ferro") }
+}
+
+impl Named for Robot {
+    fn name(&self) -> String { String::from("R1") }
+    fn hello(&self) -> String { String::from("beep") }
+}
+@checks
+check!(Crab.hello(), "I am Ferro");
+check!(Robot.hello(), "beep");
+@need self.name()
+@hint
+In the trait, replace the `;` after `hello` with a body: `{ format!("I am {}", self.name()) }`
+@hint.th
+ใน trait แทน `;` หลัง `hello` ด้วยเนื้อใน: `{ format!("I am {}", self.name()) }`
+
+#stage Pretty printing | พิมพ์ให้สวย
+@learn
+`{}` works for types with the trait `Display`. You write its one method yourself:
+
+```
+impl fmt::Display for Fish {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(f, "a {} fish", self.colour)
+    }
+}
+```
+
+`write!` is like `println!`, but writes into `f`.
+@learn.th
+`{}` ใช้ได้กับ type ที่มี trait `Display` ซึ่งต้องเขียน method เดียวของมันเอง:
+
+```
+impl fmt::Display for Fish {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(f, "a {} fish", self.colour)
+    }
+}
+```
+
+`write!` เหมือน `println!` แต่เขียนลงใน `f`
+@task
+Show a `Point` as `(3, -1)`.
+@task.th
+แสดง `Point` เป็น `(3, -1)`
+@code
+use std::fmt;
+
+struct Point {
+    x: i32,
+    y: i32,
+}
+
+// impl fmt::Display ...
+@solution
+use std::fmt;
+
+struct Point {
+    x: i32,
+    y: i32,
+}
+
+impl fmt::Display for Point {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(f, "({}, {})", self.x, self.y)
+    }
+}
+@checks
+check!(format!("{}", Point { x: 3, y: -1 }), "(3, -1)");
+check!(Point { x: 0, y: 0 }.to_string(), "(0, 0)");
+@need write!
+@hint
+`write!(f, "({}, {})", self.x, self.y)` without `;`. `Display` gives you `.to_string()` as a bonus.
+@hint.th
+`write!(f, "({}, {})", self.x, self.y)` ไม่มี `;` และ `Display` แถม `.to_string()` ให้ด้วย
+
+#stage Methods on a generic | method ของ generic
+@learn
+The `impl` block of a generic type declares the `T` too: `impl<T> Stack<T> { … }`. Now every `Stack` has these methods, whatever it holds.
+@learn.th
+บล็อก `impl` ของ type แบบ generic ต้องประกาศ `T` ด้วย: `impl<T> Stack<T> { … }` แล้ว `Stack` ทุกแบบก็จะมี method เหล่านี้ ไม่ว่าจะเก็บอะไร
+@task
+Write `new`, `push`, `pop` (returns an `Option<T>`) and `len`.
+@task.th
+เขียน `new`, `push`, `pop` (คืน `Option<T>`) และ `len`
+@code
+struct Stack<T> {
+    items: Vec<T>,
+}
+
+@solution
+struct Stack<T> {
+    items: Vec<T>,
+}
+
+impl<T> Stack<T> {
+    fn new() -> Self {
+        Self { items: Vec::new() }
+    }
+
+    fn push(&mut self, item: T) {
+        self.items.push(item);
+    }
+
+    fn pop(&mut self) -> Option<T> {
+        self.items.pop()
+    }
+
+    fn len(&self) -> usize {
+        self.items.len()
+    }
+}
+@checks
+let mut s = Stack::new();
+s.push("a");
+s.push("b");
+check!(s.len(), 2);
+check!(s.pop(), Some("b"));
+check!(s.pop(), Some("a"));
+check!(s.pop(), None);
+let mut n = Stack::new();
+n.push(7);
+check!(n.pop(), Some(7));
+@need impl<T> Stack<T>
+@hint
+Each method hands the work on to the Vec inside: `self.items.push(item);`
+@hint.th
+แต่ละ method ส่งงานต่อให้ Vec ข้างใน: `self.items.push(item);`
+
+#stage Plus for your type | บวก type ของคุณ
+@learn
+Operators are traits. `a + b` calls `Add::add(a, b)`. `type Output` says what comes out.
+
+```
+impl Add for Coins {
+    type Output = Coins;
+    fn add(self, other: Coins) -> Coins { … }
+}
+```
+@learn.th
+เครื่องหมายคำนวณก็คือ trait `a + b` เรียก `Add::add(a, b)` และ `type Output` บอกว่าผลลัพธ์เป็น type อะไร
+
+```
+impl Add for Coins {
+    type Output = Coins;
+    fn add(self, other: Coins) -> Coins { … }
+}
+```
+@task
+Make two `Step`s addable, part by part.
+@task.th
+ทำให้ `Step` สองตัวบวกกันได้ โดยบวกทีละส่วน
+@code
+use std::ops::Add;
+
+#[derive(Debug, PartialEq, Clone, Copy)]
+struct Step {
+    x: i32,
+    y: i32,
+}
+
+// impl Add for Step ...
+@solution
+use std::ops::Add;
+
+#[derive(Debug, PartialEq, Clone, Copy)]
+struct Step {
+    x: i32,
+    y: i32,
+}
+
+impl Add for Step {
+    type Output = Step;
+
+    fn add(self, other: Step) -> Step {
+        Step { x: self.x + other.x, y: self.y + other.y }
+    }
+}
+@checks
+let a = Step { x: 1, y: 2 };
+let b = Step { x: 10, y: -5 };
+check!(a + b, Step { x: 11, y: -3 });
+check!(a + a + a, Step { x: 3, y: 6 });
+@need impl Add for Step
+@hint
+Return `Step { x: self.x + other.x, y: self.y + other.y }`.
+@hint.th
+คืน `Step { x: self.x + other.x, y: self.y + other.y }`
+
+#stage The largest of all | ตัวที่มากที่สุด
+@learn
+Bounds can be written after the signature with `where`, which reads better when there are many:
+
+```
+fn f<T>(x: T) where T: Clone + PartialOrd
+```
+@learn.th
+เขียน bound ไว้หลัง signature ด้วย `where` ได้ อ่านง่ายกว่าเมื่อมีหลายตัว:
+
+```
+fn f<T>(x: T) where T: Clone + PartialOrd
+```
+@task
+Return the largest item of any slice, or `None` if it is empty. Use `where`.
+@task.th
+คืนรายการที่มากที่สุดของ slice ใดก็ได้ หรือ `None` ถ้าว่าง โดยใช้ `where`
+@code
+fn largest<T>(items: &[T]) -> Option<T> {
+
+}
+@solution
+fn largest<T>(items: &[T]) -> Option<T>
+where
+    T: PartialOrd + Copy,
+{
+    let mut best = *items.first()?;
+    for item in items {
+        if *item > best {
+            best = *item;
+        }
+    }
+    Some(best)
+}
+@checks
+check!(largest(&[3, 9, 4]), Some(9));
+check!(largest(&[0.5, -2.0]), Some(0.5));
+check!(largest(&['c', 'r', 'a', 'b']), Some('r'));
+check!(largest::<i32>(&[]), None);
+@need where
+@hint
+`where T: PartialOrd + Copy`. Start with `let mut best = *items.first()?;`
+@hint.th
+`where T: PartialOrd + Copy` แล้วเริ่มด้วย `let mut best = *items.first()?;`
+
+#stage New skills for old types | ความสามารถใหม่ให้ type เดิม
+@learn
+You can teach your own trait to types you did not write, even `i32` and `str`. Bring the trait along and they all have the method.
+@learn.th
+เราสอน trait ของเราให้ type ที่ไม่ได้เขียนเองได้ แม้แต่ `i32` และ `str` เมื่อมี trait นี้อยู่ ทุกตัวก็จะมี method นั้น
+@task
+Write the trait `Shout` with `shout(&self) -> String`. For `str` it is upper case plus `!`. For `i32` it is the number plus `!!!`.
+@task.th
+เขียน trait `Shout` ที่มี `shout(&self) -> String` สำหรับ `str` คือตัวพิมพ์ใหญ่ต่อด้วย `!` สำหรับ `i32` คือตัวเลขต่อด้วย `!!!`
+@code
+// trait Shout ...
+@solution
+trait Shout {
+    fn shout(&self) -> String;
+}
+
+impl Shout for str {
+    fn shout(&self) -> String {
+        format!("{}!", self.to_uppercase())
+    }
+}
+
+impl Shout for i32 {
+    fn shout(&self) -> String {
+        format!("{self}!!!")
+    }
+}
+@checks
+check!("dive".shout(), "DIVE!");
+check!(42.shout(), "42!!!");
+@need impl Shout for str ;; impl Shout for i32
+@hint
+`self.to_uppercase()` for the text, `format!("{self}!!!")` for the number.
+@hint.th
+`self.to_uppercase()` สำหรับข้อความ และ `format!("{self}!!!")` สำหรับตัวเลข
+
+#stage A trait asks for a trait | trait ที่ต้องมี trait
+@learn
+`trait Report: Display` means: only types that already have `Display` can have `Report`. In return the default methods may use `{self}`.
+@learn.th
+`trait Report: Display` หมายถึง type ที่จะมี `Report` ได้ ต้องมี `Display` ก่อน แลกกับการที่ default method ใช้ `{self}` ได้
+@task
+Give `Framed` a default method `framed`, which returns the value between brackets, like `[ 7 ]`. Then make it work for `i32` and `&str`.
+@task.th
+ให้ `Framed` มี default method `framed` ที่คืนค่าในวงเล็บ เช่น `[ 7 ]` แล้วทำให้ใช้ได้กับ `i32` และ `&str`
+@code
+use std::fmt::Display;
+
+trait Framed {
+    fn framed(&self) -> String {
+        format!("[ {self} ]")
+    }
+}
+@solution
+use std::fmt::Display;
+
+trait Framed: Display {
+    fn framed(&self) -> String {
+        format!("[ {self} ]")
+    }
+}
+
+impl Framed for i32 {}
+impl Framed for &str {}
+@checks
+check!(7.framed(), "[ 7 ]");
+check!("reef".framed(), "[ reef ]");
+@need Framed: Display
+@hint
+`trait Framed: Display`. When every method has a default, the impl is empty: `impl Framed for i32 {}`
+@hint.th
+`trait Framed: Display` และเมื่อทุก method มี default แล้ว impl ก็ว่างได้: `impl Framed for i32 {}`
+
+#stage Sum of anything | ผลรวมของอะไรก็ได้
+@learn
+Traits can have functions without `self`, for example to give a starting value: `T::zero()`. The type decides which one is called.
+@learn.th
+trait มีฟังก์ชันที่ไม่มี `self` ได้ เช่นใช้ให้ค่าเริ่มต้น: `T::zero()` โดย type เป็นตัวกำหนดว่าจะเรียกของใคร
+@task
+Write the trait `Total` with `zero() -> Self` and `plus(self, other: Self) -> Self` for `i32` and `String`. Then write `total`, which joins a whole Vec of any such type.
+@task.th
+เขียน trait `Total` ที่มี `zero() -> Self` และ `plus(self, other: Self) -> Self` ให้ `i32` และ `String` แล้วเขียน `total` ที่รวม Vec ทั้งก้อนของ type แบบนี้
+@code
+// trait Total, two impls, and fn total<T: Total>(items: Vec<T>) -> T
+@solution
+trait Total {
+    fn zero() -> Self;
+    fn plus(self, other: Self) -> Self;
+}
+
+impl Total for i32 {
+    fn zero() -> Self {
+        0
+    }
+
+    fn plus(self, other: Self) -> Self {
+        self + other
+    }
+}
+
+impl Total for String {
+    fn zero() -> Self {
+        String::new()
+    }
+
+    fn plus(self, other: Self) -> Self {
+        self + &other
+    }
+}
+
+fn total<T: Total>(items: Vec<T>) -> T {
+    let mut sum = T::zero();
+    for item in items {
+        sum = sum.plus(item);
+    }
+    sum
+}
+@checks
+check!(total(vec![1, 2, 39]), 42);
+check!(total(vec![String::from("cr"), String::from("ab")]), "crab");
+check!(total(Vec::<i32>::new()), 0);
+@need T::zero() ;; .plus(
+@hint
+`let mut sum = T::zero();`, then for each item `sum = sum.plus(item);`
+@hint.th
+`let mut sum = T::zero();` แล้วกับแต่ละรายการ `sum = sum.plus(item);`
+
+#stage The inventory | คลังสินค้า
+@learn
+Generic struct, trait bound, `Display` and `Option` in one place. Take it step by step.
+@learn.th
+struct แบบ generic, trait bound, `Display` และ `Option` รวมในที่เดียว ทำทีละขั้น
+@task
+`Weighed` has `weight(&self) -> u32`. Write a generic `Hold<T>` with one field for the items and one for the limit: `new(limit)`, `load(item) -> bool` (only if the total stays within the limit), and `heaviest() -> Option<&T>`. The methods need `T: Weighed`. On a tie, the first one loaded is the heaviest.
+@task.th
+`Weighed` มี `weight(&self) -> u32` ให้เขียน `Hold<T>` แบบ generic ที่มี field เก็บของและ field เก็บขีดจำกัด: `new(limit)`, `load(item) -> bool` (โหลดเฉพาะเมื่อรวมแล้วไม่เกินขีดจำกัด) และ `heaviest() -> Option<&T>` โดย method ต้องใช้ `T: Weighed` ถ้าหนักเท่ากันให้ถือตัวที่โหลดก่อน
+@code
+trait Weighed {
+    fn weight(&self) -> u32;
+}
+
+// struct Hold<T> and its impl
+@solution
+trait Weighed {
+    fn weight(&self) -> u32;
+}
+
+struct Hold<T> {
+    items: Vec<T>,
+    limit: u32,
+}
+
+impl<T: Weighed> Hold<T> {
+    fn new(limit: u32) -> Self {
+        Self { items: Vec::new(), limit }
+    }
+
+    fn total(&self) -> u32 {
+        let mut sum = 0;
+        for item in &self.items {
+            sum += item.weight();
+        }
+        sum
+    }
+
+    fn load(&mut self, item: T) -> bool {
+        if self.total() + item.weight() > self.limit {
+            return false;
+        }
+        self.items.push(item);
+        true
+    }
+
+    fn heaviest(&self) -> Option<&T> {
+        let mut best = self.items.first()?;
+        for item in &self.items {
+            if item.weight() > best.weight() {
+                best = item;
+            }
+        }
+        Some(best)
+    }
+}
+@checks
+#[derive(Debug, PartialEq)]
+struct Bag(u32);
+impl Weighed for Bag {
+    fn weight(&self) -> u32 { self.0 }
+}
+let mut hold = Hold::new(10);
+check!(hold.heaviest(), None);
+check!(hold.load(Bag(4)), true);
+check!(hold.load(Bag(5)), true);
+check!(hold.load(Bag(2)), false);
+check!(hold.load(Bag(1)), true);
+check!(hold.heaviest(), Some(&Bag(5)));
+@hint
+`impl<T: Weighed> Hold<T>`. A helper method that adds up the weights makes `load` short.
+@hint.th
+`impl<T: Weighed> Hold<T>` และเขียน method ช่วยรวมน้ำหนัก จะทำให้ `load` สั้นลง

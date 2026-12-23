@@ -1,0 +1,516 @@
+#more flow-easy-1
+The condition has to be a `bool`. Rust runs exactly one of the two blocks, never both and never none:
+
+```
+let hour = 14;
+if hour < 12 {
+    println!("morning");
+} else {
+    println!("afternoon"); // prints afternoon
+}
+```
+
+In some languages a number can be a condition. Not in Rust: `if hour {` does not compile. You have to ask a real question, such as `hour != 0`.
+
+The braces are always needed, even around a single line. That prevents a famous kind of bug where a second line looks as if it belonged to the `if` but does not.
+
+In this stage the `if` is the last thing in the function. So the value of the chosen block is what the function returns, and there is no `;` behind `"cold"`. The type `&'static str` is a text that is written directly in the program.
+@th
+เงื่อนไขต้องเป็น `bool` Rust จะทำบล็อกใดบล็อกหนึ่งเท่านั้น ไม่มีทางทำทั้งคู่หรือไม่ทำเลย:
+
+[1]
+
+บางภาษาใช้ตัวเลขเป็นเงื่อนไขได้ แต่ Rust ไม่ได้ `if hour {` จะไม่คอมไพล์ ต้องถามเป็นคำถามจริง ๆ เช่น `hour != 0`
+
+ต้องมีปีกกาเสมอ ถึงข้างในจะมีบรรทัดเดียว วิธีนี้ป้องกันบั๊กที่ขึ้นชื่อ คือบรรทัดที่สองดูเหมือนอยู่ใน `if` แต่จริง ๆ ไม่ได้อยู่
+
+ในด่านนี้ `if` เป็นสิ่งสุดท้ายในฟังก์ชัน ค่าของบล็อกที่ถูกเลือกจึงเป็นค่าที่ฟังก์ชันส่งกลับ และไม่มี `;` หลัง `"cold"` ส่วนชนิด `&'static str` คือข้อความที่เขียนอยู่ในโปรแกรมโดยตรง
+
+#more flow-easy-2
+Think of it as a row of doors. Rust walks past them and goes through the first one that is open. The doors behind it are not even looked at.
+
+```
+let points = 72;
+if points >= 90 {
+    println!("gold");
+} else if points >= 60 {
+    println!("silver"); // prints silver
+} else {
+    println!("bronze");
+}
+```
+
+At the second door you already know that `points` is below 90, because otherwise Rust would not have come this far. So you do not have to write `points >= 60 && points < 90`.
+
+This is also why the order matters. If the question `points >= 60` stood first, somebody with 95 points would get silver.
+
+A final `else` without a condition catches everything that is left. When the `if` has to give a value, it is required, because Rust needs a value in every case.
+@th
+ให้นึกถึงประตูที่เรียงกัน Rust เดินผ่านทีละบานแล้วเข้าบานแรกที่เปิดอยู่ ส่วนบานหลังจากนั้นไม่ดูเลย
+
+[1]
+
+ตอนถึงประตูที่สอง เรารู้แล้วว่า `points` น้อยกว่า 90 เพราะไม่อย่างนั้น Rust คงไม่มาถึงตรงนี้ จึงไม่ต้องเขียน `points >= 60 && points < 90`
+
+นี่เป็นเหตุผลที่ลำดับสำคัญด้วย ถ้าเอา `points >= 60` ไว้ก่อน คนที่ได้ 95 คะแนนจะได้แค่เหรียญเงิน
+
+`else` ตัวสุดท้ายที่ไม่มีเงื่อนไขจะรับทุกกรณีที่เหลือ ถ้า `if` ต้องให้ค่า จะขาดมันไม่ได้ เพราะ Rust ต้องมีค่าให้ทุกกรณี
+
+#more flow-easy-3
+Many languages have a special sign for this. In Rust the normal `if` is enough, because its blocks have values like all blocks:
+
+```
+let weight = 23;
+let fee = if weight > 20 { 500 } else { 0 };
+println!("{fee}"); // prints 500
+```
+
+Notice where the `;` is: one at the very end, for the `let`. There is none inside the blocks, or the values would be lost.
+
+Compare it with this version: `let mut fee = 0; if weight > 20 { fee = 500; }`. It works, but it needs `mut`, and the reader has to follow two steps. With one `if` the variable is complete from the beginning.
+
+Both blocks need the same type, because `fee` can only have one:
+
+```error E0308
+let weight = 23;
+let fee = if weight > 20 { 500 } else { "free" };
+```
+
+`format!` in the starter code works like `println!`, but it gives back the text instead of printing it.
+@th
+หลายภาษามีเครื่องหมายพิเศษสำหรับเรื่องนี้ ใน Rust ใช้ `if` ธรรมดาก็พอ เพราะบล็อกของมันมีค่าเหมือนบล็อกทั่วไป:
+
+[1]
+
+สังเกตว่า `;` อยู่ตรงไหน มีตัวเดียวตรงท้ายสุดซึ่งเป็นของ `let` ส่วนในบล็อกไม่มี ไม่อย่างนั้นค่าจะหายไป
+
+ลองเทียบกับแบบนี้ `let mut fee = 0; if weight > 20 { fee = 500; }` ใช้ได้เหมือนกัน แต่ต้องมี `mut` และคนอ่านต้องตามสองขั้น ถ้าใช้ `if` เดียว ตัวแปรจะสมบูรณ์ตั้งแต่แรก
+
+สองบล็อกต้องเป็นชนิดเดียวกัน เพราะ `fee` มีได้แค่ชนิดเดียว:
+
+[2]
+
+`format!` ในโค้ดเริ่มต้นทำงานเหมือน `println!` แต่ส่งข้อความกลับมาแทนการพิมพ์
+
+#more flow-easy-4
+A loop needs three things: a variable that is ready before it starts, a step that changes it, and an exit.
+
+```
+let mut water = 0;
+loop {
+    water += 4;
+    println!("{water}");
+    if water >= 10 {
+        break;
+    }
+}
+println!("full");
+```
+
+```text
+4
+8
+12
+full
+```
+
+`break` jumps to the first line after the loop.
+
+The place of the exit matters. Here it stands *after* the print, so 12 is still printed. If it stood before the print, 12 would be missing. When your loop does one round too many or too few, this is the first place to look.
+
+If there is no way to reach `break`, or the variable never changes, the loop runs forever. In your own terminal you stop such a program with Ctrl+C.
+@th
+ลูปต้องมีสามอย่าง คือตัวแปรที่เตรียมไว้ก่อนเริ่ม ขั้นที่เปลี่ยนค่ามัน และทางออก
+
+[1]
+
+[2]
+
+`break` กระโดดไปที่บรรทัดแรกหลังลูป
+
+ตำแหน่งของทางออกมีความสำคัญ ตรงนี้มันอยู่ *หลัง* การพิมพ์ 12 จึงยังถูกพิมพ์ ถ้าอยู่ก่อนการพิมพ์ 12 จะหายไป ถ้าลูปวนเกินหรือขาดไปหนึ่งรอบ ให้ดูตรงนี้ก่อน
+
+ถ้าไม่มีทางไปถึง `break` หรือตัวแปรไม่เคยเปลี่ยน ลูปจะวนตลอดไป ในเทอร์มินัลของเราเองหยุดโปรแกรมแบบนี้ได้ด้วย Ctrl+C
+
+#more flow-easy-5
+`while` is a `loop` with the exit built in at the top. Here a crab saves up for a new shell:
+
+```
+let mut money = 0;
+let mut days = 0;
+while money < 100 {
+    money += 30;
+    days += 1;
+}
+println!("{days} days"); // prints 4 days
+```
+
+Before every round Rust asks: is `money < 100`? After 3 days it is 90, so there is another round. After 4 days it is 120, and the loop ends.
+
+Two things follow from this:
+
+- If the condition is false at the beginning, the block never runs.
+- Something in the block has to bring the condition closer to `false`.
+
+For a countdown, first decide which number should be printed last. If 1 is the last one, the loop has to go on while `n` is larger than 0. Print first and subtract afterwards, or the first number is lost.
+@th
+`while` คือ `loop` ที่มีทางออกติดมาให้ตั้งแต่ต้น ตัวอย่างนี้ปูเก็บเงินซื้อกระดองใหม่:
+
+[1]
+
+ก่อนทุกรอบ Rust ถามว่า `money < 100` ไหม หลัง 3 วันมี 90 จึงมีอีกรอบ หลัง 4 วันมี 120 ลูปก็จบ
+
+จากเรื่องนี้มีสองข้อที่ควรรู้:
+
+- ถ้าเงื่อนไขเป็นเท็จตั้งแต่แรก บล็อกจะไม่ทำงานเลย
+- ในบล็อกต้องมีอะไรสักอย่างที่ทำให้เงื่อนไขเข้าใกล้ `false`
+
+สำหรับการนับถอยหลัง ให้คิดก่อนว่าเลขสุดท้ายที่จะพิมพ์คืออะไร ถ้าเป็น 1 ลูปต้องวนต่อตราบที่ `n` มากกว่า 0 ให้พิมพ์ก่อนแล้วค่อยลบ ไม่อย่างนั้นเลขแรกจะหายไป
+
+#more flow-medium-1
+With `for`, Rust does the counting. You need no `mut` counter, no `+= 1` and no exit condition, so there is nothing to forget.
+
+Adding things up always follows the same pattern: a variable that starts empty, and a loop that puts something in each time.
+
+```
+let mut stars = 0;
+for night in 1..=3 {
+    stars += night * 10;
+}
+println!("{stars}"); // prints 60
+```
+
+The variable `stars` has to stand outside the loop. If you made it inside, every round would begin at 0 again.
+
+Which range do you need?
+
+- `0..5` gives 0, 1, 2, 3, 4. That is five rounds and fits the index of an array with five values.
+- `1..=5` gives 1, 2, 3, 4, 5. That fits "from 1 to 5" in everyday language.
+
+"Up to and including" means that you need the `=`.
+@th
+ถ้าใช้ `for` Rust จะนับให้ ไม่ต้องมีตัวนับที่เป็น `mut` ไม่ต้องมี `+= 1` และไม่ต้องมีเงื่อนไขออก จึงไม่มีอะไรให้ลืม
+
+การรวมค่ามีรูปแบบเดิมเสมอ คือตัวแปรที่เริ่มจากว่าง และลูปที่ใส่อะไรเพิ่มทุกรอบ
+
+[1]
+
+ตัวแปร `stars` ต้องอยู่นอกลูป ถ้าสร้างในลูป ทุกรอบจะเริ่มที่ 0 ใหม่
+
+ควรใช้ช่วงแบบไหน:
+
+- `0..5` ได้ 0, 1, 2, 3, 4 คือห้ารอบ ตรงกับ index ของ array ที่มีห้าค่า
+- `1..=5` ได้ 1, 2, 3, 4, 5 ตรงกับคำว่า "ตั้งแต่ 1 ถึง 5" ในภาษาทั่วไป
+
+คำว่า "ถึงและรวม" แปลว่าต้องมี `=`
+
+#more flow-medium-2
+Imagine a stack of cards with numbers. You want to know the largest one and may look at one card at a time. You keep the best card so far in your hand and swap it whenever a better one comes.
+
+Here is the same idea for the shortest word length:
+
+```
+let lengths = [7, 4, 9, 5];
+let mut shortest = lengths[0];
+for n in lengths {
+    if n < shortest {
+        shortest = n;
+    }
+}
+println!("{shortest}"); // prints 4
+```
+
+Why start with the first value and not with 0? For the largest value, 0 would win against an array of only negative numbers, although it is not in the array at all. The first value is always a fair start.
+
+`n` is the value itself, not its position. In every round it is a fresh variable, so you do not write `mut` or `let` for it.
+@th
+นึกถึงไพ่กองหนึ่งที่มีตัวเลข เราอยากรู้ว่าใบไหนมากที่สุดและดูได้ทีละใบ ก็ถือใบที่ดีที่สุดตอนนี้ไว้ในมือ แล้วเปลี่ยนเมื่อเจอใบที่ดีกว่า
+
+แนวคิดเดียวกันใช้หาความยาวคำที่สั้นที่สุดได้:
+
+[1]
+
+ทำไมเริ่มจากค่าแรก ไม่ใช่ 0 ถ้าหาค่ามากที่สุดใน array ที่มีแต่เลขติดลบ 0 จะชนะทั้งที่ไม่ได้อยู่ใน array เลย ค่าแรกจึงเป็นจุดเริ่มที่ยุติธรรมเสมอ
+
+`n` คือตัวค่าเอง ไม่ใช่ตำแหน่ง ทุกรอบมันเป็นตัวแปรใหม่ จึงไม่ต้องเขียน `mut` หรือ `let` ให้มัน
+
+#more flow-medium-3
+All combinations at a glance:
+
+- `a && b` is true only if both are true.
+- `a || b` is true if at least one is true. Both is fine too.
+- `!a` turns the value around.
+
+```
+let sunny = true;
+let windy = true;
+let weekend = false;
+println!("{}", sunny && !windy);              // prints false
+println!("{}", sunny || weekend);             // prints true
+println!("{}", (sunny || weekend) && !windy); // prints false
+```
+
+Without brackets, `&&` is done before `||`, just as times comes before plus. So `a || b && c` means `a || (b && c)`. In the last line above, leaving out the brackets would change the result to `true`.
+
+Translate the sentence of the task piece by piece. "A licence or a guide" is one group and gets brackets. "And" becomes `&&`. "No sharks" becomes `!sharks`.
+
+Rust stops as soon as the answer is clear. If the left side of `&&` is false, the right side is not looked at.
+@th
+ดูทุกแบบได้ในที่เดียว:
+
+- `a && b` เป็นจริงเมื่อทั้งคู่จริงเท่านั้น
+- `a || b` เป็นจริงเมื่อมีอย่างน้อยหนึ่งตัวจริง จะจริงทั้งคู่ก็ได้
+- `!a` กลับค่า
+
+[1]
+
+ถ้าไม่มีวงเล็บ `&&` จะทำก่อน `||` เหมือนที่คูณมาก่อนบวก `a || b && c` จึงหมายถึง `a || (b && c)` ในบรรทัดสุดท้ายข้างบน ถ้าไม่ใส่วงเล็บ ผลจะกลายเป็น `true`
+
+ให้แปลประโยคของภารกิจทีละส่วน "มีใบอนุญาตหรือมีไกด์" เป็นกลุ่มเดียวกันจึงใส่วงเล็บ "และ" กลายเป็น `&&` ส่วน "ไม่มีฉลาม" กลายเป็น `!sharks`
+
+Rust จะหยุดทันทีที่รู้คำตอบ ถ้าข้างซ้ายของ `&&` เป็นเท็จ ก็จะไม่ดูข้างขวาเลย
+
+#more flow-medium-4
+Searching for "the first number that …" is the typical job for this. You do not know how many rounds you need, but you know what you are looking for:
+
+```
+let mut n = 100;
+let answer = loop {
+    if n % 7 == 0 {
+        break n;
+    }
+    n += 1;
+};
+println!("{answer}"); // prints 105
+```
+
+`break n;` does two things: it ends the loop and hands `n` to `answer`. The `;` after the closing brace belongs to `let`.
+
+Only `loop` can do this. A `while` or `for` may end by itself without ever reaching `break`, and then there would be no value.
+
+If the loop is the last thing in a function, you can leave out the `let`. The value of the loop is then the answer of the function.
+
+About the task: "larger than" does not include the limit itself. For the limit 8 the answer is 16.
+@th
+การหา "ตัวเลขแรกที่ …" เหมาะกับวิธีนี้ เราไม่รู้ว่าต้องวนกี่รอบ แต่รู้ว่ากำลังหาอะไร:
+
+[1]
+
+`break n;` ทำสองอย่าง คือจบลูปและส่ง `n` ให้ `answer` ส่วน `;` หลังปีกกาปิดเป็นของ `let`
+
+มีแค่ `loop` ที่ทำแบบนี้ได้ เพราะ `while` กับ `for` อาจจบเองโดยไม่เคยไปถึง `break` แล้วจะไม่มีค่าให้
+
+ถ้าลูปเป็นสิ่งสุดท้ายในฟังก์ชัน ไม่ต้องมี `let` ก็ได้ ค่าของลูปจะเป็นคำตอบของฟังก์ชันเลย
+
+เรื่องภารกิจ คำว่า "มากกว่า" ไม่รวมตัวขีดจำกัดเอง ถ้าขีดจำกัดเป็น 8 คำตอบคือ 16
+
+#more flow-medium-5
+`break` and `continue` both jump, but to different places. `break` goes behind the loop, `continue` goes to the next round.
+
+```
+for floor in 11..=15 {
+    if floor == 13 {
+        continue;
+    }
+    println!("floor {floor}");
+}
+```
+
+This prints the floors 11, 12, 14 and 15. When `floor` is 13, everything below `continue` is skipped for this one round.
+
+You could also write `if floor != 13 { … }` around the print. With one short line that is just as good. `continue` is better when a lot of code follows, because the normal case stays unindented.
+
+A trap: in a `while` loop, `continue` also skips the line that changes the counter if it stands further down. The loop then runs forever. With `for` this cannot happen.
+
+"A multiple of 3" means that nothing is left when you divide by 3.
+@th
+`break` กับ `continue` กระโดดเหมือนกันแต่ไปคนละที่ `break` ไปหลังลูป ส่วน `continue` ไปรอบถัดไป
+
+[1]
+
+จะพิมพ์ชั้น 11, 12, 14 และ 15 ตอนที่ `floor` เป็น 13 ทุกอย่างที่อยู่ใต้ `continue` จะถูกข้ามในรอบนั้น
+
+จะเขียน `if floor != 13 { … }` ครอบการพิมพ์ก็ได้ ถ้ามีแค่บรรทัดสั้น ๆ ก็ดีเท่ากัน แต่ถ้ามีโค้ดตามมาเยอะ `continue` ดีกว่า เพราะกรณีปกติไม่ต้องเยื้องเข้าไป
+
+มีกับดักอยู่อย่าง ในลูป `while` ถ้าบรรทัดที่เปลี่ยนตัวนับอยู่ข้างล่าง `continue` จะข้ามมันไปด้วย ลูปก็จะวนไม่จบ แต่กับ `for` เรื่องนี้เกิดขึ้นไม่ได้
+
+"พหุคูณของ 3" แปลว่าหารด้วย 3 แล้วไม่เหลือเศษ
+
+#more flow-hard-1
+The puzzle is all about the number 15. It divides by 3 *and* by 5. If the first question is "does it divide by 3?", then 15 goes through that door and prints only `Fizz`.
+
+The rule is: put the most special case first. The same with animals:
+
+```
+let legs = 8;
+let in_water = true;
+let name = if legs == 8 && in_water {
+    "octopus"
+} else if legs == 8 {
+    "spider"
+} else {
+    "something else"
+};
+println!("{name}"); // prints octopus
+```
+
+For "divides by both" you can write two conditions with `&&`, or use one number: whatever divides by 3 and by 5 also divides by 15.
+
+The program needs a `for` around the whole `if`, and an `else` at the end that prints the number itself.
+
+FizzBuzz is famous because it is often asked in job interviews. After this stage you can solve it.
+@th
+หัวใจของโจทย์นี้คือเลข 15 ซึ่งหารด้วย 3 *และ* 5 ลงตัว ถ้าคำถามแรกคือ "หารด้วย 3 ลงตัวไหม" 15 จะเข้าประตูนั้นแล้วพิมพ์แค่ `Fizz`
+
+กฎคือให้เอากรณีที่พิเศษที่สุดไว้ก่อน ลองดูตัวอย่างเดียวกันกับสัตว์:
+
+[1]
+
+สำหรับ "หารลงตัวทั้งคู่" จะเขียนสองเงื่อนไขด้วย `&&` ก็ได้ หรือใช้เลขตัวเดียวก็ได้ เพราะอะไรที่หารด้วย 3 และ 5 ลงตัวก็หารด้วย 15 ลงตัวด้วย
+
+โปรแกรมต้องมี `for` ครอบ `if` ทั้งก้อน และมี `else` ท้ายสุดที่พิมพ์ตัวเลขเอง
+
+FizzBuzz ดังเพราะมักถูกถามตอนสัมภาษณ์งาน ผ่านด่านนี้แล้วคุณก็ทำได้
+
+#more flow-hard-2
+`return` is useful when one find is enough to know the answer. Here a function looks for a zero:
+
+```
+fn has_zero(values: [i32; 4]) -> bool {
+    for v in values {
+        if v == 0 {
+            return true;
+        }
+    }
+    false
+}
+
+fn main() {
+    println!("{}", has_zero([4, 0, 2, 7])); // prints true
+}
+```
+
+As soon as a zero turns up, the function ends, and the values behind it are not checked. Only when the loop has seen everything do we know that there is none. That is why `false` stands *after* the loop. A frequent mistake is an `else { return false; }` inside the loop, which gives up after the first value.
+
+For a prime number, think the other way round: one divisor is enough to say *no*. Try every number from 2 up to just below `n`.
+
+Do not forget 0 and 1. They are not prime, and the loop would not notice.
+@th
+`return` มีประโยชน์เมื่อเจอแค่ครั้งเดียวก็รู้คำตอบแล้ว ฟังก์ชันนี้มองหาเลขศูนย์:
+
+[1]
+
+พอเจอศูนย์ ฟังก์ชันก็จบทันที ค่าหลังจากนั้นไม่ต้องตรวจ แต่จะรู้ว่าไม่มีศูนย์ก็ต่อเมื่อลูปดูครบแล้ว `false` จึงอยู่ *หลัง* ลูป ข้อผิดพลาดที่พบบ่อยคือใส่ `else { return false; }` ในลูป ซึ่งทำให้ยอมแพ้ตั้งแต่ค่าแรก
+
+สำหรับจำนวนเฉพาะให้คิดกลับกัน เจอตัวหารแค่ตัวเดียวก็ตอบได้ว่า *ไม่ใช่* ให้ลองทุกเลขตั้งแต่ 2 ถึงก่อน `n`
+
+อย่าลืม 0 กับ 1 ทั้งสองตัวไม่ใช่จำนวนเฉพาะ และลูปจะไม่จับให้
+
+#more flow-hard-3
+For every round of the outer loop, the inner loop runs completely. With 3 rows and 3 columns, the inner block is reached 9 times.
+
+A normal `break` leaves only the innermost loop. The outer one would go on searching. That is what labels are for:
+
+```
+let mut answer = 0;
+'search: for a in 1..10 {
+    for b in 1..10 {
+        if a * b == 42 {
+            answer = a * 10 + b;
+            break 'search;
+        }
+    }
+}
+println!("{answer}"); // prints 67
+```
+
+A label begins with a single `'` and ends with `:` where it is made. At `break` you write it without the `:`.
+
+The type `usize` in the task is the type of all indexes and lengths. Variables from `0..3` that you use as an index get it automatically.
+
+In a function you have another way out of both loops at once: `return`. Both solutions are fine.
+@th
+ทุกรอบของลูปนอก ลูปในจะวนครบทั้งหมด ถ้ามี 3 แถว 3 คอลัมน์ บล็อกในจะถูกเรียก 9 ครั้ง
+
+`break` ธรรมดาออกจากลูปในสุดเท่านั้น ลูปนอกจะยังหาต่อ ป้ายชื่อมีไว้แก้เรื่องนี้:
+
+[1]
+
+ป้ายขึ้นต้นด้วย `'` ตัวเดียว ตรงที่สร้างจะจบด้วย `:` ส่วนตอนใช้กับ `break` ไม่ต้องมี `:`
+
+ชนิด `usize` ในภารกิจคือชนิดของ index และความยาวทั้งหมด ตัวแปรจาก `0..3` ที่เอาไปใช้เป็น index จะได้ชนิดนี้เอง
+
+ถ้าอยู่ในฟังก์ชัน ยังมีอีกทางที่ออกจากสองลูปได้ทันที คือ `return` ใช้แบบไหนก็ได้
+
+#more flow-hard-4
+Put two fingers on the row, one on each of two neighbours. In every step both fingers move one place to the right. The left finger goes to where the right one was. The right finger goes to the sum of the two.
+
+The danger is the order. Look at a similar row, where the new value is `a + 2 * b`:
+
+```
+let mut a = 1;
+let mut b = 1;
+for _ in 0..3 {
+    let next = a + 2 * b;
+    a = b;
+    b = next;
+}
+println!("{a} {b}"); // prints 7 17
+```
+
+If you wrote `a = b;` first and then calculated with `a`, the old value would be lost already. So calculate the new number first and keep it in `next`. You know this trick from swapping two values.
+
+`_` in the `for` means that you do not need the number of the round.
+
+The result is a `u64`, because the numbers grow quickly. Number 50 is already over 12 billion.
+@th
+วางสองนิ้วบนแถวตัวเลข นิ้วละตัวที่อยู่ติดกัน ทุกขั้นสองนิ้วเลื่อนไปทางขวาหนึ่งตำแหน่ง นิ้วซ้ายไปอยู่ที่เดิมของนิ้วขวา ส่วนนิ้วขวาไปที่ผลรวมของทั้งสอง
+
+จุดอันตรายคือลำดับ ลองดูแถวคล้าย ๆ กันที่ค่าใหม่คือ `a + 2 * b`:
+
+[1]
+
+ถ้าเขียน `a = b;` ก่อนแล้วค่อยคำนวณด้วย `a` ค่าเดิมจะหายไปแล้ว จึงต้องคำนวณเลขใหม่ก่อนแล้วเก็บไว้ใน `next` เคล็ดลับนี้เคยเจอแล้วตอนสลับสองค่า
+
+`_` ใน `for` แปลว่าไม่ต้องใช้เลขรอบ
+
+ผลลัพธ์เป็น `u64` เพราะตัวเลขโตเร็วมาก ตัวที่ 50 ก็เกิน 12 พันล้านแล้ว
+
+#more flow-hard-5
+You do not know the number of rounds, but you know when to stop: at 1. That calls for `while n != 1`.
+
+Three things have to be remembered while you go: the current number, the count of steps, and the highest value so far. Each gets its own `mut` variable before the loop.
+
+A shorter walk with the same three helpers:
+
+```
+let mut n = 5;
+let mut steps = 0;
+let mut top = n;
+while n != 0 {
+    n = if n > 3 { n - 4 } else { n - 1 };
+    steps += 1;
+    top = top.max(n);
+}
+println!("{steps} {top}"); // prints 2 5
+```
+
+`top.max(n)` gives the larger of the two, which saves you an `if`.
+
+Try it on paper with 3: it goes 10, 5, 16, 8, 4, 2, 1. That is 7 steps, and the highest value is 16.
+
+And check the edge: for the start 1 the loop never runs. The answer should be 0 steps and the highest value 1.
+@th
+เราไม่รู้จำนวนรอบ แต่รู้ว่าต้องหยุดเมื่อไร คือเมื่อถึง 1 จึงเหมาะกับ `while n != 1`
+
+ระหว่างทางต้องจำสามอย่าง คือตัวเลขปัจจุบัน จำนวนขั้น และค่าสูงสุดที่เคยเจอ แต่ละอย่างมีตัวแปร `mut` ของตัวเองก่อนเข้าลูป
+
+นี่คือการเดินที่สั้นกว่า ใช้ตัวช่วยสามตัวเหมือนกัน:
+
+[1]
+
+`top.max(n)` ให้ค่าที่มากกว่าในสองตัว จึงไม่ต้องเขียน `if`
+
+ลองทำบนกระดาษกับเลข 3 จะได้ 10, 5, 16, 8, 4, 2, 1 รวม 7 ขั้น ค่าสูงสุดคือ 16
+
+อย่าลืมตรวจตรงขอบ ถ้าเริ่มที่ 1 ลูปจะไม่ทำงานเลย คำตอบควรเป็น 0 ขั้นและค่าสูงสุด 1

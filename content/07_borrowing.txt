@@ -1,0 +1,553 @@
+key: borrowing
+title: Borrowing & slices | การยืมและ slice
+blurb: Use a value without owning it, one careful rule at a time. | ใช้ค่าโดยไม่ต้องเป็นเจ้าของ ด้วยกฎที่ชัดเจน
+book: Chapters 4.2 and 4.3
+link: https://doc.rust-lang.org/book/ch04-02-references-and-borrowing.html
+
+#stage Lend it | ให้ยืม
+@learn
+`&` lends a value without giving it away. The result is a **reference**. The function may look at the value, and you keep it.
+
+The type gets an `&` too: a function that borrows a text takes `&String`.
+@learn.th
+`&` คือการให้ยืมค่าโดยไม่ยกให้ ผลที่ได้เรียกว่า **reference** ฟังก์ชันดูค่าได้ แต่คุณยังเป็นเจ้าของ
+
+type ก็ต้องมี `&` ด้วย ฟังก์ชันที่ยืมข้อความจะรับ `&String`
+@task
+Let `show` borrow the text, so `main` can still use it afterwards.
+@task.th
+ให้ `show` แค่ยืมข้อความ เพื่อให้ `main` ใช้ต่อได้
+@code
+fn show(text: String) {
+    println!("show: {text}");
+}
+
+fn main() {
+    let shell = String::from("spiral");
+    show(shell);
+    println!("still mine: {shell}");
+}
+@solution
+fn show(text: &String) {
+    println!("show: {text}");
+}
+
+fn main() {
+    let shell = String::from("spiral");
+    show(&shell);
+    println!("still mine: {shell}");
+}
+@output
+show: spiral
+still mine: spiral
+@need show(&shell)
+@ban clone
+@hint
+Two places need an `&`: the parameter's type and the call.
+@hint.th
+ต้องใส่ `&` สองที่ คือที่ type ของ parameter และที่ตอนเรียก
+
+#stage Borrow to measure | ยืมมาวัด
+@learn
+Through a reference you can call methods as usual: `text.len()` works on `&String` just the same. When the function ends, the loan ends.
+@learn.th
+เรียก method ผ่าน reference ได้ตามปกติ `text.len()` ใช้กับ `&String` ได้เหมือนกัน เมื่อฟังก์ชันจบ การยืมก็จบ
+@task
+Write `length`, which borrows a `String` and returns its length as `usize`.
+@task.th
+เขียน `length` ที่ยืม `String` แล้วคืนความยาวเป็น `usize`
+@code
+// fn length ...
+@solution
+fn length(text: &String) -> usize {
+    text.len()
+}
+@checks
+let word = String::from("anemone");
+check!(length(&word), 7);
+check!(length(&String::new()), 0);
+check!(word, "anemone", "word is still usable");
+@hint
+`fn length(text: &String) -> usize`
+@hint.th
+`fn length(text: &String) -> usize`
+
+#stage Borrow to change | ยืมมาแก้
+@learn
+`&` only allows looking. To change a borrowed value you need `&mut`, and the value itself must be `mut`.
+
+```
+fn grow(text: &mut String) { … }
+grow(&mut name);
+```
+@learn.th
+`&` ดูได้อย่างเดียว ถ้าจะแก้ค่าที่ยืมมาต้องใช้ `&mut` และตัวค่าเองต้องเป็น `mut` ด้วย
+
+```
+fn grow(text: &mut String) { … }
+grow(&mut name);
+```
+@task
+Make `add_exclaim` able to change the text it borrows.
+@task.th
+ทำให้ `add_exclaim` แก้ข้อความที่ยืมมาได้
+@code
+fn add_exclaim(text: &String) {
+    text.push_str("!");
+}
+
+fn main() {
+    let word = String::from("Shark");
+    add_exclaim(&word);
+    println!("{word}");
+}
+@solution
+fn add_exclaim(text: &mut String) {
+    text.push_str("!");
+}
+
+fn main() {
+    let mut word = String::from("Shark");
+    add_exclaim(&mut word);
+    println!("{word}");
+}
+@output
+Shark!
+@need &mut String ;; &mut word
+@hint
+Three places need `mut`: the type, the variable and the call.
+@hint.th
+ต้องมี `mut` สามที่ คือที่ type ที่ตัวแปร และที่ตอนเรียก
+
+#stage Follow the reference | ตามไปที่ค่า
+@learn
+A reference is an address. `*` follows it to the value itself. You need it to change a borrowed number: `*count += 1;`
+
+With a method call or `println!`, Rust follows the reference for you.
+@learn.th
+reference คือที่อยู่ `*` คือการตามไปถึงตัวค่าจริง ต้องใช้เมื่อจะแก้ตัวเลขที่ยืมมา: `*count += 1;`
+
+แต่ถ้าเรียก method หรือใช้ `println!` Rust จะตามให้เอง
+@task
+Complete `heal`: add 10 to the borrowed number.
+@task.th
+เติม `heal` ให้บวก 10 เข้ากับตัวเลขที่ยืมมา
+@code
+fn heal(health: &mut i32) {
+    health += 10;
+}
+@solution
+fn heal(health: &mut i32) {
+    *health += 10;
+}
+@checks
+let mut hp = 50;
+heal(&mut hp);
+check!(hp, 60, "hp after one heal");
+heal(&mut hp);
+check!(hp, 70, "hp after two heals");
+@need *health
+@hint
+Put `*` in front of `health`.
+@hint.th
+ใส่ `*` หน้า `health`
+
+#stage One writer at a time | แก้ได้ทีละคน
+@learn
+The rule of borrowing: at any moment you may have **many** `&`, **or one** `&mut`. Never both.
+
+A borrow ends after its last use, so the order of your lines matters.
+@learn.th
+กฎของการยืม: ในเวลาหนึ่งมี `&` ได้ **หลายอัน** **หรือ** มี `&mut` ได้ **อันเดียว** ห้ามมีพร้อมกัน
+
+การยืมจบลงหลังจากใช้ครั้งสุดท้าย ลำดับของบรรทัดจึงสำคัญ
+@task
+Move one line so the look at `view` is over before the change starts.
+@task.th
+ย้ายหนึ่งบรรทัด ให้การดู `view` จบก่อนเริ่มแก้
+@code
+fn main() {
+    let mut tide = String::from("low");
+    let view = &tide;
+    tide.push_str(" tide");
+    println!("before: {view}");
+    println!("after: {tide}");
+}
+@solution
+fn main() {
+    let mut tide = String::from("low");
+    let view = &tide;
+    println!("before: {view}");
+    tide.push_str(" tide");
+    println!("after: {tide}");
+}
+@output
+before: low
+after: low tide
+@need let view = &tide
+@ban clone
+@hint
+Print `view` before `push_str`.
+@hint.th
+พิมพ์ `view` ก่อน `push_str`
+
+#stage A piece of text | ส่วนหนึ่งของข้อความ
+@learn
+A **slice** borrows a part of something. `&text[0..4]` is the first four bytes of the text. Leave out a side to start at the front or go to the end: `&text[..4]`, `&text[4..]`.
+
+A text slice has the type `&str`. So does every text in quotes.
+@learn.th
+**slice** คือการยืมแค่บางส่วน `&text[0..4]` คือสี่ไบต์แรกของข้อความ ละฝั่งใดฝั่งหนึ่งได้เพื่อเริ่มจากต้นหรือไปจนสุด: `&text[..4]`, `&text[4..]`
+
+slice ของข้อความมี type เป็น `&str` ข้อความในเครื่องหมายคำพูดก็เป็น type นี้
+@task
+Cut `"jellyfish"` into `jelly` and `fish` with two slices.
+@task.th
+ตัด `"jellyfish"` เป็น `jelly` กับ `fish` ด้วย slice สองอัน
+@code
+fn main() {
+    let word = String::from("jellyfish");
+    let front = &word[..];
+    let back = &word[..];
+    println!("{front} + {back}");
+}
+@solution
+fn main() {
+    let word = String::from("jellyfish");
+    let front = &word[..5];
+    let back = &word[5..];
+    println!("{front} + {back}");
+}
+@output
+jelly + fish
+@need &word[
+@hint
+`jelly` has 5 letters, so the cut is at 5.
+@hint.th
+`jelly` มี 5 ตัวอักษร จึงตัดที่ 5
+
+#stage The better parameter | parameter ที่ดีกว่า
+@learn
+A function that only reads text should take `&str`, not `&String`. Then it accepts both: a text in quotes, a `&String`, or just a slice.
+@learn.th
+ฟังก์ชันที่แค่อ่านข้อความควรรับ `&str` ไม่ใช่ `&String` แบบนี้จะรับได้หมด ทั้งข้อความในเครื่องหมายคำพูด `&String` และ slice
+@task
+Change the signature so all the calls work.
+@task.th
+แก้ signature ให้เรียกได้ทุกแบบ
+@code
+fn is_short(text: &String) -> bool {
+    text.len() < 5
+}
+@solution
+fn is_short(text: &str) -> bool {
+    text.len() < 5
+}
+@checks
+let owned = String::from("lobster");
+check!(is_short("crab"), true);
+check!(is_short(&owned), false);
+check!(is_short(&owned[..3]), true);
+@need text: &str
+@hint
+Only the type of `text` changes.
+@hint.th
+เปลี่ยนแค่ type ของ `text`
+
+#stage Part of an array | ส่วนหนึ่งของ array
+@learn
+Arrays can be sliced too. A slice of numbers has the type `&[i32]`, without a length. So one function can work with any amount of them.
+
+`for v in values` over a slice gives references. In calculations Rust follows them.
+@learn.th
+array ก็ตัดเป็น slice ได้ slice ของตัวเลขมี type เป็น `&[i32]` ไม่ระบุความยาว ฟังก์ชันเดียวจึงใช้ได้กับกี่ตัวก็ได้
+
+`for v in values` บน slice จะได้ reference แต่ตอนคำนวณ Rust ตามไปที่ค่าให้
+@task
+Write `sum`, which adds up any slice of `i32`.
+@task.th
+เขียน `sum` ที่บวก slice ของ `i32` ความยาวเท่าไรก็ได้
+@code
+fn sum(values: [i32; 3]) -> i32 {
+    let mut total = 0;
+
+    total
+}
+@solution
+fn sum(values: &[i32]) -> i32 {
+    let mut total = 0;
+    for v in values {
+        total += v;
+    }
+    total
+}
+@checks
+let depths = [10, 20, 30, 40];
+check!(sum(&depths), 100);
+check!(sum(&depths[1..3]), 50);
+check!(sum(&[]), 0);
+@need values: &[i32]
+@hint
+The type is `&[i32]`. Loop with `for v in values` and add each `v`.
+@hint.th
+type คือ `&[i32]` วนด้วย `for v in values` แล้วบวก `v` แต่ละตัว
+
+#stage Change a slice | แก้ผ่าน slice
+@learn
+`&mut [i32]` is a slice you may change. `values[i] = …` writes into the caller's own array.
+@learn.th
+`&mut [i32]` คือ slice ที่แก้ได้ `values[i] = …` จะเขียนลงใน array ของผู้เรียกจริง ๆ
+@task
+Write `double_all`, which doubles every value in place.
+@task.th
+เขียน `double_all` ให้คูณสองทุกค่าในที่เดิม
+@code
+fn double_all(values: &mut [i32]) {
+
+}
+@solution
+fn double_all(values: &mut [i32]) {
+    for i in 0..values.len() {
+        values[i] *= 2;
+    }
+}
+@checks
+let mut a = [1, 2, 3];
+double_all(&mut a);
+check!(a, [2, 4, 6], "after double_all(&mut [1, 2, 3])");
+double_all(&mut a[1..]);
+check!(a, [2, 8, 12], "after doubling only the last two");
+@hint
+Loop over the indexes `0..values.len()` and use `values[i] *= 2;`
+@hint.th
+วนตามตำแหน่ง `0..values.len()` แล้วใช้ `values[i] *= 2;`
+
+#stage Swap by reference | สลับผ่าน reference
+@learn
+With two `&mut` references to two *different* values, a function can change both. This is allowed: the rule is one `&mut` per value.
+@learn.th
+ถ้ามี `&mut` สองอันที่ชี้ไปคนละค่า ฟังก์ชันก็แก้ได้ทั้งคู่ ทำได้เพราะกฎคือ `&mut` หนึ่งอันต่อหนึ่งค่า
+@task
+Write `sort_two`: afterwards the smaller number is in `a` and the larger one in `b`.
+@task.th
+เขียน `sort_two` ให้หลังเรียกแล้วเลขน้อยกว่าอยู่ใน `a` และเลขมากกว่าอยู่ใน `b`
+@code
+fn sort_two(a: &mut i32, b: &mut i32) {
+
+}
+@solution
+fn sort_two(a: &mut i32, b: &mut i32) {
+    if *a > *b {
+        let keep = *a;
+        *a = *b;
+        *b = keep;
+    }
+}
+@checks
+let (mut x, mut y) = (9, 4);
+sort_two(&mut x, &mut y);
+check!((x, y), (4, 9), "9 and 4 sorted");
+sort_two(&mut x, &mut y);
+check!((x, y), (4, 9), "4 and 9 sorted");
+@hint
+If `*a > *b`, swap them with a helper variable, as in the variables topic.
+@hint.th
+ถ้า `*a > *b` ให้สลับโดยใช้ตัวแปรช่วย เหมือนในหัวข้อตัวแปร
+
+#stage First word | คำแรก
+@learn
+`.as_bytes()` gives the raw bytes of a text. One of them can be compared with a byte such as `b' '`, which is a space.
+
+A function that returns a slice of its input makes no copy at all.
+@learn.th
+`.as_bytes()` ให้ไบต์ดิบของข้อความ เทียบทีละตัวกับไบต์อย่าง `b' '` ซึ่งคือช่องว่างได้
+
+ฟังก์ชันที่คืน slice ของ input จะไม่มีการคัดลอกเลย
+@task
+Return the part of `text` before the first space, or all of it when there is none.
+@task.th
+คืนส่วนของ `text` ก่อนช่องว่างแรก หรือทั้งหมดถ้าไม่มีช่องว่าง
+@code
+fn first_word(text: &str) -> &str {
+    let bytes = text.as_bytes();
+
+    text
+}
+@solution
+fn first_word(text: &str) -> &str {
+    let bytes = text.as_bytes();
+    for i in 0..bytes.len() {
+        if bytes[i] == b' ' {
+            return &text[..i];
+        }
+    }
+    text
+}
+@checks
+check!(first_word("hermit crab"), "hermit");
+check!(first_word("squid"), "squid");
+check!(first_word("a b c"), "a");
+check!(first_word(""), "");
+@need &text[..
+@hint
+Loop over the positions. At the first space, `return &text[..i];`
+@hint.th
+วนตามตำแหน่ง เจอช่องว่างแรกเมื่อไรให้ `return &text[..i];`
+
+#stage No dangling | ห้ามชี้ไปที่ว่าง
+@learn
+A reference may never outlive its value. A `String` made inside a function is dropped at the end, so a reference to it would point at nothing. Rust refuses that.
+
+The way out: return the value itself.
+@learn.th
+reference อยู่นานกว่าค่าของมันไม่ได้ `String` ที่สร้างในฟังก์ชันจะถูกทิ้งเมื่อจบ reference ไปหามันจึงชี้ไปที่ว่าง Rust ไม่ยอมให้ทำ
+
+ทางออกคือคืนตัวค่าเอง
+@task
+Fix `make_name`, so it returns the finished text.
+@task.th
+แก้ `make_name` ให้คืนข้อความที่ทำเสร็จแล้ว
+@code
+fn make_name(number: u32) -> &String {
+    let name = format!("crab-{number}");
+    &name
+}
+@solution
+fn make_name(number: u32) -> String {
+    let name = format!("crab-{number}");
+    name
+}
+@checks
+check!(make_name(7), "crab-7");
+check!(make_name(100), "crab-100");
+@ban &name
+@hint
+Remove both `&`.
+@hint.th
+เอา `&` ออกทั้งสองที่
+
+#stage Count and change | นับแล้วแก้
+@learn
+Sometimes you need to read a value and then write to it. Take what you need out first, as a plain number or a new value. Once the reading borrow is over, writing is fine.
+@learn.th
+บางครั้งต้องอ่านค่าแล้วเขียนทับมัน ให้หยิบสิ่งที่ต้องใช้ออกมาก่อนเป็นตัวเลขหรือค่าใหม่ เมื่อการยืมเพื่ออ่านจบแล้ว ก็เขียนได้
+@task
+Make `stamp` append the text's old length, like `crab` to `crab-4`. Do not clone.
+@task.th
+ทำให้ `stamp` ต่อท้ายด้วยความยาวเดิมของข้อความ เช่น `crab` เป็น `crab-4` ห้าม clone
+@code
+fn stamp(text: &mut String) {
+    let view: &String = text;
+    text.push_str("-");
+    text.push_str(&format!("{}", view.len()));
+}
+@solution
+fn stamp(text: &mut String) {
+    let length = text.len();
+    text.push_str("-");
+    text.push_str(&format!("{length}"));
+}
+@checks
+let mut t = String::from("crab");
+stamp(&mut t);
+check!(t, "crab-4", "after one stamp");
+stamp(&mut t);
+check!(t, "crab-4-6", "after two stamps");
+@ban clone
+@hint
+Save `text.len()` in a variable before the first `push_str`. A number does not borrow anything.
+@hint.th
+เก็บ `text.len()` ลงตัวแปรก่อน `push_str` แรก ตัวเลขไม่ได้ยืมอะไรไว้
+
+#stage Longest run | ช่วงที่ดีที่สุด
+@learn
+Slices make windows. `&values[i..i + 3]` is three values starting at `i`. The last possible start is `values.len() - 3`.
+@learn.th
+slice ใช้ทำหน้าต่างได้ `&values[i..i + 3]` คือสามค่าที่เริ่มจาก `i` จุดเริ่มสุดท้ายที่เป็นไปได้คือ `values.len() - 3`
+@task
+Return the slice of `size` neighbours with the largest sum. `sum` is given. On a tie, keep the first. `size` is never larger than the slice.
+@task.th
+คืน slice ของสมาชิกติดกัน `size` ตัวที่ผลรวมมากที่สุด มี `sum` ให้แล้ว ถ้าเท่ากันให้เอาอันแรก และ `size` ไม่เกินความยาวแน่นอน
+@code
+fn sum(values: &[i32]) -> i32 {
+    let mut total = 0;
+    for v in values {
+        total += v;
+    }
+    total
+}
+
+fn best_window(values: &[i32], size: usize) -> &[i32] {
+
+}
+@solution
+fn sum(values: &[i32]) -> i32 {
+    let mut total = 0;
+    for v in values {
+        total += v;
+    }
+    total
+}
+
+fn best_window(values: &[i32], size: usize) -> &[i32] {
+    let mut best = &values[..size];
+    for i in 0..=values.len() - size {
+        let window = &values[i..i + size];
+        if sum(window) > sum(best) {
+            best = window;
+        }
+    }
+    best
+}
+@checks
+check!(best_window(&[1, 9, 2, 8, 7, 1], 2), &[8, 7]);
+check!(best_window(&[5, 5, 5], 1), &[5]);
+check!(best_window(&[-3, -1, -2], 2), &[-1, -2]);
+check!(best_window(&[4, 4], 2), &[4, 4]);
+@need &values[
+@hint
+Start with `let mut best = &values[..size];` and compare it with every window from `i` in `0..=values.len() - size`.
+@hint.th
+เริ่มด้วย `let mut best = &values[..size];` แล้วเทียบกับทุกหน้าต่างที่ `i` อยู่ใน `0..=values.len() - size`
+
+#stage Reef repair | ซ่อมแนวปะการัง
+@learn
+This one mixes `&`, `&mut`, slices and return values. Let the compiler guide you, one error at a time.
+@learn.th
+ด่านนี้ผสมทั้ง `&`, `&mut`, slice และการคืนค่า ให้คอมไพเลอร์พาไปทีละ error
+@task
+Write `weakest(reef)`, which returns the index of the smallest value (the first one on a tie), and `repair(reef, amount)`, which adds `amount` to that weakest spot and returns its new value.
+@task.th
+เขียน `weakest(reef)` ที่คืนตำแหน่งของค่าน้อยที่สุด (ถ้าเท่ากันเอาตัวแรก) และ `repair(reef, amount)` ที่เพิ่ม `amount` ให้จุดที่อ่อนที่สุดนั้นแล้วคืนค่าใหม่
+@code
+// fn weakest(reef: ...) -> usize
+
+// fn repair(reef: ..., amount: i32) -> i32
+@solution
+fn weakest(reef: &[i32]) -> usize {
+    let mut at = 0;
+    for i in 0..reef.len() {
+        if reef[i] < reef[at] {
+            at = i;
+        }
+    }
+    at
+}
+
+fn repair(reef: &mut [i32], amount: i32) -> i32 {
+    let at = weakest(reef);
+    reef[at] += amount;
+    reef[at]
+}
+@checks
+let mut reef = [8, 3, 5, 3];
+check!(weakest(&reef), 1);
+check!(repair(&mut reef, 4), 7);
+check!(reef, [8, 7, 5, 3], "reef after the first repair");
+check!(repair(&mut reef, 1), 4);
+check!(reef, [8, 7, 5, 4], "reef after the second repair");
+@need weakest(reef)
+@hint
+`weakest` reads, so it takes `&[i32]`. `repair` writes, so it takes `&mut [i32]`, and can hand `reef` on to `weakest`.
+@hint.th
+`weakest` แค่อ่าน จึงรับ `&[i32]` ส่วน `repair` เขียนด้วย จึงรับ `&mut [i32]` และส่ง `reef` ต่อให้ `weakest` ได้

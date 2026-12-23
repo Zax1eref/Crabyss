@@ -1,0 +1,480 @@
+#more ownership-easy-1
+There are two kinds of text in Rust:
+
+- `"Hello"` in your code is a `&str`. It is baked into the program and can never change.
+- `String` is text that your program owns. It can grow, shrink and be thrown away.
+
+```
+let mut list = String::from("salt");
+list.push_str(" and pepper");
+list.push('!');
+println!("{list}"); // prints salt and pepper!
+```
+
+`push_str` adds a text, `push` adds a single `char`. Neither adds a space for you.
+
+Growing is a change, so the variable has to be `mut`.
+
+About the heap: numbers have a fixed size and are kept in a small, fast place called the *stack*. Rust cannot know how long a `String` will get, so its letters are kept on the heap. The variable itself only holds the address, the length and how much room is reserved. This picture explains everything in this topic.
+@th
+ใน Rust มีข้อความสองแบบ:
+
+- `"Hello"` ที่เขียนในโค้ดเป็น `&str` มันฝังอยู่ในโปรแกรมและเปลี่ยนไม่ได้
+- `String` คือข้อความที่โปรแกรมเป็นเจ้าของ ยาวขึ้น สั้นลง หรือทิ้งไปก็ได้
+
+[1]
+
+`push_str` เติมข้อความ ส่วน `push` เติม `char` ตัวเดียว ไม่มีตัวไหนเติมช่องว่างให้เรา
+
+การทำให้ยาวขึ้นคือการเปลี่ยนค่า ตัวแปรจึงต้องเป็น `mut`
+
+เรื่อง heap ตัวเลขมีขนาดตายตัว จึงเก็บในที่เล็กแต่เร็วเรียกว่า *stack* ส่วน `String` Rust ไม่รู้ว่าจะยาวแค่ไหน ตัวอักษรจึงเก็บไว้บน heap ตัวแปรเองเก็บแค่ที่อยู่ ความยาว และขนาดที่จองไว้ ภาพนี้อธิบายได้ทุกเรื่องในหัวข้อนี้
+
+#more ownership-easy-2
+Here is what happens when you use the old name:
+
+```error E0382
+let a = String::from("coin");
+let b = a;
+println!("{a}");
+```
+
+The message is `borrow of moved value: a`. It shows three places: where `a` was made, where the value was moved, and where you tried to use it afterwards.
+
+What does the move do? The letters on the heap stay where they are. Only the small part with the address goes from `a` to `b`. It is like handing over the only key to a locker.
+
+Why may `a` not keep a key too? Memory has to be given back exactly once. With two owners, both would try to free it. In languages such as C that is a dangerous bug. Rust avoids it with a simple rule: one owner.
+
+Moving is very cheap, no matter how long the text is.
+@th
+ลองดูว่าจะเกิดอะไรขึ้นถ้าใช้ชื่อเดิม:
+
+[1]
+
+ข้อความคือ `borrow of moved value: a` และจะชี้สามจุด คือที่สร้าง `a` ที่ค่าถูกย้าย และที่เราพยายามใช้หลังจากนั้น
+
+การย้ายทำอะไร ตัวอักษรบน heap อยู่ที่เดิม มีแค่ส่วนเล็ก ๆ ที่เก็บที่อยู่เท่านั้นที่ย้ายจาก `a` ไป `b` เหมือนส่งกุญแจล็อกเกอร์ที่มีดอกเดียวให้คนอื่น
+
+ทำไม `a` เก็บกุญแจไว้ด้วยไม่ได้ เพราะหน่วยความจำต้องคืนแค่ครั้งเดียวพอดี ถ้ามีเจ้าของสองคน ทั้งคู่จะพยายามคืน ในภาษาอย่าง C เรื่องนี้เป็นบั๊กที่อันตราย Rust เลี่ยงด้วยกฎง่าย ๆ คือมีเจ้าของคนเดียว
+
+การย้ายถูกมาก ไม่ว่าข้อความจะยาวแค่ไหน
+
+#more ownership-easy-3
+After a clone the two values have nothing to do with each other any more. If one changes, the other does not notice:
+
+```
+let plan = String::from("dive");
+let mut new_plan = plan.clone();
+new_plan.push_str(" at noon");
+println!("{plan}");     // prints dive
+println!("{new_plan}"); // prints dive at noon
+```
+
+`.clone()` stands behind the value that should be copied. It copies all letters on the heap to a new place.
+
+For a short text you will never feel the cost. For a text with a million letters inside a loop you will. That is why Rust makes you write `clone` yourself: a big copy never happens in secret.
+
+When the compiler complains about a moved value, it often suggests a clone. It always works, but first ask yourself if you really need two values. Often one is enough, and the next topic shows how to share it.
+@th
+หลังจาก clone แล้ว สองค่าไม่เกี่ยวข้องกันอีก ถ้าตัวหนึ่งเปลี่ยน อีกตัวจะไม่รู้เรื่อง:
+
+[1]
+
+`.clone()` เขียนไว้หลังค่าที่ต้องการคัดลอก มันคัดลอกตัวอักษรทั้งหมดบน heap ไปไว้ที่ใหม่
+
+ถ้าข้อความสั้นจะไม่รู้สึกเลย แต่ถ้าข้อความยาวล้านตัวอักษรและอยู่ในลูปจะรู้สึกแน่ Rust จึงให้เราเขียน `clone` เอง การคัดลอกก้อนใหญ่จะไม่มีทางเกิดขึ้นลับ ๆ
+
+เวลาคอมไพเลอร์บ่นเรื่องค่าที่ถูกย้าย มันมักแนะนำให้ clone ซึ่งใช้ได้เสมอ แต่ให้ถามตัวเองก่อนว่าต้องการสองค่าจริงไหม บ่อยครั้งค่าเดียวก็พอ และหัวข้อถัดไปจะสอนวิธีใช้ร่วมกัน
+
+#more ownership-easy-4
+Why do numbers behave differently? A number is stored completely in the variable itself. There is nothing on the heap, so there is nothing to clean up. A copy is as cheap as a move, and two copies cannot get into each other's way.
+
+```
+let depth = 40;
+let copy = depth;
+let sign = 'x';
+let same = sign;
+println!("{depth} {copy} {sign} {same}");
+```
+
+These types are `Copy`:
+
+- all numbers, such as `i32`, `u8` and `f64`
+- `bool` and `char`
+- tuples and arrays, if everything in them is `Copy`
+
+A `String` is not, and neither is a tuple that contains one.
+
+When you see the error about a moved value, look at the type first. If it is a number, the problem must be somewhere else.
+@th
+ทำไมตัวเลขทำตัวต่างออกไป เพราะตัวเลขเก็บอยู่ในตัวแปรทั้งหมด ไม่มีอะไรอยู่บน heap จึงไม่มีอะไรต้องเก็บกวาด การคัดลอกถูกเท่ากับการย้าย และสำเนาสองชุดก็ไม่กวนกัน
+
+[1]
+
+ชนิดที่เป็น `Copy` มี:
+
+- ตัวเลขทุกแบบ เช่น `i32`, `u8` และ `f64`
+- `bool` และ `char`
+- tuple กับ array ถ้าทุกอย่างข้างในเป็น `Copy`
+
+`String` ไม่ใช่ และ tuple ที่มี `String` อยู่ก็ไม่ใช่
+
+เวลาเจอ error เรื่องค่าที่ถูกย้าย ให้ดูชนิดก่อน ถ้าเป็นตัวเลข ปัญหาต้องอยู่ที่อื่น
+
+#more ownership-easy-5
+Many languages clean up memory in one of two ways. Either you do it by hand and sometimes forget it, or a *garbage collector* runs beside your program and searches for things nobody needs. Rust does neither. The closing brace is the moment of cleaning up, and the compiler knows it in advance.
+
+You can watch when a value is still there:
+
+```
+let kept = {
+    let shell = String::from("shell");
+    let sand = String::from("sand");
+    println!("{sand} will be gone");
+    shell
+};
+println!("{kept} is safe");
+```
+
+At the inner `}`, `sand` is dropped. `shell` is the value of the block and moves to `kept`, so it survives.
+
+If there were a `;` behind `shell`, the block would give nothing back, and `kept` would be the empty `()`. The error would then appear at the `println!`, because `()` cannot be printed with `{}`.
+@th
+ภาษาส่วนใหญ่เก็บกวาดหน่วยความจำด้วยวิธีใดวิธีหนึ่ง คือเราทำเองซึ่งบางทีก็ลืม หรือมี *garbage collector* ทำงานข้าง ๆ โปรแกรมคอยหาของที่ไม่มีใครใช้ Rust ไม่ใช้ทั้งสองแบบ ปีกกาปิดคือช่วงเวลาเก็บกวาด และคอมไพเลอร์รู้ล่วงหน้า
+
+ลองดูว่าค่าไหนยังอยู่:
+
+[1]
+
+พอถึง `}` ข้างใน `sand` ถูก drop ส่วน `shell` เป็นค่าของบล็อกและย้ายไปที่ `kept` มันจึงรอด
+
+ถ้ามี `;` หลัง `shell` บล็อกจะไม่ให้อะไรกลับมา และ `kept` จะเป็น `()` ที่ว่างเปล่า error จะไปโผล่ที่ `println!` เพราะ `()` พิมพ์ด้วย `{}` ไม่ได้
+
+#more ownership-medium-1
+Calling a function with a value works like `let`: the parameter becomes the new owner.
+
+```error E0382
+fn burn(paper: String) {
+    println!("{paper} is gone");
+}
+
+fn main() {
+    let letter = String::from("letter");
+    burn(letter);
+    println!("{letter}");
+}
+```
+
+`letter` moves into `paper`. When `burn` ends, `paper` reaches its closing brace and the text is freed. Back in `main` there is nothing left to print.
+
+You can fix this in three ways:
+
+- Use the value before you give it away. That costs nothing and is what you do in this stage.
+- Give away a clone.
+- Lend it instead, with a reference. That is the next topic.
+
+`println!` itself does not take ownership. You can print the same text as often as you like.
+@th
+การส่งค่าเข้าฟังก์ชันทำงานเหมือน `let` คือพารามิเตอร์กลายเป็นเจ้าของคนใหม่
+
+[1]
+
+`letter` ย้ายเข้าไปใน `paper` พอ `burn` จบ `paper` ก็ถึงปีกกาปิดและข้อความถูกคืนหน่วยความจำ กลับมาใน `main` จึงไม่เหลืออะไรให้พิมพ์
+
+แก้ได้สามทาง:
+
+- ใช้ค่าก่อนแล้วค่อยมอบให้ วิธีนี้ไม่เสียอะไรเลย และเป็นวิธีที่ใช้ในด่านนี้
+- มอบตัว clone ให้แทน
+- ให้ยืมด้วย reference ซึ่งเป็นหัวข้อถัดไป
+
+`println!` ไม่ได้เอาความเป็นเจ้าของไป จะพิมพ์ข้อความเดิมกี่ครั้งก็ได้
+
+#more ownership-medium-2
+A returned value moves out of the function to whoever called it. So a function can take something, work on it and hand it back:
+
+```
+fn heat(mut soup: String) -> String {
+    soup.push_str(", hot");
+    soup
+}
+
+fn main() {
+    let soup = String::from("soup");
+    let soup = heat(soup);
+    println!("{soup}"); // prints soup, hot
+}
+```
+
+The text exists only once the whole time. It travels from `main` to `heat` and back.
+
+`mut soup: String` in the parameter list means that the function wants to change the value it now owns. This is its own business. The caller does not need a `mut` for it.
+
+The last line has no `;`, because it is the answer. Do not write `soup.push_str(…)` as the last line. `push_str` changes the text but gives nothing back.
+@th
+ค่าที่ส่งกลับจะย้ายออกจากฟังก์ชันไปหาคนเรียก ฟังก์ชันจึงรับของมา ทำอะไรกับมัน แล้วคืนให้ได้:
+
+[1]
+
+ตลอดเวลานี้มีข้อความแค่ชุดเดียว มันเดินทางจาก `main` ไป `heat` แล้วกลับมา
+
+`mut soup: String` ในรายการพารามิเตอร์แปลว่าฟังก์ชันอยากแก้ค่าที่ตอนนี้เป็นของมันเอง เรื่องนี้เป็นเรื่องภายในของฟังก์ชัน คนเรียกไม่ต้องมี `mut` ให้
+
+บรรทัดสุดท้ายไม่มี `;` เพราะเป็นคำตอบ อย่าเขียน `soup.push_str(…)` เป็นบรรทัดสุดท้าย เพราะ `push_str` แก้ข้อความแต่ไม่ส่งอะไรกลับ
+
+#more ownership-medium-3
+The order of the steps is the tricky part here. This version looks right but fails:
+
+```error E0382
+fn check(text: String) -> (String, bool) {
+    (text, text.is_empty())
+}
+
+fn main() {
+    println!("{:?}", check(String::from("sea")));
+}
+```
+
+Rust builds the tuple from left to right. First `text` moves into it. When Rust comes to `text.is_empty()`, the name is already empty-handed.
+
+So ask your question first and keep the answer in a variable. A number or a `bool` is a small value of its own. It does not hold on to the text. After that you can move the text.
+
+The caller unpacks both parts: `let (text, answer) = check(text);`.
+
+If this feels like a lot of work for a simple question, you are right. It is the reason why borrowing exists.
+@th
+ส่วนที่ยากของด่านนี้คือลำดับ แบบนี้ดูเหมือนถูกแต่ไม่ผ่าน:
+
+[1]
+
+Rust สร้าง tuple จากซ้ายไปขวา `text` ย้ายเข้าไปก่อน พอถึง `text.is_empty()` ชื่อนี้ก็ไม่มีอะไรแล้ว
+
+จึงต้องถามก่อนแล้วเก็บคำตอบไว้ในตัวแปร ตัวเลขหรือ `bool` เป็นค่าเล็ก ๆ ของมันเอง ไม่ได้ยึดข้อความไว้ หลังจากนั้นค่อยย้ายข้อความ
+
+คนเรียกแกะสองส่วนออกด้วย `let (text, answer) = check(text);`
+
+ถ้ารู้สึกว่ายุ่งเกินไปสำหรับคำถามง่าย ๆ คุณคิดถูกแล้ว นี่คือเหตุผลที่มีการยืม
+
+#more ownership-medium-4
+What exactly does `+` do? It takes the first text, uses its memory and writes the second one behind it. No new text is made, which is fast. The price is that the first name is gone:
+
+```
+let day = String::from("sun");
+let rest = String::from("day");
+let full = day + &rest;
+println!("{full} {rest}"); // prints sunday day
+```
+
+`rest` still works, because it was only borrowed. `day` does not.
+
+`format!` reads all its values and builds a completely new `String`:
+
+```
+let a = String::from("sea");
+let b = String::from("horse");
+let both = format!("{a}{b}");
+println!("{a} {b} {both}"); // prints sea horse seahorse
+```
+
+With three or more parts `format!` is also much easier to read. Take it as your standard tool, and use `push_str` when you add many pieces to one long text.
+@th
+`+` ทำอะไรกันแน่ มันเอาข้อความแรกมา ใช้หน่วยความจำเดิมของมัน แล้วเขียนตัวที่สองต่อท้าย ไม่ได้สร้างข้อความใหม่จึงเร็ว แต่แลกกับการที่ชื่อแรกหายไป:
+
+[1]
+
+`rest` ยังใช้ได้เพราะแค่ถูกยืม แต่ `day` ใช้ไม่ได้แล้ว
+
+`format!` อ่านทุกค่าแล้วสร้าง `String` ใหม่ทั้งหมด:
+
+[2]
+
+ถ้ามีสามส่วนขึ้นไป `format!` อ่านง่ายกว่ามาก ให้ใช้เป็นเครื่องมือหลัก แล้วใช้ `push_str` เมื่อต้องเติมหลายชิ้นลงในข้อความยาวชิ้นเดียว
+
+#more ownership-medium-5
+A variable is like a box with a name. After a move the box is empty, and Rust forbids looking into an empty box. But the box itself is still there. If it is `mut`, you may put something new in:
+
+```
+let mut hand = String::from("shell");
+let pocket = hand;
+hand = String::from("stone");
+println!("{pocket} {hand}"); // prints shell stone
+```
+
+The compiler keeps track line by line: full, empty, full again. Between the move and the new assignment you cannot use `hand`, afterwards you can.
+
+An assignment uses no `let`. With `let` you would make a second variable of the same name. That would work as well, but the first one would then need no `mut`.
+
+If the box is still full when you assign, the old value is dropped at that moment. Nothing leaks.
+@th
+ตัวแปรเหมือนกล่องที่มีชื่อ หลังการย้ายกล่องจะว่าง และ Rust ห้ามมองเข้าไปในกล่องว่าง แต่ตัวกล่องยังอยู่ ถ้าเป็น `mut` ก็ใส่ของใหม่ลงไปได้:
+
+[1]
+
+คอมไพเลอร์ติดตามทีละบรรทัดว่า เต็ม ว่าง แล้วก็เต็มอีกครั้ง ช่วงระหว่างการย้ายกับการใส่ค่าใหม่จะใช้ `hand` ไม่ได้ หลังจากนั้นใช้ได้
+
+การใส่ค่าใหม่ไม่ใช้ `let` ถ้าใช้ `let` จะได้ตัวแปรตัวที่สองที่ชื่อเดียวกัน ซึ่งก็ใช้ได้เหมือนกัน แต่ตัวแรกจะไม่ต้องมี `mut`
+
+ถ้าตอนใส่ค่าใหม่กล่องยังเต็มอยู่ ค่าเดิมจะถูก drop ตอนนั้นเลย ไม่มีอะไรรั่ว
+
+#more ownership-hard-1
+Go through the loop in your head. In the first round the word moves into the function. In the second round there is no word left. Rust sees this without running the program:
+
+```error E0382
+fn sing(line: String) {
+    println!("{line}");
+}
+
+fn main() {
+    let line = String::from("la la");
+    for _ in 0..2 {
+        sing(line);
+    }
+}
+```
+
+The function wants to own a text in every round, so every round has to hand over one of its own. That is a good reason for a clone inside the loop. The original stays where it is.
+
+To collect the results, start with an empty text before the loop: `String::new()`. In each round you add a piece with `push_str`.
+
+`push_str` wants to borrow a text. The result of a function is a `String`, so put a `&` in front of the call.
+@th
+ลองไล่ลูปในหัว รอบแรกคำถูกย้ายเข้าฟังก์ชัน รอบที่สองไม่เหลือคำแล้ว Rust เห็นเรื่องนี้โดยไม่ต้องรันโปรแกรม:
+
+[1]
+
+ฟังก์ชันอยากเป็นเจ้าของข้อความทุกรอบ ทุกรอบจึงต้องส่งข้อความของตัวเองให้ นี่เป็นเหตุผลที่ดีที่จะ clone ในลูป ส่วนตัวต้นฉบับอยู่ที่เดิม
+
+ถ้าจะเก็บผลลัพธ์ ให้เริ่มด้วยข้อความว่างก่อนเข้าลูป คือ `String::new()` แล้วแต่ละรอบเติมชิ้นใหม่ด้วย `push_str`
+
+`push_str` ต้องการยืมข้อความ ส่วนผลลัพธ์ของฟังก์ชันเป็น `String` จึงต้องใส่ `&` ไว้หน้าการเรียก
+
+#more ownership-hard-2
+Rust does not try to guess which way the program will go. It asks: is there *any* way on which the value is already gone? Then you may not use it afterwards.
+
+```error E0382
+let gift = String::from("pearl");
+let friend = true;
+if friend {
+    let given = gift;
+    println!("gave {given}");
+}
+println!("{gift}");
+```
+
+Even an `else` with nothing in it would not help, because the first branch has still taken the pearl.
+
+The way out is to make the `if` itself the answer. In every branch the value goes exactly one way: either into a function or directly out as the result. Each branch may move the value, since only one of them runs.
+
+```
+let gift = String::from("pearl");
+let wrapped = if gift.len() > 3 { gift + " in a box" } else { gift };
+println!("{wrapped}"); // prints pearl in a box
+```
+@th
+Rust ไม่เดาว่าโปรแกรมจะไปทางไหน มันถามว่า มีทาง *ใด* ที่ค่าหายไปแล้วไหม ถ้ามีก็ใช้หลังจากนั้นไม่ได้
+
+[1]
+
+ถึงจะมี `else` ที่ว่างเปล่าก็ไม่ช่วย เพราะทางแรกเอาไข่มุกไปแล้วอยู่ดี
+
+ทางออกคือให้ตัว `if` เองเป็นคำตอบ ในทุกทาง ค่าจะไปแค่ที่เดียว คือเข้าฟังก์ชันหรือออกมาเป็นผลลัพธ์เลย แต่ละทางย้ายค่าได้ เพราะมีแค่ทางเดียวที่ทำงาน
+
+[2]
+
+#more ownership-hard-3
+A tuple owns its parts. When a `String` part leaves, the tuple has a hole:
+
+```
+let boat = (String::from("Marlin"), 6);
+let name = boat.0;
+println!("{name}");
+println!("{}", boat.1);
+```
+
+The number can still be read. But `println!("{:?}", boat)` would fail with `borrow of partially moved value`, because Rust would have to show the hole too.
+
+It is cleaner to unpack everything at once: `let (name, seats) = boat;`. Now each part has its own name and owner, and nobody needs the tuple any more.
+
+You can do this inside the function, or directly in the parameter list, as you did with the points in the topic about functions.
+
+For the result, `format!` puts the two parts into one text. The brackets around the age are ordinary characters.
+@th
+tuple เป็นเจ้าของส่วนต่าง ๆ ของมัน พอส่วนที่เป็น `String` ออกไป tuple ก็มีรู:
+
+[1]
+
+ตัวเลขยังอ่านได้ แต่ `println!("{:?}", boat)` จะไม่ผ่าน โดยบอกว่า `borrow of partially moved value` เพราะ Rust ต้องแสดงรูนั้นด้วย
+
+แกะทุกอย่างทีเดียวจะสะอาดกว่า คือ `let (name, seats) = boat;` ทีนี้แต่ละส่วนมีชื่อและเจ้าของของตัวเอง และไม่มีใครต้องใช้ tuple อีก
+
+จะทำในฟังก์ชันก็ได้ หรือทำในรายการพารามิเตอร์เลยก็ได้ เหมือนที่เคยทำกับจุดในหัวข้อฟังก์ชัน
+
+สำหรับผลลัพธ์ `format!` เอาสองส่วนมารวมเป็นข้อความเดียว วงเล็บรอบอายุเป็นตัวอักษรธรรมดา
+
+#more ownership-hard-4
+In a relay race there is one baton. Each runner takes it, runs and passes it on. The value is the baton, and shadowing gives you a good way to write it down:
+
+```
+fn double(mut n: String) -> String {
+    let again = n.clone();
+    n.push_str(&again);
+    n
+}
+
+fn main() {
+    let t = String::from("ab");
+    let t = double(t);
+    let t = double(t);
+    println!("{t}"); // prints abababab
+}
+```
+
+`let t = double(t);` moves the old `t` in and catches the result under the same name. There is always exactly one `t` that is valid.
+
+In the task, `line` has the type `&str`. It is only read, so it can be a text in quotes. `log` is a `String`, because it has to grow.
+
+You could also nest the calls. But then the first step stands in the innermost brackets, and the reader has to start in the middle.
+@th
+ในการวิ่งผลัดมีไม้อันเดียว นักวิ่งแต่ละคนรับไม้ วิ่ง แล้วส่งต่อ ค่าก็คือไม้นั้น และการใช้ชื่อซ้ำทำให้เขียนได้สวย:
+
+[1]
+
+`let t = double(t);` ย้าย `t` เดิมเข้าไป แล้วรับผลลัพธ์ด้วยชื่อเดียวกัน มี `t` ที่ใช้ได้แค่ตัวเดียวเสมอ
+
+ในภารกิจ `line` เป็นชนิด `&str` เพราะแค่อ่าน จึงเป็นข้อความในเครื่องหมายคำพูดได้ ส่วน `log` เป็น `String` เพราะต้องยาวขึ้น
+
+จะเรียกซ้อนกันก็ได้ แต่ขั้นแรกจะไปอยู่ในวงเล็บชั้นในสุด คนอ่านต้องเริ่มจากตรงกลาง
+
+#more ownership-hard-5
+Do not start by adding clones everywhere. Make a small table instead. For every line, write down who owns each text:
+
+- After `let old = shell;` the owner is `old`, and `shell` is empty.
+- After a call such as `move_in(crab, shell)` the function has owned both, and they are gone.
+
+Then look at the lines below. Whoever is still needed there must not have been moved away.
+
+For each problem you can choose:
+
+- **Clone** if two owners are really needed.
+- **`format!`** if you need a new text made from an old one. It only reads.
+- **Another order** if the value is needed only once more, before the move.
+
+A good solution clones as little as possible. Here each of the two texts is needed once more after it was given away, so one copy of each is enough.
+
+Take the errors one at a time and run after every fix. Solving one often shows the next.
+@th
+อย่าเพิ่งใส่ clone ไปทั่ว ให้ทำตารางเล็ก ๆ แทน เขียนว่าในแต่ละบรรทัดใครเป็นเจ้าของข้อความไหน:
+
+- หลัง `let old = shell;` เจ้าของคือ `old` ส่วน `shell` ว่าง
+- หลังการเรียกอย่าง `move_in(crab, shell)` ฟังก์ชันได้ทั้งสองตัวไปและมันหายไปแล้ว
+
+จากนั้นดูบรรทัดข้างล่าง ใครที่ยังต้องใช้ในนั้นต้องยังไม่ถูกย้ายไป
+
+แต่ละปัญหาเลือกได้ว่าจะใช้:
+
+- **Clone** ถ้าต้องมีเจ้าของสองคนจริง ๆ
+- **`format!`** ถ้าต้องการข้อความใหม่จากข้อความเดิม มันแค่อ่าน
+- **เปลี่ยนลำดับ** ถ้าต้องใช้ค่าอีกแค่ครั้งเดียวก่อนย้าย
+
+คำตอบที่ดี clone ให้น้อยที่สุด ในด่านนี้ข้อความแต่ละชิ้นต้องใช้อีกครั้งเดียวหลังมอบให้คนอื่น จึงทำสำเนาชิ้นละชุดก็พอ
+
+แก้ error ทีละตัวและรันทุกครั้งที่แก้ แก้ตัวหนึ่งแล้วมักจะเห็นตัวถัดไป

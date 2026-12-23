@@ -1,0 +1,521 @@
+key: iterators
+title: Closures & iterators | closure และ iterator
+blurb: Small functions on the spot, and chains that say what you want. | ฟังก์ชันจิ๋วเขียนตรงนั้นเลย และสายคำสั่งที่บอกสิ่งที่ต้องการ
+book: Chapter 13
+link: https://doc.rust-lang.org/book/ch13-00-functional-features.html
+
+#stage A function on the spot | ฟังก์ชันตรงนั้นเลย
+@learn
+A **closure** is a small function without a name. The parameters stand between `|` and `|`, then comes the result.
+
+```
+let double = |n| n * 2;
+println!("{}", double(4));
+```
+@learn.th
+**closure** คือฟังก์ชันเล็ก ๆ ที่ไม่มีชื่อ parameter อยู่ระหว่าง `|` กับ `|` แล้วตามด้วยผลลัพธ์
+
+```
+let double = |n| n * 2;
+println!("{}", double(4));
+```
+@task
+Create the closure `add_ten`.
+@task.th
+สร้าง closure ชื่อ `add_ten`
+@code
+fn main() {
+    // let add_ten = ...
+    println!("{}", add_ten(5));
+    println!("{}", add_ten(32));
+}
+@solution
+fn main() {
+    let add_ten = |n| n + 10;
+    println!("{}", add_ten(5));
+    println!("{}", add_ten(32));
+}
+@output
+15
+42
+@need let add_ten = |
+@hint
+`let add_ten = |n| n + 10;`
+@hint.th
+`let add_ten = |n| n + 10;`
+
+#stage It sees its surroundings | มองเห็นรอบตัว
+@learn
+Unlike a `fn`, a closure can use the variables around it. It **captures** them, usually by borrowing.
+@learn.th
+ต่างจาก `fn` ตรงที่ closure ใช้ตัวแปรรอบ ๆ ได้ เรียกว่า **capture** ปกติจะเป็นการยืม
+@task
+Turn the inner `fn` into a closure, so it can see `price`.
+@task.th
+เปลี่ยน `fn` ข้างในเป็น closure ให้มองเห็น `price`
+@code
+fn main() {
+    let price = 15;
+    fn cost(n: i32) -> i32 {
+        n * price
+    }
+    println!("{} {}", cost(2), cost(10));
+}
+@solution
+fn main() {
+    let price = 15;
+    let cost = |n: i32| n * price;
+    println!("{} {}", cost(2), cost(10));
+}
+@output
+30 150
+@need let cost = | ;; let price = 15
+@hint
+`let cost = |n| n * price;`
+@hint.th
+`let cost = |n| n * price;`
+
+#stage Do it to each one | ทำกับทุกตัว
+@learn
+`.iter()` walks through a list. `.map(closure)` changes every item. `.collect()` gathers the results into a new list. Nothing happens before the `collect`.
+
+```
+let v: Vec<i32> = list.iter().map(|x| x + 1).collect();
+```
+@learn.th
+`.iter()` เดินผ่านรายการ `.map(closure)` แปลงทุกตัว `.collect()` รวบรวมผลเป็นรายการใหม่ โดยจะยังไม่เกิดอะไรขึ้นจนกว่าจะถึง `collect`
+
+```
+let v: Vec<i32> = list.iter().map(|x| x + 1).collect();
+```
+@task
+Return the squares of all numbers.
+@task.th
+คืนกำลังสองของตัวเลขทุกตัว
+@code
+fn squares(list: &[i32]) -> Vec<i32> {
+    list.iter().collect()
+}
+@solution
+fn squares(list: &[i32]) -> Vec<i32> {
+    list.iter().map(|x| x * x).collect()
+}
+@checks
+check!(squares(&[1, 2, 3]), vec![1, 4, 9]);
+check!(squares(&[-5]), vec![25]);
+@need .map(
+@hint
+Insert `.map(|x| x * x)` before `.collect()`.
+@hint.th
+แทรก `.map(|x| x * x)` ก่อน `.collect()`
+
+#stage Keep some | เก็บบางตัว
+@learn
+`.filter(closure)` keeps the items for which the closure says `true`. With `.into_iter()` the chain takes the list over and hands on the values themselves.
+
+`filter` lends each item to the closure, so write `|x| *x > 3`.
+@learn.th
+`.filter(closure)` เก็บเฉพาะตัวที่ closure ตอบ `true` ถ้าใช้ `.into_iter()` สายคำสั่งจะรับรายการไปเลย และส่งต่อตัวค่าจริง
+
+`filter` ให้ closure ยืมทีละตัว จึงเขียน `|x| *x > 3`
+@task
+Keep only the even numbers.
+@task.th
+เก็บเฉพาะเลขคู่
+@code
+fn evens(list: Vec<i32>) -> Vec<i32> {
+    list.into_iter().collect()
+}
+@solution
+fn evens(list: Vec<i32>) -> Vec<i32> {
+    list.into_iter().filter(|x| *x % 2 == 0).collect()
+}
+@checks
+check!(evens(vec![1, 2, 3, 4]), vec![2, 4]);
+check!(evens(vec![7]), Vec::<i32>::new());
+@need .filter(
+@hint
+`.filter(|x| *x % 2 == 0)`
+@hint.th
+`.filter(|x| *x % 2 == 0)`
+
+#stage One answer | คำตอบเดียว
+@learn
+Some methods use up the whole chain and give one value: `.sum()`, `.count()`, `.max()` and `.min()`. The last two return an `Option`, because the list may be empty.
+
+`.sum()` needs to know the type, which the function's return type tells it here.
+@learn.th
+บาง method ใช้ทั้งสายจนหมดแล้วให้ค่าเดียว: `.sum()`, `.count()`, `.max()` และ `.min()` สองตัวหลังคืน `Option` เพราะรายการอาจว่าง
+
+`.sum()` ต้องรู้ type ซึ่งในที่นี้ type ที่ฟังก์ชันคืนเป็นตัวบอก
+@task
+Replace the loop with an iterator chain.
+@task.th
+แทนลูปด้วยสายของ iterator
+@code
+fn total(list: &[i32]) -> i32 {
+    let mut sum = 0;
+    for x in list {
+        sum += x;
+    }
+    sum
+}
+@solution
+fn total(list: &[i32]) -> i32 {
+    list.iter().sum()
+}
+@checks
+check!(total(&[1, 2, 3]), 6);
+check!(total(&[]), 0);
+@need .sum()
+@ban for
+@hint
+The body is a single line: `list.iter().sum()`
+@hint.th
+เนื้อในมีบรรทัดเดียว: `list.iter().sum()`
+
+#stage A chain of steps | หลายขั้นต่อกัน
+@learn
+Steps can be chained in any order. Read a chain from top to bottom, like a recipe. By habit each step goes on its own line.
+@learn.th
+ต่อขั้นตอนได้ตามลำดับที่ต้องการ อ่านสายคำสั่งจากบนลงล่างเหมือนสูตรอาหาร ตามธรรมเนียมจะเขียนขั้นละบรรทัด
+@task
+Return the sum of the squares of all odd numbers, without a loop.
+@task.th
+คืนผลรวมของกำลังสองของเลขคี่ทั้งหมด โดยไม่ใช้ลูป
+@code
+fn odd_squares(list: &[i32]) -> i32 {
+    list.iter()
+
+        .sum()
+}
+@solution
+fn odd_squares(list: &[i32]) -> i32 {
+    list.iter()
+        .filter(|x| *x % 2 != 0)
+        .map(|x| x * x)
+        .sum()
+}
+@checks
+check!(odd_squares(&[1, 2, 3, 4]), 10);
+check!(odd_squares(&[2, 4]), 0);
+check!(odd_squares(&[-3]), 9);
+@need .filter( ;; .map(
+@ban for
+@hint
+First `.filter(|x| *x % 2 != 0)`, then `.map(|x| x * x)`. A negative odd number has the remainder -1, so compare with `!= 0`.
+@hint.th
+เริ่มด้วย `.filter(|x| *x % 2 != 0)` แล้ว `.map(|x| x * x)` เลขคี่ติดลบมีเศษเป็น -1 จึงเทียบด้วย `!= 0`
+
+#stage Is there one? | มีสักตัวไหม
+@learn
+- `.any(f)` is `true` if at least one item fits
+- `.all(f)` is `true` if every item does
+- `.find(f)` returns the first one that fits, as an `Option`
+- `.position(f)` returns its index
+@learn.th
+- `.any(f)` เป็น `true` ถ้ามีอย่างน้อยหนึ่งตัวที่ตรง
+- `.all(f)` เป็น `true` ถ้าทุกตัวตรง
+- `.find(f)` คืนตัวแรกที่ตรง เป็น `Option`
+- `.position(f)` คืนตำแหน่งของมัน
+@task
+Return a pair: whether any crab weighs more than 10, and the position of the first one that does.
+@task.th
+คืนคู่: มีปูตัวไหนหนักเกิน 10 หรือไม่ และตำแหน่งของตัวแรกที่หนักเกิน
+@code
+fn heavy(weights: &[u32]) -> (bool, Option<usize>) {
+    (false, None)
+}
+@solution
+fn heavy(weights: &[u32]) -> (bool, Option<usize>) {
+    (
+        weights.iter().any(|w| *w > 10),
+        weights.iter().position(|w| *w > 10),
+    )
+}
+@checks
+check!(heavy(&[4, 12, 30]), (true, Some(1)));
+check!(heavy(&[4, 10]), (false, None));
+check!(heavy(&[]), (false, None));
+@need .any( ;; .position(
+@hint
+Both take the same closure: `|w| *w > 10`.
+@hint.th
+ทั้งคู่ใช้ closure เดียวกัน: `|w| *w > 10`
+
+#stage With numbers | พร้อมหมายเลข
+@learn
+`.enumerate()` pairs every item with its index: `(0, first)`, `(1, second)` and so on. The closure can unpack the pair: `|(i, x)| …`.
+@learn.th
+`.enumerate()` จับคู่ทุกตัวกับตำแหน่ง: `(0, ตัวแรก)`, `(1, ตัวที่สอง)` ไปเรื่อย ๆ closure แกะคู่ได้เลย: `|(i, x)| …`
+@task
+Return numbered lines: `1. crab`, `2. eel`, and so on.
+@task.th
+คืนบรรทัดที่มีหมายเลข: `1. crab`, `2. eel` ไปเรื่อย ๆ
+@code
+fn numbered(names: &[&str]) -> Vec<String> {
+
+}
+@solution
+fn numbered(names: &[&str]) -> Vec<String> {
+    names
+        .iter()
+        .enumerate()
+        .map(|(i, name)| format!("{}. {name}", i + 1))
+        .collect()
+}
+@checks
+check!(numbered(&["crab", "eel"]), vec!["1. crab", "2. eel"]);
+check!(numbered(&[]), Vec::<String>::new());
+@need .enumerate()
+@hint
+`.map(|(i, name)| format!("{}. {name}", i + 1))`
+@hint.th
+`.map(|(i, name)| format!("{}. {name}", i + 1))`
+
+#stage Sort your way | เรียงแบบของเรา
+@learn
+`.sort_by_key(closure)` sorts by whatever the closure returns. To turn the order around, sort by `std::cmp::Reverse(key)`.
+@learn.th
+`.sort_by_key(closure)` เรียงตามค่าที่ closure คืน ถ้าต้องการกลับลำดับให้เรียงด้วย `std::cmp::Reverse(key)`
+@task
+Sort the crabs by age, the oldest first.
+@task.th
+เรียงปูตามอายุ โดยตัวที่แก่ที่สุดมาก่อน
+@code
+#[derive(Debug, PartialEq)]
+struct Crab {
+    name: &'static str,
+    age: u32,
+}
+
+fn by_age(crabs: &mut Vec<Crab>) {
+
+}
+@solution
+#[derive(Debug, PartialEq)]
+struct Crab {
+    name: &'static str,
+    age: u32,
+}
+
+fn by_age(crabs: &mut Vec<Crab>) {
+    crabs.sort_by_key(|c| std::cmp::Reverse(c.age));
+}
+@checks
+let mut list = vec![Crab { name: "Al", age: 3 }, Crab { name: "Bo", age: 9 }, Crab { name: "Cy", age: 5 }];
+by_age(&mut list);
+let names: Vec<&str> = list.iter().map(|c| c.name).collect();
+check!(names, vec!["Bo", "Cy", "Al"], "names, oldest first");
+@hint
+`crabs.sort_by_key(|c| std::cmp::Reverse(c.age));`
+@hint.th
+`crabs.sort_by_key(|c| std::cmp::Reverse(c.age));`
+
+#stage Take a closure | รับ closure
+@learn
+A function can take a closure: `f: impl Fn(i32) -> i32`. `Fn` closures only look at what they captured. `FnMut` ones may change it.
+@learn.th
+ฟังก์ชันรับ closure ได้: `f: impl Fn(i32) -> i32` closure แบบ `Fn` แค่อ่านสิ่งที่ capture มา ส่วนแบบ `FnMut` แก้ไขได้
+@task
+Write `twice`, which applies `f` to `x` and then again to the result.
+@task.th
+เขียน `twice` ที่ใช้ `f` กับ `x` แล้วใช้กับผลลัพธ์อีกครั้ง
+@code
+// fn twice(f: ..., x: i32) -> i32
+@solution
+fn twice(f: impl Fn(i32) -> i32, x: i32) -> i32 {
+    f(f(x))
+}
+@checks
+check!(twice(|n| n + 3, 10), 16);
+check!(twice(|n| n * n, 3), 81);
+let bonus = 7;
+check!(twice(|n| n - bonus, 0), -14);
+@need Fn(
+@hint
+`fn twice(f: impl Fn(i32) -> i32, x: i32) -> i32 { f(f(x)) }`
+@hint.th
+`fn twice(f: impl Fn(i32) -> i32, x: i32) -> i32 { f(f(x)) }`
+
+#stage Give back a closure | คืน closure
+@learn
+A function can return a closure with `-> impl Fn(i32) -> i32`. The closure outlives the function, so it must own what it uses. `move` in front of `|` does that.
+@learn.th
+ฟังก์ชันคืน closure ได้ด้วย `-> impl Fn(i32) -> i32` แต่ closure อยู่นานกว่าฟังก์ชัน จึงต้องเป็นเจ้าของสิ่งที่ใช้ ใส่ `move` หน้า `|` เพื่อทำแบบนั้น
+@task
+Write `adder(n)`, which returns a closure that adds `n`.
+@task.th
+เขียน `adder(n)` ที่คืน closure ซึ่งบวก `n`
+@code
+fn adder(n: i32) -> impl Fn(i32) -> i32 {
+    |x| x
+}
+@solution
+fn adder(n: i32) -> impl Fn(i32) -> i32 {
+    move |x| x + n
+}
+@checks
+let add5 = adder(5);
+let minus1 = adder(-1);
+check!(add5(10), 15);
+check!(minus1(10), 9);
+check!(add5(minus1(0)), 4);
+@need move |
+@hint
+`move |x| x + n`
+@hint.th
+`move |x| x + n`
+
+#stage All or nothing | ครบหรือไม่เอาเลย
+@learn
+`collect` can gather into more than a Vec. If the items are `Result`s, it can build a single `Result<Vec<_>, _>`: all the values, or the first error.
+@learn.th
+`collect` รวบรวมเป็นอย่างอื่นนอกจาก Vec ได้ ถ้ารายการเป็น `Result` มันสร้าง `Result<Vec<_>, _>` ตัวเดียวได้: คือค่าทั้งหมด หรือ error แรก
+@task
+Read all numbers from a text like `"1, 2, 3"`, or return the error. No loop.
+@task.th
+อ่านตัวเลขทั้งหมดจากข้อความแบบ `"1, 2, 3"` หรือคืน error โดยไม่ใช้ลูป
+@code
+use std::num::ParseIntError;
+
+fn numbers(text: &str) -> Result<Vec<i32>, ParseIntError> {
+
+}
+@solution
+use std::num::ParseIntError;
+
+fn numbers(text: &str) -> Result<Vec<i32>, ParseIntError> {
+    text.split(',').map(|part| part.trim().parse()).collect()
+}
+@checks
+check!(numbers("1, 2, 3"), Ok(vec![1, 2, 3]));
+check!(numbers("42"), Ok(vec![42]));
+check!(numbers("1, x").is_err(), true);
+@need .collect()
+@ban for ;; unwrap
+@hint
+`text.split(',').map(|part| part.trim().parse()).collect()`
+@hint.th
+`text.split(',').map(|part| part.trim().parse()).collect()`
+
+#stage Carry a value along | ถือค่าไปด้วย
+@learn
+`.fold(start, |acc, x| …)` is the most general one. It carries a value along the list, and the closure returns the new value at each step. `sum` and `max` are just special folds.
+@learn.th
+`.fold(start, |acc, x| …)` ใช้ได้กว้างที่สุด มันถือค่าหนึ่งเดินไปตามรายการ และ closure คืนค่าใหม่ทุกขั้น `sum` และ `max` ก็คือ fold แบบเฉพาะทาง
+@task
+Turn the digits into one number: `[4, 0, 7]` becomes 407. Use `fold`.
+@task.th
+รวมตัวเลขหลักต่าง ๆ เป็นตัวเลขเดียว: `[4, 0, 7]` กลายเป็น 407 โดยใช้ `fold`
+@code
+fn number(digits: &[u32]) -> u32 {
+
+}
+@solution
+fn number(digits: &[u32]) -> u32 {
+    digits.iter().fold(0, |acc, d| acc * 10 + d)
+}
+@checks
+check!(number(&[4, 0, 7]), 407);
+check!(number(&[9]), 9);
+check!(number(&[]), 0);
+check!(number(&[1, 2, 3, 4]), 1234);
+@need .fold(
+@hint
+At each digit the number so far moves one place to the left: `acc * 10 + d`.
+@hint.th
+ทุกครั้งที่เจอหลักใหม่ ตัวเลขเดิมเลื่อนซ้ายหนึ่งหลัก: `acc * 10 + d`
+
+#stage Your own iterator | iterator ของคุณเอง
+@learn
+Anything with a `next` method can be an iterator. Implement the trait `Iterator`, and `map`, `filter`, `take` and all the others come for free.
+
+```
+impl Iterator for Down {
+    type Item = u32;
+    fn next(&mut self) -> Option<u32> { … }
+}
+```
+@learn.th
+อะไรก็ตามที่มี method `next` เป็น iterator ได้ แค่ implement trait `Iterator` แล้ว `map`, `filter`, `take` และตัวอื่น ๆ จะได้มาฟรี
+
+```
+impl Iterator for Down {
+    type Item = u32;
+    fn next(&mut self) -> Option<u32> { … }
+}
+```
+@task
+Make `Countdown` count down from its number to 1 and then end.
+@task.th
+ให้ `Countdown` นับถอยหลังจากตัวเลขของมันถึง 1 แล้วจบ
+@code
+struct Countdown(u32);
+
+// impl Iterator ...
+@solution
+struct Countdown(u32);
+
+impl Iterator for Countdown {
+    type Item = u32;
+
+    fn next(&mut self) -> Option<u32> {
+        if self.0 == 0 {
+            return None;
+        }
+        self.0 -= 1;
+        Some(self.0 + 1)
+    }
+}
+@checks
+check!(Countdown(3).collect::<Vec<_>>(), vec![3, 2, 1]);
+check!(Countdown(0).count(), 0);
+check!(Countdown(5).filter(|n| n % 2 == 1).sum::<u32>(), 9);
+@need impl Iterator for Countdown
+@hint
+Return `None` at 0. Otherwise lower `self.0` by 1 and return the old value in `Some`.
+@hint.th
+คืน `None` เมื่อเป็น 0 ไม่อย่างนั้นลด `self.0` ลง 1 แล้วคืนค่าเดิมใน `Some`
+
+#stage The logbook | สมุดบันทึก
+@learn
+One chain can replace a page of loops. Think in steps: cut into lines, read each one, drop what is bad, group and add up.
+@learn.th
+สายเดียวแทนลูปได้ทั้งหน้า คิดเป็นขั้น: ตัดเป็นบรรทัด อ่านทีละบรรทัด ทิ้งที่เสีย แล้วรวมกลุ่มและบวก
+@task
+Each line is `name depth`, such as `Ferro 30`. Return the names with their *deepest* dive, sorted by depth, deepest first, and by name on a tie. Skip lines that cannot be read.
+@task.th
+แต่ละบรรทัดเป็น `ชื่อ ความลึก` เช่น `Ferro 30` คืนชื่อพร้อมการดำที่ *ลึกที่สุด* ของแต่ละคน เรียงจากลึกที่สุด ถ้าเท่ากันเรียงตามชื่อ ข้ามบรรทัดที่อ่านไม่ได้
+@code
+use std::collections::HashMap;
+
+fn records(log: &str) -> Vec<(&str, u32)> {
+
+}
+@solution
+use std::collections::HashMap;
+
+fn records(log: &str) -> Vec<(&str, u32)> {
+    let dives = log.lines().filter_map(|line| {
+        let (name, depth) = line.split_once(' ')?;
+        Some((name, depth.trim().parse::<u32>().ok()?))
+    });
+    let mut best: HashMap<&str, u32> = HashMap::new();
+    for (name, depth) in dives {
+        let entry = best.entry(name).or_insert(0);
+        *entry = depth.max(*entry);
+    }
+    let mut list: Vec<(&str, u32)> = best.into_iter().collect();
+    list.sort_by_key(|(name, depth)| (std::cmp::Reverse(*depth), *name));
+    list
+}
+@checks
+let log = "Ferro 30\nCoral 45\nFerro 60\nbroken\nMia x\nAda 45";
+check!(records(log), vec![("Ferro", 60), ("Ada", 45), ("Coral", 45)], "records(log)");
+check!(records("").len(), 0);
+@need .lines()
+@hint
+`.filter_map(f)` keeps only the `Some` results, and `?` works inside its closure. `.ok()` turns a `Result` into an `Option`. Sort by the key `(Reverse(depth), name)`.
+@hint.th
+`.filter_map(f)` เก็บเฉพาะผลที่เป็น `Some` และใช้ `?` ใน closure ของมันได้ `.ok()` แปลง `Result` เป็น `Option` แล้วเรียงด้วย key `(Reverse(depth), name)`

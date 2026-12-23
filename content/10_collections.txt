@@ -1,0 +1,598 @@
+key: collections
+title: Collections | คอลเลกชัน
+blurb: Lists that grow, text up close, and values you look up by name. | รายการที่ยาวขึ้นได้ ข้อความแบบเจาะลึก และค่าที่ค้นด้วยชื่อ
+book: Chapter 8
+link: https://doc.rust-lang.org/book/ch08-00-common-collections.html
+
+#stage A growing list | รายการที่ยาวขึ้นได้
+@learn
+A `Vec` is a list that can grow. `Vec::new()` makes an empty one, `vec![1, 2, 3]` one with values. `.push(x)` adds to the end.
+
+Its type is `Vec<i32>`: a Vec of `i32`.
+@learn.th
+`Vec` คือรายการที่ยาวขึ้นได้ `Vec::new()` สร้างรายการว่าง `vec![1, 2, 3]` สร้างพร้อมค่า และ `.push(x)` เพิ่มที่ท้าย
+
+type คือ `Vec<i32>` หมายถึง Vec ของ `i32`
+@task
+Return a Vec with 10, 20 and 30. Add the 30 with `push`.
+@task.th
+คืน Vec ที่มี 10, 20 และ 30 โดยเพิ่ม 30 ด้วย `push`
+@code
+fn depths() -> Vec<i32> {
+    let list = vec![10, 20];
+
+    list
+}
+@solution
+fn depths() -> Vec<i32> {
+    let mut list = vec![10, 20];
+    list.push(30);
+    list
+}
+@checks
+check!(depths(), vec![10, 20, 30]);
+@need .push(30)
+@hint
+Pushing changes the list, so it must be `mut`.
+@hint.th
+การ push คือการแก้รายการ จึงต้องเป็น `mut`
+
+#stage Read without falling | อ่านโดยไม่พลาด
+@learn
+`list[9]` stops the program if there is no item 9. `list.get(9)` gives an `Option` instead: `Some(&value)` or `None`.
+@learn.th
+`list[9]` จะหยุดโปรแกรมถ้าไม่มีรายการที่ 9 แต่ `list.get(9)` ให้ `Option` แทน คือ `Some(&ค่า)` หรือ `None`
+@task
+Return the item at `i`, or -1 when it does not exist.
+@task.th
+คืนรายการที่ตำแหน่ง `i` หรือ -1 ถ้าไม่มี
+@code
+fn item(list: &Vec<i32>, i: usize) -> i32 {
+    list[i]
+}
+@solution
+fn item(list: &Vec<i32>, i: usize) -> i32 {
+    match list.get(i) {
+        Some(value) => *value,
+        None => -1,
+    }
+}
+@checks
+let list = vec![5, 6, 7];
+check!(item(&list, 0), 5);
+check!(item(&list, 2), 7);
+check!(item(&list, 3), -1);
+@need .get(
+@hint
+Match on `list.get(i)`. Inside `Some(value)` you have a reference, so return `*value`.
+@hint.th
+ใช้ match กับ `list.get(i)` ค่าใน `Some(value)` เป็น reference จึงคืน `*value`
+
+#stage Every item | ทุกรายการ
+@learn
+`for x in &list` borrows the items one by one. Without the `&` the loop would take the whole Vec and it would be gone afterwards.
+@learn.th
+`for x in &list` ยืมรายการมาทีละตัว ถ้าไม่มี `&` ลูปจะเอา Vec ไปทั้งก้อน แล้วหลังจากนั้นก็ใช้ไม่ได้
+@task
+Fix the loop so the last line still works.
+@task.th
+แก้ลูปให้บรรทัดสุดท้ายยังทำงานได้
+@code
+fn main() {
+    let catch = vec![3, 1, 4];
+    let mut total = 0;
+    for fish in catch {
+        total += fish;
+    }
+    println!("{total} fish in {} trips", catch.len());
+}
+@solution
+fn main() {
+    let catch = vec![3, 1, 4];
+    let mut total = 0;
+    for fish in &catch {
+        total += fish;
+    }
+    println!("{total} fish in {} trips", catch.len());
+}
+@output
+8 fish in 3 trips
+@need in &catch
+@ban clone
+@hint
+One `&` in the `for` line.
+@hint.th
+เติม `&` หนึ่งตัวในบรรทัด `for`
+
+#stage Look it up | ค้นหาด้วยชื่อ
+@learn
+A `HashMap` stores pairs of a key and a value. You must bring it in with `use`.
+
+```
+let mut ages = HashMap::new();
+ages.insert("Ferro", 3);
+```
+
+`ages.get("Ferro")` gives `Some(&3)`.
+@learn.th
+`HashMap` เก็บเป็นคู่ของ key กับ value ต้องนำเข้าด้วย `use` ก่อน
+
+```
+let mut ages = HashMap::new();
+ages.insert("Ferro", 3);
+```
+
+`ages.get("Ferro")` จะได้ `Some(&3)`
+@task
+Return a map with `crab` at 10 and `squid` at 25.
+@task.th
+คืน map ที่ `crab` เป็น 10 และ `squid` เป็น 25
+@code
+use std::collections::HashMap;
+
+fn prices() -> HashMap<&'static str, i32> {
+    let mut map = HashMap::new();
+
+    map
+}
+@solution
+use std::collections::HashMap;
+
+fn prices() -> HashMap<&'static str, i32> {
+    let mut map = HashMap::new();
+    map.insert("crab", 10);
+    map.insert("squid", 25);
+    map
+}
+@checks
+let map = prices();
+check!(map.get("crab"), Some(&10));
+check!(map.get("squid"), Some(&25));
+check!(map.len(), 2);
+@need .insert(
+@hint
+`map.insert("crab", 10);` and one more.
+@hint.th
+`map.insert("crab", 10);` แล้วเพิ่มอีกหนึ่งบรรทัด
+
+#stage Letter by letter | ทีละตัวอักษร
+@learn
+You cannot write `text[0]`, because letters take a different number of bytes. An `a` takes 1, a Thai letter takes 3.
+
+`text.chars()` walks through the characters. `text.chars().count()` counts them, while `text.len()` counts bytes.
+@learn.th
+เขียน `text[0]` ไม่ได้ เพราะแต่ละตัวอักษรใช้จำนวนไบต์ไม่เท่ากัน `a` ใช้ 1 ไบต์ ส่วนตัวอักษรไทยใช้ 3 ไบต์
+
+`text.chars()` เดินทีละอักขระ `text.chars().count()` นับอักขระ ส่วน `text.len()` นับไบต์
+@task
+Return the bytes and the characters as a pair.
+@task.th
+คืนจำนวนไบต์และจำนวนอักขระเป็นคู่
+@code
+fn sizes(text: &str) -> (usize, usize) {
+    (text.len(), text.len())
+}
+@solution
+fn sizes(text: &str) -> (usize, usize) {
+    (text.len(), text.chars().count())
+}
+@checks
+check!(sizes("crab"), (4, 4));
+check!(sizes("ปู"), (6, 2));
+check!(sizes(""), (0, 0));
+@need .chars()
+@hint
+Only the second part is wrong. Note that `ปู` is two characters: the letter and the vowel below it.
+@hint.th
+ผิดแค่ส่วนที่สอง สังเกตว่า `ปู` คือสองอักขระ: ตัวอักษรกับสระข้างใต้
+
+#stage Change them all | แก้ทุกตัว
+@learn
+`for x in &mut list` lends each item so you can change it. Write `*x` to reach the value: `*x += 1;`
+@learn.th
+`for x in &mut list` ให้ยืมทีละรายการแบบแก้ได้ เขียน `*x` เพื่อเข้าถึงค่า: `*x += 1;`
+@task
+Set every negative number to 0.
+@task.th
+ตั้งตัวเลขที่ติดลบทุกตัวให้เป็น 0
+@code
+fn clean(list: &mut Vec<i32>) {
+
+}
+@solution
+fn clean(list: &mut Vec<i32>) {
+    for x in list {
+        if *x < 0 {
+            *x = 0;
+        }
+    }
+}
+@checks
+let mut a = vec![3, -1, 0, -9];
+clean(&mut a);
+check!(a, vec![3, 0, 0, 0], "clean [3, -1, 0, -9]");
+let mut b = vec![1, 2];
+clean(&mut b);
+check!(b, vec![1, 2], "clean [1, 2]");
+@hint
+`list` is already a `&mut Vec`, so `for x in list` is enough. Then `if *x < 0 { *x = 0; }`
+@hint.th
+`list` เป็น `&mut Vec` อยู่แล้ว จึงใช้ `for x in list` ได้เลย แล้ว `if *x < 0 { *x = 0; }`
+
+#stage Last in, first out | เข้าหลังออกก่อน
+@learn
+`.pop()` takes the last item off and gives it to you as an `Option`. It is `None` once the list is empty.
+
+`while let Some(x) = list.pop()` runs until nothing is left.
+@learn.th
+`.pop()` หยิบรายการสุดท้ายออกมาเป็น `Option` และเป็น `None` เมื่อรายการว่าง
+
+`while let Some(x) = list.pop()` จะทำไปจนไม่เหลืออะไร
+@task
+Empty `stack` into a new Vec, so the order is turned around.
+@task.th
+ย้ายทุกตัวจาก `stack` ไปยัง Vec ใหม่ ลำดับจึงกลับด้าน
+@code
+fn unload(mut stack: Vec<i32>) -> Vec<i32> {
+    let mut out = Vec::new();
+
+    out
+}
+@solution
+fn unload(mut stack: Vec<i32>) -> Vec<i32> {
+    let mut out = Vec::new();
+    while let Some(x) = stack.pop() {
+        out.push(x);
+    }
+    out
+}
+@checks
+check!(unload(vec![1, 2, 3]), vec![3, 2, 1]);
+check!(unload(vec![9]), vec![9]);
+check!(unload(vec![]), Vec::<i32>::new(), "unload(empty)");
+@need while let ;; .pop()
+@hint
+Inside the loop: `out.push(x);`
+@hint.th
+ข้างในลูป: `out.push(x);`
+
+#stage Words | คำต่อคำ
+@learn
+`text.split_whitespace()` walks through the words of a text. Other helpers: `.to_uppercase()`, `.trim()`, `.contains("x")`, `.replace("a", "b")`.
+@learn.th
+`text.split_whitespace()` เดินผ่านข้อความทีละคำ ยังมีตัวช่วยอื่นอีก เช่น `.to_uppercase()`, `.trim()`, `.contains("x")`, `.replace("a", "b")`
+@task
+Return the longest word. On a tie, the first one.
+@task.th
+คืนคำที่ยาวที่สุด ถ้าเท่ากันให้เอาคำแรก
+@code
+fn longest_word(text: &str) -> &str {
+    let mut best = "";
+
+    best
+}
+@solution
+fn longest_word(text: &str) -> &str {
+    let mut best = "";
+    for word in text.split_whitespace() {
+        if word.len() > best.len() {
+            best = word;
+        }
+    }
+    best
+}
+@checks
+check!(longest_word("the deep blue sea"), "deep");
+check!(longest_word("one jellyfish drifts"), "jellyfish");
+check!(longest_word("   "), "");
+@need .split_whitespace()
+@hint
+Compare `word.len()` with `best.len()` using `>`.
+@hint.th
+เทียบ `word.len()` กับ `best.len()` ด้วย `>`
+
+#stage Count things | นับของ
+@learn
+`map.entry(key).or_insert(0)` finds the value for a key, or puts in a 0 first when it is new. It returns a `&mut`, so you can add to it:
+
+```
+*map.entry("crab").or_insert(0) += 1;
+```
+@learn.th
+`map.entry(key).or_insert(0)` หาค่าของ key ถ้ายังไม่มีจะใส่ 0 ให้ก่อน แล้วคืน `&mut` จึงบวกเพิ่มได้เลย:
+
+```
+*map.entry("crab").or_insert(0) += 1;
+```
+@task
+Count how often each character appears.
+@task.th
+นับว่าแต่ละอักขระปรากฏกี่ครั้ง
+@code
+use std::collections::HashMap;
+
+fn count(text: &str) -> HashMap<char, u32> {
+    let mut map = HashMap::new();
+    for c in text.chars() {
+        map.insert(c, 1);
+    }
+    map
+}
+@solution
+use std::collections::HashMap;
+
+fn count(text: &str) -> HashMap<char, u32> {
+    let mut map = HashMap::new();
+    for c in text.chars() {
+        *map.entry(c).or_insert(0) += 1;
+    }
+    map
+}
+@checks
+let map = count("banana");
+check!(map.get(&'a'), Some(&3));
+check!(map.get(&'n'), Some(&2));
+check!(map.get(&'b'), Some(&1));
+check!(map.get(&'z'), None);
+@need .entry(
+@hint
+Replace the `insert` line with the one from the lesson, using `c` as the key.
+@hint.th
+แทนบรรทัด `insert` ด้วยบรรทัดจากบทเรียน โดยใช้ `c` เป็น key
+
+#stage Mixed bag | ถุงรวม
+@learn
+A `Vec` holds one type only. If that type is an enum, the items can still be different things.
+@learn.th
+`Vec` เก็บได้ type เดียว แต่ถ้า type นั้นเป็น enum รายการข้างในก็เป็นของต่างแบบกันได้
+@task
+Add up the value of the bag: a coin counts its number, a pearl counts 100, sand counts nothing.
+@task.th
+รวมมูลค่าในถุง: เหรียญมีค่าตามตัวเลข ไข่มุกมีค่า 100 ทรายไม่มีค่า
+@code
+enum Item {
+    Coin(u32),
+    Pearl,
+    Sand,
+}
+
+fn worth(bag: &Vec<Item>) -> u32 {
+    let mut total = 0;
+
+    total
+}
+@solution
+enum Item {
+    Coin(u32),
+    Pearl,
+    Sand,
+}
+
+fn worth(bag: &Vec<Item>) -> u32 {
+    let mut total = 0;
+    for item in bag {
+        total += match item {
+            Item::Coin(n) => *n,
+            Item::Pearl => 100,
+            Item::Sand => 0,
+        };
+    }
+    total
+}
+@checks
+check!(worth(&vec![Item::Coin(5), Item::Sand, Item::Pearl, Item::Coin(20)]), 125);
+check!(worth(&vec![Item::Sand]), 0);
+check!(worth(&vec![]), 0);
+@need match
+@hint
+`total += match item { Item::Coin(n) => *n, … };`
+@hint.th
+`total += match item { Item::Coin(n) => *n, … };`
+
+#stage No doubles | ไม่เอาตัวซ้ำ
+@learn
+`list.contains(&x)` asks whether a value is already in a list. It wants a reference.
+@learn.th
+`list.contains(&x)` ถามว่ามีค่านี้ในรายการแล้วหรือยัง โดยต้องส่งเป็น reference
+@task
+Return the values without repeats, in the order they first appeared.
+@task.th
+คืนค่าทั้งหมดโดยไม่มีตัวซ้ำ เรียงตามลำดับที่เจอครั้งแรก
+@code
+fn unique(list: &[i32]) -> Vec<i32> {
+
+}
+@solution
+fn unique(list: &[i32]) -> Vec<i32> {
+    let mut out = Vec::new();
+    for x in list {
+        if !out.contains(x) {
+            out.push(*x);
+        }
+    }
+    out
+}
+@checks
+check!(unique(&[3, 1, 3, 2, 1]), vec![3, 1, 2]);
+check!(unique(&[5, 5, 5]), vec![5]);
+check!(unique(&[]), Vec::<i32>::new(), "unique(empty)");
+@need .contains(
+@hint
+In `for x in list`, `x` is already a reference: `out.contains(x)`, then `out.push(*x)`.
+@hint.th
+ใน `for x in list` ตัว `x` เป็น reference อยู่แล้ว: `out.contains(x)` แล้ว `out.push(*x)`
+
+#stage In the middle | ค่ากลาง
+@learn
+`.sort()` puts a Vec in order, in place. Sorting changes the list, so work on your own copy when you only borrowed it: `list.to_vec()`.
+@learn.th
+`.sort()` เรียงลำดับ Vec ในที่เดิม เพราะเป็นการแก้รายการ ถ้าแค่ยืมมาให้ทำบนสำเนาของตัวเอง: `list.to_vec()`
+@task
+Return the median: the middle value once sorted. With an even count return the lower of the two middle values. The list is never empty.
+@task.th
+คืนค่ามัธยฐาน คือค่าตรงกลางเมื่อเรียงแล้ว ถ้ามีจำนวนคู่ให้คืนตัวที่น้อยกว่าในสองตัวกลาง รายการไม่ว่างแน่นอน
+@code
+fn median(list: &[i32]) -> i32 {
+
+}
+@solution
+fn median(list: &[i32]) -> i32 {
+    let mut sorted = list.to_vec();
+    sorted.sort();
+    sorted[(sorted.len() - 1) / 2]
+}
+@checks
+check!(median(&[9, 1, 5]), 5);
+check!(median(&[4, 1, 3, 2]), 2);
+check!(median(&[7]), 7);
+@need .sort()
+@hint
+The index is `(len - 1) / 2`. Check it by hand with 3 and with 4 items.
+@hint.th
+ตำแหน่งคือ `(len - 1) / 2` ลองคิดมือดูกับ 3 และ 4 รายการ
+
+#stage Group by letter | จัดกลุ่มตามอักษร
+@learn
+The value in a map can be a Vec. `entry(key).or_insert(Vec::new())` gives you the list for that key, ready to push into.
+
+`word.chars().next()` is the first character, as an `Option`.
+@learn.th
+value ใน map เป็น Vec ได้ `entry(key).or_insert(Vec::new())` จะให้รายการของ key นั้น พร้อม push ต่อได้เลย
+
+`word.chars().next()` คืออักขระแรก เป็น `Option`
+@task
+Group the words by their first character. Skip empty words.
+@task.th
+จัดกลุ่มคำตามอักขระตัวแรก ข้ามคำที่ว่าง
+@code
+use std::collections::HashMap;
+
+fn group(words: &[&str]) -> HashMap<char, Vec<String>> {
+
+}
+@solution
+use std::collections::HashMap;
+
+fn group(words: &[&str]) -> HashMap<char, Vec<String>> {
+    let mut map = HashMap::new();
+    for word in words {
+        if let Some(c) = word.chars().next() {
+            map.entry(c).or_insert(Vec::new()).push(word.to_string());
+        }
+    }
+    map
+}
+@checks
+let map = group(&["crab", "cod", "eel", "", "clam"]);
+check!(map.len(), 2);
+check!(map[&'c'], vec!["crab", "cod", "clam"]);
+check!(map[&'e'], vec!["eel"]);
+@need .entry(
+@hint
+`if let Some(c) = word.chars().next() { … }` and inside `.push(word.to_string())`.
+@hint.th
+`if let Some(c) = word.chars().next() { … }` แล้วข้างในใช้ `.push(word.to_string())`
+
+#stage Secret message | ข้อความลับ
+@learn
+A Caesar cipher moves each letter some places along the alphabet, and wraps from z to a.
+
+`c as u8` turns a letter into its number, `n as char` turns it back. `b'a'` is the number of `a`.
+@learn.th
+รหัสซีซาร์เลื่อนตัวอักษรแต่ละตัวไปตามลำดับ และวนจาก z กลับมา a
+
+`c as u8` แปลงตัวอักษรเป็นตัวเลข `n as char` แปลงกลับ ส่วน `b'a'` คือตัวเลขของ `a`
+@task
+Shift every small letter a–z by `by` places. Leave everything else alone. `by` is 0 to 25.
+@task.th
+เลื่อนตัวพิมพ์เล็ก a–z ไป `by` ตำแหน่ง ตัวอื่นไม่ต้องเปลี่ยน โดย `by` อยู่ระหว่าง 0 ถึง 25
+@code
+fn cipher(text: &str, by: u8) -> String {
+    let mut out = String::new();
+
+    out
+}
+@solution
+fn cipher(text: &str, by: u8) -> String {
+    let mut out = String::new();
+    for c in text.chars() {
+        match c {
+            'a'..='z' => {
+                let place = (c as u8 - b'a' + by) % 26;
+                out.push((b'a' + place) as char);
+            }
+            _ => out.push(c),
+        }
+    }
+    out
+}
+@checks
+check!(cipher("abc", 1), "bcd");
+check!(cipher("xyz", 3), "abc");
+check!(cipher("hello, crab!", 13), "uryyb, peno!");
+check!(cipher("A 1", 5), "A 1");
+@need .chars()
+@hint
+For `'a'..='z'` the place is `(c as u8 - b'a' + by) % 26`. Add `b'a'` again and make it a `char`. `String` has `.push(c)` for one character.
+@hint.th
+สำหรับ `'a'..='z'` ตำแหน่งคือ `(c as u8 - b'a' + by) % 26` แล้วบวก `b'a'` กลับและแปลงเป็น `char` ส่วน `String` มี `.push(c)` สำหรับอักขระเดียว
+
+#stage The fish market | ตลาดปลา
+@learn
+Real programs combine these tools: a struct that holds a map, with methods that keep it in order.
+@learn.th
+โปรแกรมจริงใช้เครื่องมือเหล่านี้ร่วมกัน: struct ที่ถือ map และมี method คอยดูแล
+@task
+Write `Market` around a `HashMap<String, u32>`. `new()` is empty. `deliver(&str, u32)` adds to the stock of a fish. `sell(&str, u32)` returns `true` and reduces the stock when there is enough, otherwise it changes nothing and returns `false`. `stock(&str)` returns the amount, 0 for unknown fish.
+@task.th
+เขียน `Market` ที่ห่อ `HashMap<String, u32>` โดย `new()` เริ่มจากว่าง `deliver(&str, u32)` เพิ่มสต็อกปลา `sell(&str, u32)` คืน `true` และลดสต็อกถ้ามีพอ ไม่อย่างนั้นไม่เปลี่ยนอะไรและคืน `false` ส่วน `stock(&str)` คืนจำนวน และเป็น 0 ถ้าไม่รู้จักปลานั้น
+@code
+use std::collections::HashMap;
+
+// struct Market and its impl go here
+@solution
+use std::collections::HashMap;
+
+struct Market {
+    fish: HashMap<String, u32>,
+}
+
+impl Market {
+    fn new() -> Self {
+        Self { fish: HashMap::new() }
+    }
+
+    fn deliver(&mut self, name: &str, amount: u32) {
+        *self.fish.entry(name.to_string()).or_insert(0) += amount;
+    }
+
+    fn sell(&mut self, name: &str, amount: u32) -> bool {
+        let left = self.stock(name);
+        if left < amount {
+            return false;
+        }
+        self.fish.insert(name.to_string(), left - amount);
+        true
+    }
+
+    fn stock(&self, name: &str) -> u32 {
+        match self.fish.get(name) {
+            Some(n) => *n,
+            None => 0,
+        }
+    }
+}
+@checks
+let mut m = Market::new();
+check!(m.stock("tuna"), 0);
+m.deliver("tuna", 5);
+m.deliver("tuna", 3);
+check!(m.stock("tuna"), 8, "stock after delivering 5 and 3");
+check!(m.sell("tuna", 6), true);
+check!(m.sell("tuna", 6), false);
+check!(m.stock("tuna"), 2, "stock after selling 6");
+check!(m.sell("eel", 1), false);
+@hint
+Write `stock` first with `get` and `match`. Then `sell` can ask `self.stock(name)`.
+@hint.th
+เขียน `stock` ก่อนด้วย `get` และ `match` แล้ว `sell` จะเรียก `self.stock(name)` ได้

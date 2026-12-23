@@ -1,0 +1,618 @@
+#more threads-easy-1
+So far your program was one worker who did one thing after another. A thread is a second worker. Your computer has several cores, so both can really work at the same moment.
+
+`thread::spawn` gets a closure, usually without parameters: `|| { … }`. It starts at once, and `main` goes on without waiting.
+
+```
+use std::thread;
+
+fn main() {
+    let cook = thread::spawn(|| {
+        for dish in ["soup", "rice"] {
+            println!("cooking {dish}");
+        }
+    });
+    cook.join().unwrap();
+    println!("dinner is ready");
+}
+// prints cooking soup
+// prints cooking rice
+// prints dinner is ready
+```
+
+When `main` ends, the whole program ends, and all threads with it, even in the middle of a sentence. `join` says: "I wait here until you are done."
+
+Without `join`, you cannot know which text comes first. It may be right a hundred times and wrong the next time. Such mistakes are the reason why many people are afraid of threads.
+
+Why `unwrap`? A thread may have panicked. `join` reports that as an `Err`.
+@th
+ที่ผ่านมาโปรแกรมเป็นคนงานคนเดียวที่ทำทีละอย่าง thread คือคนงานคนที่สอง คอมพิวเตอร์มีหลายคอร์ ทั้งสองจึงทำงานพร้อมกันได้จริง
+
+`thread::spawn` รับ closure ที่มักไม่มีพารามิเตอร์ คือ `|| { … }` มันเริ่มทันที และ `main` ทำต่อโดยไม่รอ
+
+[1]
+
+เมื่อ `main` จบ ทั้งโปรแกรมก็จบ รวมถึงทุก thread แม้จะพูดค้างอยู่กลางประโยค `join` บอกว่า "ฉันรอตรงนี้จนกว่าเธอจะเสร็จ"
+
+ถ้าไม่มี `join` จะไม่รู้เลยว่าข้อความไหนมาก่อน อาจถูกร้อยครั้งแล้วผิดในครั้งถัดไป ความผิดพลาดแบบนี้เองที่ทำให้หลายคนกลัว thread
+
+ทำไมต้องมี `unwrap` เพราะ thread อาจ panic ไป `join` จะรายงานเรื่องนี้เป็น `Err`
+
+#more threads-easy-2
+A thread is not only there to print something. The last expression in its closure is its answer, just as with any function. `join` brings you the answer.
+
+```
+use std::thread;
+
+fn main() {
+    let work = thread::spawn(|| {
+        let word = "abyss";
+        word.len() * 10
+    });
+    println!("counting...");
+    let answer = work.join().unwrap();
+    println!("{answer}");
+}
+// prints counting...
+// prints 50
+```
+
+Between `spawn` and `join`, `main` can do something else. This is where you win time. If you write `spawn(…).join()` directly one after the other, it works, but nobody has worked at the same time.
+
+Mind the `;`. If there is one behind the last expression in the closure, the answer is `()`, and Rust says: `expected u32, found ()`.
+
+`1..=100` includes the 100. `sum()` has to know the type. Here it learns it from the return type of your function, because the answer travels all the way back there.
+@th
+thread ไม่ได้มีไว้แค่พิมพ์อะไรออกมา นิพจน์สุดท้ายใน closure คือคำตอบของมันเหมือนฟังก์ชันทั่วไป แล้ว `join` นำคำตอบมาให้
+
+[1]
+
+ระหว่าง `spawn` กับ `join` ตัว `main` ทำอย่างอื่นได้ ตรงนี้แหละที่ประหยัดเวลา ถ้าเขียน `spawn(…).join()` ติดกันเลยก็ใช้ได้ แต่ไม่มีใครทำงานพร้อมกัน
+
+ระวัง `;` ถ้ามีอยู่หลังนิพจน์สุดท้ายใน closure คำตอบจะเป็น `()` แล้ว Rust จะบอกว่า `expected u32, found ()`
+
+`1..=100` รวม 100 ด้วย `sum()` ต้องรู้ชนิด ในที่นี้มันรู้จากชนิดที่ฟังก์ชันส่งกลับ เพราะคำตอบเดินทางกลับไปถึงตรงนั้น
+
+#more threads-easy-3
+Look at it with the eyes of the compiler. The thread runs on its own. Nobody can promise that `main` is still there when it reads `names`. So a loan is out of the question:
+
+```error E0373
+use std::thread;
+
+fn main() {
+    let depth = 40;
+    let h = thread::spawn(|| println!("{depth}"));
+    h.join().unwrap();
+}
+```
+
+`closure may outlive the current function`. You know this message from the closures you gave back. The solution is the same: `move`.
+
+"But I do call `join`!" That is true, but Rust looks only at the signature of `spawn`, and that demands something that can live for ever.
+
+After `move` the Vec belongs to the thread. `main` cannot use it any more. If both need it, make a clone before and move that one:
+
+```
+use std::thread;
+
+fn main() {
+    let names = vec!["Mia", "Bo"];
+    let copy = names.clone();
+    let h = thread::spawn(move || copy.len());
+    println!("{} {:?}", h.join().unwrap(), names); // prints 2 ["Mia", "Bo"]
+}
+```
+@th
+ลองมองด้วยสายตาคอมไพเลอร์ thread ทำงานของมันเอง ไม่มีใครรับประกันได้ว่า `main` ยังอยู่ตอนที่มันอ่าน `names` การยืมจึงใช้ไม่ได้:
+
+[1]
+
+`closure may outlive the current function` ข้อความนี้เคยเจอตอนส่ง closure กลับ ทางแก้ก็เหมือนกันคือ `move`
+
+"แต่ฉันเรียก `join` นะ" ก็จริง แต่ Rust ดูแค่บรรทัดแรกของ `spawn` ซึ่งต้องการของที่อยู่ได้ตลอดไป
+
+หลัง `move` ตัว Vec เป็นของ thread แล้ว `main` ใช้ไม่ได้อีก ถ้าต้องใช้ทั้งสองฝั่ง ให้ clone ไว้ก่อนแล้วย้ายตัวนั้นไป:
+
+[2]
+
+#more threads-easy-4
+`join` gives you one answer at the end. A channel lets a thread talk while it is working. Think of a pipe: you put something in at one end, and it comes out at the other in the same order.
+
+`mpsc` stands for *multiple producer, single consumer*: many may send, one receives. `tx` is short for the transmitter, `rx` for the receiver.
+
+```
+use std::sync::mpsc;
+use std::thread;
+
+fn main() {
+    let (tx, rx) = mpsc::channel();
+    thread::spawn(move || {
+        tx.send(3).unwrap();
+        tx.send(4).unwrap();
+    });
+    let a = rx.recv().unwrap();
+    let b = rx.recv().unwrap();
+    println!("{}", a + b); // prints 7
+}
+```
+
+`recv` waits until something arrives. So you do not need `join` here.
+
+What you send is moved. The sender has nothing left of it, and so two threads never hold the same thing.
+
+Both calls give a `Result`. `send` fails when the receiver is gone, `recv` when all senders are gone and nothing is left in the pipe.
+@th
+`join` ให้คำตอบเดียวตอนจบ ส่วน channel ให้ thread คุยได้ระหว่างทำงาน ให้นึกถึงท่อ ใส่ของที่ปลายหนึ่ง แล้วออกมาที่อีกปลายตามลำดับเดิม
+
+`mpsc` ย่อมาจาก *multiple producer, single consumer* คือส่งได้หลายคน รับคนเดียว `tx` คือตัวส่ง `rx` คือตัวรับ
+
+[1]
+
+`recv` รอจนกว่าจะมีอะไรมาถึง ตรงนี้จึงไม่ต้องใช้ `join`
+
+สิ่งที่ส่งจะถูกย้ายไป ผู้ส่งไม่มีอะไรเหลือ สอง thread จึงไม่เคยถือของชิ้นเดียวกัน
+
+ทั้งสองการเรียกให้ `Result` `send` ล้มเหลวเมื่อตัวรับหายไปแล้ว `recv` ล้มเหลวเมื่อตัวส่งหายไปทั้งหมดและไม่มีอะไรค้างในท่อ
+
+#more threads-easy-5
+Think of a changing room with one key. Whoever wants in takes the key and hangs it back afterwards. Whoever comes in between waits.
+
+In many languages the lock lies *beside* the data, and you can forget it. In Rust the data lies *inside* the lock. There is no way to it except through `lock()`.
+
+```
+use std::sync::Mutex;
+
+fn main() {
+    let list = Mutex::new(vec![1, 2]);
+    {
+        let mut inside = list.lock().unwrap();
+        inside.push(3);
+    }
+    println!("{:?}", list.lock().unwrap()); // prints [1, 2, 3]
+}
+```
+
+`lock()` gives you a *guard*. It behaves like a `&mut`, and when it is dropped, the lock opens. Here this happens at the `}`. If you write everything in one line, it happens at the `;`.
+
+To change a number behind a guard you need the `*`, as with `RefCell`. In fact a `Mutex` is the `RefCell` for threads. The difference is that it waits when somebody else is inside, instead of stopping the program.
+
+Why `unwrap`? If a thread panics while it holds the lock, the data may be half done. Rust marks the lock as *poisoned*, and `lock()` gives an `Err`.
+@th
+ให้นึกถึงห้องแต่งตัวที่มีกุญแจดอกเดียว ใครจะเข้าก็หยิบกุญแจไปแล้วแขวนคืนทีหลัง ใครมาระหว่างนั้นก็รอ
+
+ในหลายภาษา ล็อกวางอยู่ *ข้าง ๆ* ข้อมูล และเราลืมมันได้ ใน Rust ข้อมูลอยู่ *ข้างใน* ล็อก ไม่มีทางเข้าถึงนอกจากผ่าน `lock()`
+
+[1]
+
+`lock()` ให้ *guard* มา ซึ่งใช้เหมือน `&mut` เมื่อมันถูก drop ล็อกก็เปิด ในที่นี้คือตรง `}` ถ้าเขียนทั้งหมดในบรรทัดเดียวก็คือตรง `;`
+
+ถ้าจะแก้ตัวเลขที่อยู่หลัง guard ต้องใช้ `*` เหมือน `RefCell` ที่จริงแล้ว `Mutex` ก็คือ `RefCell` สำหรับ thread ต่างกันที่มันจะรอเมื่อมีคนอื่นอยู่ข้างใน แทนที่จะหยุดโปรแกรม
+
+ทำไมต้องมี `unwrap` ถ้า thread หนึ่ง panic ตอนถือล็อกอยู่ ข้อมูลอาจทำค้างไว้ครึ่งเดียว Rust จะทำเครื่องหมายล็อกว่า *poisoned* แล้ว `lock()` จะให้ `Err`
+
+#more threads-medium-1
+Two loops, and the reason for them is important. The first starts all the threads. The second collects the answers. If you wrote `join` into the first loop, each thread would have to finish before the next one starts, and nothing would run at the same time.
+
+```
+use std::thread;
+
+fn main() {
+    let words = vec!["sea", "coral"];
+    let mut handles = Vec::new();
+    for w in words {
+        handles.push(thread::spawn(move || w.to_uppercase()));
+    }
+    for h in handles {
+        println!("{}", h.join().unwrap());
+    }
+}
+// prints SEA
+// prints CORAL
+```
+
+Perhaps "CORAL" is ready first. That does not matter. You ask the first handle first and wait for it, so the order of the answers is certain.
+
+Every thread needs its own value, therefore `move`. The loop takes the list over with `for n in numbers`, so each `n` belongs to one turn of the loop.
+
+A thread costs a little when it starts, some thousandths of a second at most. For one multiplication it is not worth it. This is only practice. For real work, give each thread a large piece.
+@th
+มีสองลูป และเหตุผลสำคัญมาก ลูปแรกเริ่มทุก thread ลูปที่สองเก็บคำตอบ ถ้าใส่ `join` ในลูปแรก แต่ละ thread ต้องเสร็จก่อนที่ตัวต่อไปจะเริ่ม ก็จะไม่มีอะไรทำงานพร้อมกันเลย
+
+[1]
+
+"CORAL" อาจเสร็จก่อนก็ได้ แต่ไม่เป็นไร เราถาม handle แรกก่อนและรอมัน ลำดับของคำตอบจึงแน่นอน
+
+แต่ละ thread ต้องมีค่าของตัวเอง จึงต้องใช้ `move` ลูปรับลิสต์มาเป็นเจ้าของด้วย `for n in numbers` `n` แต่ละตัวจึงเป็นของรอบนั้น
+
+การเริ่ม thread มีค่าใช้จ่ายเล็กน้อย อย่างมากก็ไม่กี่ส่วนในพันของวินาที สำหรับการคูณครั้งเดียวไม่คุ้ม นี่เป็นแค่การฝึก งานจริงให้แบ่งชิ้นใหญ่ ๆ ให้แต่ละ thread
+
+#more threads-medium-2
+What goes wrong with `Rc`? Its counter is an ordinary number. If two threads add 1 at the same moment, both may read a 5 and both write a 6. One owner is lost, and the value might be cleaned up too early. Rust does not let it get that far:
+
+```error E0277
+use std::rc::Rc;
+use std::thread;
+
+fn main() {
+    let n = Rc::new(5);
+    thread::spawn(move || println!("{n}"));
+}
+```
+
+`Rc<i32> cannot be sent between threads safely`. Behind this message is the trait `Send`: "may move to another thread". Nearly all types have it, `Rc` does not.
+
+`Arc` is the *atomic* version. Its counter is changed in one step that nobody can interrupt. That is a bit slower, therefore both exist.
+
+The two halves have different jobs: `Arc` lets many threads own the value, `Mutex` lets one after the other change it.
+
+This line in the loop looks odd, but you will see it often:
+
+```text
+let count = Arc::clone(&count);
+```
+
+The new `count` hides the old one within this turn. The clone goes into the thread, and the original stays outside.
+
+In the task you only have to change the type. `Arc` lives in `std::sync`.
+@th
+`Rc` มีปัญหาอะไร ตัวนับของมันเป็นตัวเลขธรรมดา ถ้าสอง thread บวก 1 พร้อมกัน ทั้งคู่อาจอ่านได้ 5 แล้วเขียน 6 ทั้งคู่ เจ้าของหายไปหนึ่งคน และค่าอาจถูกเก็บกวาดเร็วเกินไป Rust ไม่ปล่อยให้ไปถึงขั้นนั้น:
+
+[1]
+
+`Rc<i32> cannot be sent between threads safely` เบื้องหลังข้อความนี้คือ trait `Send` ที่แปลว่า "ย้ายไป thread อื่นได้" เกือบทุกชนิดมีมัน แต่ `Rc` ไม่มี
+
+`Arc` คือแบบ *atomic* ตัวนับของมันเปลี่ยนในขั้นเดียวที่ไม่มีใครขัดจังหวะได้ ซึ่งช้ากว่านิดหน่อย จึงมีทั้งสองแบบ
+
+สองส่วนมีหน้าที่ต่างกัน `Arc` ให้หลาย thread เป็นเจ้าของค่าได้ `Mutex` ให้แก้ค่าได้ทีละคน
+
+บรรทัดนี้ในลูปดูแปลก แต่จะเห็นบ่อย:
+
+[2]
+
+`count` ตัวใหม่บังตัวเก่าไว้ในรอบนี้ ตัว clone เข้าไปใน thread ส่วนตัวจริงอยู่ข้างนอก
+
+ในภารกิจแค่เปลี่ยนชนิด `Arc` อยู่ใน `std::sync`
+
+#more threads-medium-3
+`recv()` in a loop would have a problem: when are you done? A `for` loop over the receiver knows it by itself. It takes one message after another, waits in between when necessary, and stops as soon as nobody can send any more.
+
+```
+use std::sync::mpsc;
+use std::thread;
+
+fn main() {
+    let (tx, rx) = mpsc::channel();
+    thread::spawn(move || {
+        for word in "all hands on deck".split(' ') {
+            tx.send(word).unwrap();
+        }
+    });
+    let mut letters = 0;
+    for word in rx {
+        letters += word.len();
+    }
+    println!("{letters}"); // prints 14
+}
+```
+
+How does the receiver find out that it is over? `tx` moved into the thread. When the closure ends, `tx` is dropped, and this closes the channel. So ownership does the work here, and no special "end" message is needed.
+
+That is why `move` matters twice here. Without it `tx` would stay outside, and the loop would wait for ever.
+
+Both sides work at the same time. While the thread produces the next value, the receiver already handles the last one.
+
+`rx.iter().sum()` is the short form of the loop.
+@th
+ถ้าใช้ `recv()` ในลูปจะมีปัญหาว่าเมื่อไรจึงจบ ลูป `for` กับตัวรับรู้เอง มันหยิบข้อความทีละอัน รอระหว่างนั้นถ้าจำเป็น แล้วหยุดทันทีที่ไม่มีใครส่งได้อีก
+
+[1]
+
+ตัวรับรู้ได้อย่างไรว่าจบแล้ว `tx` ย้ายเข้าไปใน thread เมื่อ closure จบ `tx` จะถูก drop แล้วช่องก็ปิด ความเป็นเจ้าของทำงานให้เราตรงนี้ ไม่ต้องมีข้อความพิเศษบอกว่า "จบ"
+
+`move` จึงสำคัญสองเท่าในด่านนี้ ถ้าไม่มี `tx` จะอยู่ข้างนอก แล้วลูปจะรอตลอดไป
+
+ทั้งสองฝั่งทำงานพร้อมกัน ระหว่างที่ thread สร้างค่าถัดไป ตัวรับก็จัดการค่าก่อนหน้าอยู่แล้ว
+
+`rx.iter().sum()` เป็นรูปย่อของลูปนี้
+
+#more threads-medium-4
+`thread::spawn` may not borrow, because nobody knows when the thread ends. A scope knows it: at its closing bracket it waits for all the threads that were started in it. So a loan is safe again.
+
+```
+use std::thread;
+
+fn main() {
+    let words = vec!["low", "tide"];
+    let mut a = 0;
+    let mut b = 0;
+    thread::scope(|s| {
+        s.spawn(|| a = words[0].len());
+        s.spawn(|| b = words[1].len());
+    });
+    println!("{a} {b} {}", words.len()); // prints 3 4 2
+}
+```
+
+Both threads read `words`, and each writes to its own variable. The normal rules hold: many `&` or one `&mut`, only across threads now. If both wrote to `a`, the program would not compile.
+
+You start them with `s.spawn`, not with `thread::spawn`. The `s` is the scope.
+
+For the array you need two `&mut` at once. `&mut values[..middle]` and `&mut values[middle..]` would be two loans of the same thing. `split_at_mut(middle)` gives you both halves in one go and guarantees that they do not overlap.
+
+`fill(1)` writes the same value into every place of a slice.
+@th
+`thread::spawn` ยืมไม่ได้ เพราะไม่มีใครรู้ว่า thread จะจบเมื่อไร แต่ scope รู้ เพราะตรงวงเล็บปิดมันรอทุก thread ที่เริ่มในนั้น การยืมจึงปลอดภัยอีกครั้ง
+
+[1]
+
+ทั้งสอง thread อ่าน `words` และแต่ละตัวเขียนลงตัวแปรของตัวเอง กฎปกติยังใช้อยู่ คือ `&` หลายตัวหรือ `&mut` ตัวเดียว เพียงแต่คราวนี้ข้าม thread ถ้าทั้งคู่เขียนลง `a` โปรแกรมจะไม่คอมไพล์
+
+เริ่มด้วย `s.spawn` ไม่ใช่ `thread::spawn` ตัว `s` คือ scope
+
+สำหรับ array ต้องมี `&mut` สองตัวพร้อมกัน `&mut values[..middle]` กับ `&mut values[middle..]` จะเป็นการยืมของชิ้นเดียวสองครั้ง `split_at_mut(middle)` ให้ทั้งสองครึ่งในครั้งเดียวและรับประกันว่าไม่ทับกัน
+
+`fill(1)` เขียนค่าเดียวกันลงทุกช่องของ slice
+
+#more threads-medium-5
+Count the senders. Before the loop there is one, the original `tx`. In every turn a clone is added and moved into its thread. When the three threads are done, their clones are gone. But the original still lives in `main`, and it lives until the end of `main`.
+
+The receiver thinks: "There is still a sender, so something may come." And `main` thinks: "I go on when the receiver is done." Both wait, and nothing happens.
+
+You cannot see such a mistake in an error message. The program simply stands still. When a program with channels hangs, ask first: "Who still has a `tx`?"
+
+```
+use std::sync::mpsc;
+
+fn main() {
+    let (tx, rx) = mpsc::channel();
+    let second = tx.clone();
+    tx.send(1).unwrap();
+    second.send(2).unwrap();
+    drop(tx);
+    drop(second);
+    println!("{:?}", rx.iter().collect::<Vec<i32>>()); // prints [1, 2]
+}
+```
+
+What has been sent already is not lost when a sender goes. It is still in the pipe.
+
+Where must the line stand? After the loop, because the loop still needs `tx` for cloning. And before the receiving, because that is where the waiting begins.
+
+The answers may come in any order, therefore the `sort()` in the program.
+@th
+ลองนับตัวส่ง ก่อนเข้าลูปมีหนึ่งตัวคือ `tx` ตัวจริง ทุกรอบเพิ่ม clone หนึ่งตัวแล้วย้ายเข้า thread ของมัน พอทั้งสาม thread เสร็จ ตัว clone ก็หายไป แต่ตัวจริงยังอยู่ใน `main` และจะอยู่จน `main` จบ
+
+ตัวรับคิดว่า "ยังมีตัวส่งอยู่ อาจมีอะไรมาอีก" ส่วน `main` คิดว่า "ฉันจะทำต่อเมื่อตัวรับเสร็จ" ทั้งคู่รอ แล้วก็ไม่มีอะไรเกิดขึ้น
+
+ความผิดพลาดแบบนี้ไม่มีข้อความ error ให้เห็น โปรแกรมแค่ค้างอยู่เฉย ๆ ถ้าโปรแกรมที่ใช้ channel ค้าง ให้ถามก่อนเลยว่า "ใครยังถือ `tx` อยู่"
+
+[1]
+
+สิ่งที่ส่งไปแล้วไม่หายเมื่อตัวส่งหายไป มันยังอยู่ในท่อ
+
+บรรทัดนี้ต้องอยู่ตรงไหน หลังลูป เพราะลูปยังต้องใช้ `tx` เพื่อ clone และก่อนการรับ เพราะการรอเริ่มตรงนั้น
+
+คำตอบอาจมาในลำดับไหนก็ได้ โปรแกรมจึงมี `sort()`
+
+#more threads-hard-1
+This is the most common pattern of all: split, calculate, put together. It fits whenever the parts do not depend on each other.
+
+`chunks` splits a slice without copying anything. The last piece may be shorter:
+
+```
+let list = [1, 2, 3, 4, 5];
+for part in list.chunks(2) {
+    println!("{part:?}");
+}
+// prints [1, 2]
+// prints [3, 4]
+// prints [5]
+```
+
+The scope may borrow, so each thread gets its piece as a `&[u64]`. Why is there still a `move` in front of the closure? It moves the *reference* `chunk`, a tiny value, into the thread. Without it the closure would borrow the loop variable, which is gone after each turn.
+
+Then the two steps from the stage with the crew: first start all of them and remember the handles, then ask for all the answers. As a chain: `handles.into_iter().map(|h| h.join().unwrap()).sum()`.
+
+Beware of a trap. If you write `values.chunks(1000).map(|c| s.spawn(…)).map(|h| h.join()…).sum()` in one chain, it runs one after another, because iterators are lazy: each item goes through the whole chain first. The Vec in between is necessary.
+
+A scope also hands on the value of its closure, so the sum can come out directly.
+@th
+นี่คือรูปแบบที่พบบ่อยที่สุด คือแบ่ง คำนวณ แล้วรวม ใช้ได้เมื่อแต่ละส่วนไม่ขึ้นต่อกัน
+
+`chunks` แบ่ง slice โดยไม่คัดลอกอะไร ชิ้นสุดท้ายอาจสั้นกว่า:
+
+[1]
+
+scope ให้ยืมได้ แต่ละ thread จึงได้ชิ้นของตัวเองเป็น `&[u64]` แล้วทำไมยังมี `move` หน้า closure มันย้าย *reference* `chunk` ซึ่งเป็นค่าเล็ก ๆ เข้าไปใน thread ถ้าไม่มี closure จะยืมตัวแปรของลูป ซึ่งหายไปหลังแต่ละรอบ
+
+จากนั้นเป็นสองขั้นแบบด่านที่มีทั้งทีม คือเริ่มทั้งหมดก่อนแล้วจำ handle ไว้ แล้วค่อยถามคำตอบทั้งหมด เขียนเป็นสายโซ่ได้ว่า `handles.into_iter().map(|h| h.join().unwrap()).sum()`
+
+ระวังกับดัก ถ้าเขียน `values.chunks(1000).map(|c| s.spawn(…)).map(|h| h.join()…).sum()` ในสายเดียว มันจะทำทีละชิ้น เพราะ iterator ขี้เกียจ ของแต่ละชิ้นจะผ่านทั้งสายก่อน จึงต้องมี Vec คั่นกลาง
+
+scope ส่งค่าของ closure ต่อออกมาด้วย ผลรวมจึงออกมาได้โดยตรง
+
+#more threads-hard-2
+Follow the key. `pay` takes it (`pearls` is the guard) and keeps it until the end of the function. Then it calls `log`, and `log` wants the same key. But that is in the pocket of `pay`, which waits for `log`. Nobody moves again.
+
+Rust protects you from data races, but not from this. A program that waits is not wrong in the eyes of the compiler.
+
+The solution is to give the lock back before you call something else:
+
+```
+use std::sync::Mutex;
+
+fn main() {
+    let list = Mutex::new(vec![1]);
+    let len = {
+        let mut guard = list.lock().unwrap();
+        guard.push(2);
+        guard.len()
+    };
+    println!("{len} {:?}", list.lock().unwrap()); // prints 2 [1, 2]
+}
+```
+
+At the `}` of the block the guard is gone. `drop(guard)` does the same without a block. A single line such as `*m.lock().unwrap() += 1;` opens the lock again at its `;`.
+
+Two rules help you to avoid deadlocks:
+
+- Hold a lock as briefly as possible, and call no foreign functions while you do.
+- If you need several locks, take them in the same order everywhere.
+@th
+ให้ตามกุญแจไป `pay` หยิบไป (`pearls` คือ guard) และถือไว้จนจบฟังก์ชัน แล้วมันเรียก `log` ซึ่งต้องการกุญแจดอกเดียวกัน แต่กุญแจอยู่ในกระเป๋าของ `pay` ที่กำลังรอ `log` อยู่ ไม่มีใครขยับได้อีก
+
+Rust ป้องกัน data race ให้ แต่ไม่ได้ป้องกันเรื่องนี้ ในสายตาคอมไพเลอร์ โปรแกรมที่กำลังรอไม่ได้ผิดอะไร
+
+ทางแก้คือคืนล็อกก่อนเรียกอย่างอื่น:
+
+[1]
+
+ตรง `}` ของบล็อก guard หายไปแล้ว `drop(guard)` ทำแบบเดียวกันโดยไม่ต้องมีบล็อก บรรทัดเดียวอย่าง `*m.lock().unwrap() += 1;` จะเปิดล็อกที่ `;` ของมัน
+
+กฎสองข้อช่วยเลี่ยง deadlock:
+
+- ถือล็อกให้สั้นที่สุด และอย่าเรียกฟังก์ชันอื่นระหว่างนั้น
+- ถ้าต้องใช้หลายล็อก ให้หยิบตามลำดับเดียวกันทุกที่
+
+#more threads-hard-3
+A `Mutex` lets in one at a time, even if all of them only want to look. With a list that a hundred threads read and one changes now and then, that is a pity. A `RwLock` has two doors:
+
+- `read()` lets in as many as you like, as long as nobody writes.
+- `write()` waits until everybody is out, and then lets in exactly one.
+
+```
+use std::sync::RwLock;
+
+fn main() {
+    let word = RwLock::new(String::from("tide"));
+    {
+        let a = word.read().unwrap();
+        let b = word.read().unwrap();
+        println!("{a} {b}"); // prints tide tide
+    }
+    word.write().unwrap().push_str(" pool");
+    println!("{}", word.read().unwrap()); // prints tide pool
+}
+```
+
+These are the borrowing rules once more: many `&` or one `&mut`.
+
+Both of your methods have only `&self`, `add` too. The lock makes the change possible from inside, as with `RefCell`. This is exactly what is needed for sharing between threads.
+
+For `add` you know the pattern with `entry(…).or_insert(0)`. The map owns its keys, so make a `String` out of the `&str`.
+
+In `get`, copy the number out before the guard goes. `.copied()` turns an `Option<&u32>` into an `Option<u32>`, which no longer borrows from the map.
+@th
+`Mutex` ให้เข้าทีละคน แม้ทุกคนแค่อยากดู ถ้ามีรายการที่ร้อย thread อ่านและมีคนแก้นาน ๆ ครั้ง ก็น่าเสียดาย `RwLock` มีสองประตู:
+
+- `read()` ให้เข้ากี่คนก็ได้ ตราบใดที่ไม่มีใครเขียน
+- `write()` รอจนทุกคนออก แล้วให้เข้าแค่คนเดียว
+
+[1]
+
+นี่คือกฎการยืมอีกครั้ง คือ `&` หลายตัวหรือ `&mut` ตัวเดียว
+
+เมธอดทั้งสองของคุณมีแค่ `&self` แม้แต่ `add` ล็อกทำให้แก้จากข้างในได้เหมือน `RefCell` และนี่คือสิ่งที่ต้องใช้เวลาแบ่งกันระหว่าง thread
+
+สำหรับ `add` รู้จักรูปแบบ `entry(…).or_insert(0)` แล้ว map เป็นเจ้าของกุญแจ จึงต้องทำ `String` จาก `&str`
+
+ใน `get` ให้คัดลอกตัวเลขออกมาก่อนที่ guard จะหายไป `.copied()` เปลี่ยน `Option<&u32>` เป็น `Option<u32>` ซึ่งไม่ได้ยืมจาก map แล้ว
+
+#more threads-hard-4
+Instead of letting everybody into the storeroom, you put one person behind a counter. Whoever wants something hands in a note. The person works through the notes in order, and nobody else ever touches the shelves.
+
+There is a saying for it: *do not communicate by sharing memory, share memory by communicating*.
+
+But how does an answer come back? You put an envelope with your address into the note. In code this is a second channel, whose `tx` you send along:
+
+```
+use std::sync::mpsc::{self, Sender};
+use std::thread;
+
+struct Question {
+    word: &'static str,
+    reply: Sender<usize>,
+}
+
+fn main() {
+    let (tx, rx) = mpsc::channel::<Question>();
+    thread::spawn(move || {
+        for q in rx {
+            q.reply.send(q.word.len()).unwrap();
+        }
+    });
+    let (reply, answer) = mpsc::channel();
+    tx.send(Question { word: "kraken", reply }).unwrap();
+    println!("{}", answer.recv().unwrap()); // prints 6
+}
+```
+
+The worker is a `for` loop over its messages with a `match` inside. `total` is an ordinary `mut` variable, because it belongs to one thread alone.
+
+It stops by itself when the last sender is gone. So you do not need a message for "stop".
+
+Messages from one sender stay in order. If you send `Add(2)` and then `Report`, the 2 is already included.
+@th
+แทนที่จะให้ทุกคนเข้าห้องเก็บของ เราให้คนหนึ่งยืนหลังเคาน์เตอร์ ใครอยากได้อะไรก็ยื่นใบสั่ง คนนั้นทำตามใบสั่งทีละใบ และไม่มีใครอื่นแตะชั้นวางเลย
+
+มีคำกล่าวว่า *do not communicate by sharing memory, share memory by communicating* คืออย่าคุยกันด้วยการใช้หน่วยความจำร่วม ให้แบ่งกันใช้ด้วยการคุยกัน
+
+แล้วคำตอบกลับมาอย่างไร ให้แนบซองจดหมายที่มีที่อยู่ของเราไปกับใบสั่ง ในโค้ดคือ channel ที่สองที่เราส่ง `tx` ของมันไปด้วย:
+
+[1]
+
+คนงานคือลูป `for` ที่วนรับข้อความและมี `match` ข้างใน `total` เป็นตัวแปร `mut` ธรรมดา เพราะเป็นของ thread เดียว
+
+มันหยุดเองเมื่อตัวส่งตัวสุดท้ายหายไป จึงไม่ต้องมีข้อความสั่งให้ "หยุด"
+
+ข้อความจากผู้ส่งคนเดียวกันอยู่ตามลำดับ ถ้าส่ง `Add(2)` แล้วส่ง `Report` เลข 2 จะรวมอยู่แล้ว
+
+#more threads-hard-5
+You are nearly at the bottom. Make a plan first:
+
+- A queue: the items together with their numbers, in a `Mutex`.
+- A list for the results, also in a `Mutex`.
+- A scope with `workers` threads. Each one runs a `loop`: take one, work, put the result down. When the queue is empty: `break`.
+- At the end sort by the number and throw the numbers away.
+
+An iterator in a `Mutex` is a wonderful queue. Whoever holds the lock calls `next()`:
+
+```
+use std::sync::Mutex;
+
+fn main() {
+    let queue = Mutex::new(vec!["net", "oar"].into_iter().enumerate());
+    let first = queue.lock().unwrap().next();
+    let second = queue.lock().unwrap().next();
+    let third = queue.lock().unwrap().next();
+    println!("{first:?} {second:?} {third:?}");
+}
+// prints Some((0, "net")) Some((1, "oar")) None
+```
+
+The most important line is the one with `next()`. Give it a line of its own with a `;`, so that the lock opens again *before* `f` starts. In `while let Some(…) = queue.lock().unwrap().next()` the lock would be held during the whole work. Everything would still be correct, but only one thread at a time would work.
+
+Now the types. `f` is used by several threads at once, so it needs `Sync`. Items and results travel between threads, so `T` and `R` need `Send`. If you leave one out, the compiler tells you which.
+
+After the scope all threads are done. `results.into_inner().unwrap()` takes the Vec out of the lock.
+
+Libraries such as *rayon* do the same thing at their core. After this stage you know how they work.
+@th
+เกือบถึงก้นทะเลแล้ว ให้วางแผนก่อน:
+
+- คิว: ของแต่ละชิ้นพร้อมหมายเลข อยู่ใน `Mutex`
+- รายการสำหรับผลลัพธ์ อยู่ใน `Mutex` เช่นกัน
+- scope ที่มี thread จำนวน `workers` แต่ละตัววน `loop` คือหยิบหนึ่งชิ้น ทำงาน วางผลลัพธ์ ถ้าคิวว่างก็ `break`
+- ตอนจบเรียงตามหมายเลข แล้วทิ้งหมายเลขไป
+
+iterator ที่อยู่ใน `Mutex` เป็นคิวที่ดีมาก ใครถือล็อกก็เรียก `next()`:
+
+[1]
+
+บรรทัดที่สำคัญที่สุดคือบรรทัดที่มี `next()` ให้มันมีบรรทัดของตัวเองที่จบด้วย `;` ล็อกจะได้เปิด *ก่อน* ที่ `f` จะเริ่ม ถ้าใช้ `while let Some(…) = queue.lock().unwrap().next()` ล็อกจะถูกถือไว้ตลอดการทำงาน ผลลัพธ์ยังถูกอยู่ แต่จะมีแค่ thread เดียวที่ทำงานได้ในแต่ละครั้ง
+
+ทีนี้เรื่องชนิด `f` ถูกใช้โดยหลาย thread พร้อมกัน จึงต้องมี `Sync` ของกับผลลัพธ์เดินทางข้าม thread `T` กับ `R` จึงต้องมี `Send` ถ้าลืมตัวไหนคอมไพเลอร์จะบอก
+
+หลังจบ scope ทุก thread เสร็จแล้ว `results.into_inner().unwrap()` เอา Vec ออกมาจากล็อก
+
+ไลบรารีอย่าง *rayon* มีแก่นเป็นเรื่องเดียวกันนี้ ผ่านด่านนี้แล้วคุณจะรู้ว่ามันทำงานอย่างไร

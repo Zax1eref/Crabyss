@@ -1,0 +1,820 @@
+key: pointers
+title: Smart pointers & trait objects | smart pointer และ trait object
+blurb: Boxes, shared owners, and lists that hold many different types. | กล่อง เจ้าของร่วม และรายการที่เก็บได้หลาย type
+book: Chapters 15 and 17
+link: https://doc.rust-lang.org/book/ch15-00-smart-pointers.html
+
+#stage In a box | ในกล่อง
+@learn
+`Box::new(x)` puts a value on the heap and gives you a pointer that owns it. `*` reaches the value, as with a reference. When the box goes, the value goes too.
+@learn.th
+`Box::new(x)` วางค่าไว้บน heap แล้วให้ pointer ที่เป็นเจ้าของมัน ใช้ `*` เข้าถึงค่าได้เหมือน reference เมื่อกล่องหายไป ค่าก็หายไปด้วย
+@task
+Put 20 in a box called `a`, then print the sum of what is inside `a` and `b`.
+@task.th
+ใส่ 20 ลงในกล่องชื่อ `a` แล้วพิมพ์ผลรวมของสิ่งที่อยู่ใน `a` และ `b`
+@code
+fn main() {
+    let a = 20;
+    let b = Box::new(22);
+    println!("{}", a + b);
+}
+@solution
+fn main() {
+    let a = Box::new(20);
+    let b = Box::new(22);
+    println!("{}", *a + *b);
+}
+@output
+42
+@need Box::new(20) ;; *b
+@hint
+Take both numbers out with `*`: `*a + *b`.
+@hint.th
+หยิบตัวเลขออกมาด้วย `*`: `*a + *b`
+
+#stage A type inside itself | type ที่มีตัวเองข้างใน
+@learn
+A type that contains itself would need endless space. A `Box` has a fixed size, whatever it points to, so it breaks the circle.
+@learn.th
+type ที่มีตัวเองอยู่ข้างในต้องใช้พื้นที่ไม่สิ้นสุด แต่ `Box` มีขนาดตายตัวไม่ว่าจะชี้ไปหาอะไร จึงตัดวงจรนี้ได้
+@task
+Fix the enum so it compiles. Do not change the variants' names.
+@task.th
+แก้ enum ให้คอมไพล์ผ่าน โดยไม่เปลี่ยนชื่อ variant
+@code
+enum Chain {
+    Link(i32, Chain),
+    End,
+}
+
+use Chain::*;
+
+fn main() {
+    let chain = Link(1, Box::new(Link(2, Box::new(End))));
+    if let Link(n, _) = chain {
+        println!("starts with {n}");
+    }
+}
+@solution
+enum Chain {
+    Link(i32, Box<Chain>),
+    End,
+}
+
+use Chain::*;
+
+fn main() {
+    let chain = Link(1, Box::new(Link(2, Box::new(End))));
+    if let Link(n, _) = chain {
+        println!("starts with {n}");
+    }
+}
+@output
+starts with 1
+@need Box<Chain>
+@hint
+The type of the box is `Box<Chain>`.
+@hint.th
+type ของกล่องคือ `Box<Chain>`
+
+#stage Last words | คำสุดท้าย
+@learn
+The trait `Drop` runs your code when a value goes away. It is used to close files or connections. Values are dropped in the reverse order they were made.
+
+To drop one earlier, call `drop(value)`.
+@learn.th
+trait `Drop` ให้โค้ดของเราทำงานตอนค่าหายไป ใช้ปิดไฟล์หรือการเชื่อมต่อ ค่าจะถูกทิ้งในลำดับกลับกับที่สร้าง
+
+ถ้าจะทิ้งก่อนให้เรียก `drop(value)`
+@task
+Make the lamp print `lamp off` when it is dropped, and drop it before `main ends` is printed.
+@task.th
+ให้โคมไฟพิมพ์ `lamp off` ตอนถูกทิ้ง และทิ้งมันก่อนจะพิมพ์ `main ends`
+@code
+struct Lamp;
+
+impl Drop for Lamp {
+    fn drop(&mut self) {
+
+    }
+}
+
+fn main() {
+    let lamp = Lamp;
+    println!("lamp on");
+
+    println!("main ends");
+}
+@solution
+struct Lamp;
+
+impl Drop for Lamp {
+    fn drop(&mut self) {
+        println!("lamp off");
+    }
+}
+
+fn main() {
+    let lamp = Lamp;
+    println!("lamp on");
+    drop(lamp);
+    println!("main ends");
+}
+@output
+lamp on
+lamp off
+main ends
+@need drop(lamp)
+@hint
+A `println!` inside `fn drop`, and `drop(lamp);` between the two lines in `main`.
+@hint.th
+ใส่ `println!` ใน `fn drop` และ `drop(lamp);` ระหว่างสองบรรทัดใน `main`
+
+#stage Shared owners | เจ้าของร่วม
+@learn
+Sometimes a value needs several owners. `Rc::new(x)` counts them. `Rc::clone(&a)` adds an owner without copying the value. The last one to go cleans up.
+
+`Rc::strong_count(&a)` is the number of owners.
+@learn.th
+บางครั้งค่าหนึ่งต้องมีเจ้าของหลายคน `Rc::new(x)` คอยนับให้ `Rc::clone(&a)` เพิ่มเจ้าของโดยไม่คัดลอกค่า คนสุดท้ายที่ไปจะเก็บกวาดให้
+
+`Rc::strong_count(&a)` คือจำนวนเจ้าของ
+@task
+Let both crabs own the same reef.
+@task.th
+ให้ปูทั้งสองตัวเป็นเจ้าของแนวปะการังเดียวกัน
+@code
+use std::rc::Rc;
+
+struct Crab {
+    reef: Rc<String>,
+}
+
+fn main() {
+    let reef = Rc::new(String::from("Blue Reef"));
+    let a = Crab { reef: reef };
+    let b = Crab { reef: reef };
+    println!("{} and {}", a.reef, b.reef);
+    println!("{} owners", Rc::strong_count(&reef));
+}
+@solution
+use std::rc::Rc;
+
+struct Crab {
+    reef: Rc<String>,
+}
+
+fn main() {
+    let reef = Rc::new(String::from("Blue Reef"));
+    let a = Crab { reef: Rc::clone(&reef) };
+    let b = Crab { reef: Rc::clone(&reef) };
+    println!("{} and {}", a.reef, b.reef);
+    println!("{} owners", Rc::strong_count(&reef));
+}
+@output
+Blue Reef and Blue Reef
+3 owners
+@need clone
+@hint
+`Crab { reef: Rc::clone(&reef) }` for both. The variable `reef` is the third owner.
+@hint.th
+`Crab { reef: Rc::clone(&reef) }` ทั้งสองตัว ส่วนตัวแปร `reef` คือเจ้าของคนที่สาม
+
+#stage Change from inside | แก้จากข้างใน
+@learn
+`RefCell` lets you change a value through a plain `&`. The borrowing rules still hold, but they are checked while the program runs.
+
+- `cell.borrow()` to look
+- `cell.borrow_mut()` to change
+@learn.th
+`RefCell` ให้แก้ค่าผ่าน `&` ธรรมดาได้ กฎการยืมยังอยู่ครบ แต่ตรวจตอนโปรแกรมรันแทน
+
+- `cell.borrow()` เพื่อดู
+- `cell.borrow_mut()` เพื่อแก้
+@task
+Complete `visit`, so it counts up although it only has `&self`.
+@task.th
+เติม `visit` ให้นับเพิ่มได้ แม้จะมีแค่ `&self`
+@code
+use std::cell::RefCell;
+
+struct Page {
+    visits: RefCell<u32>,
+}
+
+impl Page {
+    fn visit(&self) {
+
+    }
+}
+@solution
+use std::cell::RefCell;
+
+struct Page {
+    visits: RefCell<u32>,
+}
+
+impl Page {
+    fn visit(&self) {
+        *self.visits.borrow_mut() += 1;
+    }
+}
+@checks
+let page = Page { visits: RefCell::new(0) };
+page.visit();
+page.visit();
+check!(*page.visits.borrow(), 2);
+@need .borrow_mut() ;; &self
+@hint
+`*self.visits.borrow_mut() += 1;`
+@hint.th
+`*self.visits.borrow_mut() += 1;`
+
+#stage Many types, one list | หลาย type รายการเดียว
+@learn
+`Box<dyn Speak>` is a **trait object**: a box with *some* type that has the trait `Speak`. Which one is decided while the program runs. So one Vec can hold crabs and whales together.
+@learn.th
+`Box<dyn Speak>` คือ **trait object**: กล่องที่มี type *อะไรสักอย่าง* ที่มี trait `Speak` จะเป็นตัวไหนรู้กันตอนรัน Vec เดียวจึงเก็บทั้งปูและวาฬได้
+@task
+Return a Vec with a `Crab` and then a `Whale`.
+@task.th
+คืน Vec ที่มี `Crab` แล้วตามด้วย `Whale`
+@code
+trait Speak {
+    fn speak(&self) -> &'static str;
+}
+
+struct Crab;
+struct Whale;
+
+impl Speak for Crab {
+    fn speak(&self) -> &'static str { "click" }
+}
+
+impl Speak for Whale {
+    fn speak(&self) -> &'static str { "ooo" }
+}
+
+fn crew() -> Vec<Box<dyn Speak>> {
+
+}
+@solution
+trait Speak {
+    fn speak(&self) -> &'static str;
+}
+
+struct Crab;
+struct Whale;
+
+impl Speak for Crab {
+    fn speak(&self) -> &'static str { "click" }
+}
+
+impl Speak for Whale {
+    fn speak(&self) -> &'static str { "ooo" }
+}
+
+fn crew() -> Vec<Box<dyn Speak>> {
+    vec![Box::new(Crab), Box::new(Whale)]
+}
+@checks
+let sounds: Vec<&str> = crew().iter().map(|a| a.speak()).collect();
+check!(sounds, vec!["click", "ooo"], "what the crew says");
+@hint
+`vec![Box::new(Crab), Box::new(Whale)]`
+@hint.th
+`vec![Box::new(Crab), Box::new(Whale)]`
+
+#stage Walk the chain | เดินตามโซ่
+@learn
+Types that contain themselves are often handled by functions that call themselves. This is **recursion**: deal with this link, and let the same function do the rest.
+@learn.th
+type ที่มีตัวเองข้างใน มักใช้ฟังก์ชันที่เรียกตัวเอง เรียกว่า **recursion**: จัดการข้อนี้ แล้วให้ฟังก์ชันเดียวกันทำส่วนที่เหลือ
+@task
+Return the sum of all numbers in the chain.
+@task.th
+คืนผลรวมของตัวเลขทั้งหมดในโซ่
+@code
+enum Chain {
+    Link(i32, Box<Chain>),
+    End,
+}
+
+fn sum(chain: &Chain) -> i32 {
+    match chain {
+        Chain::Link(n, rest) => *n,
+        Chain::End => 0,
+    }
+}
+@solution
+enum Chain {
+    Link(i32, Box<Chain>),
+    End,
+}
+
+fn sum(chain: &Chain) -> i32 {
+    match chain {
+        Chain::Link(n, rest) => n + sum(rest),
+        Chain::End => 0,
+    }
+}
+@checks
+use Chain::*;
+check!(sum(&End), 0);
+check!(sum(&Link(5, Box::new(End))), 5);
+check!(sum(&Link(1, Box::new(Link(2, Box::new(Link(3, Box::new(End))))))), 6);
+@need sum(rest)
+@hint
+Add the sum of the rest: `n + sum(rest)`.
+@hint.th
+บวกผลรวมของส่วนที่เหลือ: `n + sum(rest)`
+
+#stage Follow your pointer | ให้ * ใช้กับ type เรา
+@learn
+The trait `Deref` decides what `*x` means. With it your own type acts like a pointer, and method calls pass through to what is inside.
+
+```
+impl Deref for Shell {
+    type Target = String;
+    fn deref(&self) -> &String { &self.0 }
+}
+```
+@learn.th
+trait `Deref` กำหนดว่า `*x` หมายถึงอะไร เมื่อมีแล้ว type ของเราจะทำตัวเหมือน pointer และการเรียก method จะส่งผ่านไปถึงของข้างใน
+
+```
+impl Deref for Shell {
+    type Target = String;
+    fn deref(&self) -> &String { &self.0 }
+}
+```
+@task
+Implement `Deref` for `Locker<T>`, with `T` as the target.
+@task.th
+implement `Deref` ให้ `Locker<T>` โดยมี `T` เป็นเป้าหมาย
+@code
+use std::ops::Deref;
+
+struct Locker<T>(T);
+
+// impl Deref ...
+@solution
+use std::ops::Deref;
+
+struct Locker<T>(T);
+
+impl<T> Deref for Locker<T> {
+    type Target = T;
+
+    fn deref(&self) -> &T {
+        &self.0
+    }
+}
+@checks
+check!(*Locker(5), 5);
+let l = Locker(String::from("mask"));
+check!(l.len(), 4);
+@need impl<T> Deref for Locker<T>
+@hint
+`type Target = T;` and `fn deref(&self) -> &T { &self.0 }`.
+@hint.th
+`type Target = T;` และ `fn deref(&self) -> &T { &self.0 }`
+
+#stage Shared and changing | ใช้ร่วมและแก้ได้
+@learn
+`Rc<RefCell<T>>` combines both: many owners, and each of them can change the value. You will see this pair often.
+@learn.th
+`Rc<RefCell<T>>` รวมทั้งสองอย่าง: มีเจ้าของหลายคน และทุกคนแก้ค่าได้ คู่นี้จะเจอบ่อย
+@task
+Both divers share one tank. `breathe(n)` takes `n` from it.
+@task.th
+นักดำน้ำสองคนใช้ถังเดียวกัน `breathe(n)` ใช้อากาศจากถังไป `n`
+@code
+use std::cell::RefCell;
+use std::rc::Rc;
+
+struct Diver {
+    tank: Rc<RefCell<i32>>,
+}
+
+impl Diver {
+    fn breathe(&self, n: i32) {
+
+    }
+}
+
+fn team(air: i32) -> (Diver, Diver) {
+
+}
+@solution
+use std::cell::RefCell;
+use std::rc::Rc;
+
+struct Diver {
+    tank: Rc<RefCell<i32>>,
+}
+
+impl Diver {
+    fn breathe(&self, n: i32) {
+        *self.tank.borrow_mut() -= n;
+    }
+}
+
+fn team(air: i32) -> (Diver, Diver) {
+    let tank = Rc::new(RefCell::new(air));
+    (Diver { tank: Rc::clone(&tank) }, Diver { tank })
+}
+@checks
+let (a, b) = team(100);
+a.breathe(30);
+b.breathe(20);
+check!(*a.tank.borrow(), 50, "a sees the shared tank");
+check!(*b.tank.borrow(), 50, "b sees the shared tank");
+@need Rc::new(RefCell::new(
+@hint
+In `team`: `let tank = Rc::new(RefCell::new(air));`, one diver gets a clone, the other the original.
+@hint.th
+ใน `team`: `let tank = Rc::new(RefCell::new(air));` คนหนึ่งได้ clone อีกคนได้ตัวเดิม
+
+#stage Choose while running | เลือกตอนรัน
+@learn
+`-> impl Trait` can return only one type. When different branches return different types, you need `-> Box<dyn Trait>`.
+@learn.th
+`-> impl Trait` คืนได้แค่ type เดียว ถ้าแต่ละทางคืนคนละ type ต้องใช้ `-> Box<dyn Trait>`
+@task
+Return `Fins` for `"swim"`, `Legs` for `"walk"` and `None` for anything else.
+@task.th
+คืน `Fins` เมื่อเป็น `"swim"` คืน `Legs` เมื่อเป็น `"walk"` นอกนั้นคืน `None`
+@code
+trait Move {
+    fn speed(&self) -> u32;
+}
+
+struct Fins;
+struct Legs;
+
+impl Move for Fins {
+    fn speed(&self) -> u32 { 12 }
+}
+
+impl Move for Legs {
+    fn speed(&self) -> u32 { 4 }
+}
+
+fn choose(how: &str) -> Option<Fins> {
+    Some(Fins)
+}
+@solution
+trait Move {
+    fn speed(&self) -> u32;
+}
+
+struct Fins;
+struct Legs;
+
+impl Move for Fins {
+    fn speed(&self) -> u32 { 12 }
+}
+
+impl Move for Legs {
+    fn speed(&self) -> u32 { 4 }
+}
+
+fn choose(how: &str) -> Option<Box<dyn Move>> {
+    match how {
+        "swim" => Some(Box::new(Fins)),
+        "walk" => Some(Box::new(Legs)),
+        _ => None,
+    }
+}
+@checks
+check!(choose("swim").map(|m| m.speed()), Some(12));
+check!(choose("walk").map(|m| m.speed()), Some(4));
+check!(choose("fly").is_none(), true);
+@need Box<dyn Move>
+@hint
+The return type is `Option<Box<dyn Move>>`, and each arm gives `Some(Box::new(…))`.
+@hint.th
+type ที่คืนคือ `Option<Box<dyn Move>>` และแต่ละแขนให้ `Some(Box::new(…))`
+
+#stage A tree of coral | ต้นปะการัง
+@learn
+A tree is a node with a list of smaller trees. Because a `Vec` already keeps its items on the heap, no `Box` is needed here.
+@learn.th
+ต้นไม้คือปมที่มีรายการของต้นไม้ย่อย เพราะ `Vec` เก็บรายการบน heap อยู่แล้ว ตรงนี้จึงไม่ต้องใช้ `Box`
+@task
+Write `total` (the size of this branch plus everything on it) and `height` (1 for a branch with no children).
+@task.th
+เขียน `total` (ขนาดของกิ่งนี้รวมทุกอย่างที่ต่ออยู่) และ `height` (กิ่งที่ไม่มีลูกสูง 1)
+@code
+struct Branch {
+    size: u32,
+    children: Vec<Branch>,
+}
+
+impl Branch {
+
+}
+@solution
+struct Branch {
+    size: u32,
+    children: Vec<Branch>,
+}
+
+impl Branch {
+    fn total(&self) -> u32 {
+        self.size + self.children.iter().map(|c| c.total()).sum::<u32>()
+    }
+
+    fn height(&self) -> u32 {
+        1 + self.children.iter().map(|c| c.height()).max().unwrap_or(0)
+    }
+}
+@checks
+let leaf = |size| Branch { size, children: vec![] };
+let tree = Branch { size: 10, children: vec![leaf(3), Branch { size: 5, children: vec![leaf(1), leaf(2)] }] };
+check!(tree.total(), 21);
+check!(tree.height(), 3);
+check!(leaf(4).total(), 4);
+check!(leaf(4).height(), 1);
+@hint
+Both call themselves on the children: `.map(|c| c.total()).sum::<u32>()` and `.map(|c| c.height()).max().unwrap_or(0)`.
+@hint.th
+ทั้งคู่เรียกตัวเองกับลูก ๆ: `.map(|c| c.total()).sum::<u32>()` และ `.map(|c| c.height()).max().unwrap_or(0)`
+
+#stage Avoid the circle | เลี่ยงวงกลม
+@learn
+Two `Rc`s that point at each other never reach zero owners, so they are never cleaned up. A `Weak` pointer looks without owning.
+
+`Rc::downgrade(&rc)` makes one. `weak.upgrade()` returns an `Option<Rc<…>>`: `None` when the value is already gone.
+@learn.th
+`Rc` สองตัวที่ชี้หากันจะไม่มีวันเหลือเจ้าของเป็นศูนย์ จึงไม่ถูกเก็บกวาด pointer แบบ `Weak` มองได้โดยไม่เป็นเจ้าของ
+
+`Rc::downgrade(&rc)` สร้าง `Weak` ส่วน `weak.upgrade()` คืน `Option<Rc<…>>` และเป็น `None` เมื่อค่าหายไปแล้ว
+@task
+`home_name` returns the name of the reef, or `lost` when it no longer exists. `Fish::new` must not become an owner.
+@task.th
+`home_name` คืนชื่อแนวปะการัง หรือ `lost` ถ้ามันไม่อยู่แล้ว โดย `Fish::new` ต้องไม่เป็นเจ้าของ
+@code
+use std::rc::{Rc, Weak};
+
+struct Reef {
+    name: String,
+}
+
+struct Fish {
+    home: Weak<Reef>,
+}
+
+impl Fish {
+
+}
+@solution
+use std::rc::{Rc, Weak};
+
+struct Reef {
+    name: String,
+}
+
+struct Fish {
+    home: Weak<Reef>,
+}
+
+impl Fish {
+    fn new(reef: &Rc<Reef>) -> Self {
+        Self { home: Rc::downgrade(reef) }
+    }
+
+    fn home_name(&self) -> String {
+        match self.home.upgrade() {
+            Some(reef) => reef.name.clone(),
+            None => String::from("lost"),
+        }
+    }
+}
+@checks
+let reef = Rc::new(Reef { name: String::from("Blue Reef") });
+let fish = Fish::new(&reef);
+check!(Rc::strong_count(&reef), 1);
+check!(fish.home_name(), "Blue Reef");
+drop(reef);
+check!(fish.home_name(), "lost", "home_name() after the reef is gone");
+@need .upgrade()
+@hint
+`fn new(reef: &Rc<Reef>) -> Self` with `Rc::downgrade(reef)`. Then `match self.home.upgrade() { … }`.
+@hint.th
+`fn new(reef: &Rc<Reef>) -> Self` ใช้ `Rc::downgrade(reef)` แล้ว `match self.home.upgrade() { … }`
+
+#stage A box of closures | กล่อง closure
+@learn
+Every closure has its own hidden type. To keep several in one list, box them: `Vec<Box<dyn Fn(i32) -> i32>>`.
+@learn.th
+closure แต่ละตัวมี type ลับของตัวเอง ถ้าจะเก็บหลายตัวในรายการเดียวต้องใส่กล่อง: `Vec<Box<dyn Fn(i32) -> i32>>`
+@task
+`Pipeline` runs a number through all its steps in order. Write `new`, `step` (adds a closure, returns the pipeline, so calls can be chained) and `run`.
+@task.th
+`Pipeline` ส่งตัวเลขผ่านทุกขั้นตามลำดับ เขียน `new`, `step` (เพิ่ม closure แล้วคืน pipeline เพื่อให้เรียกต่อกันได้) และ `run`
+@code
+struct Pipeline {
+    steps: Vec<Box<dyn Fn(i32) -> i32>>,
+}
+
+impl Pipeline {
+
+}
+@solution
+struct Pipeline {
+    steps: Vec<Box<dyn Fn(i32) -> i32>>,
+}
+
+impl Pipeline {
+    fn new() -> Self {
+        Self { steps: Vec::new() }
+    }
+
+    fn step(mut self, f: impl Fn(i32) -> i32 + 'static) -> Self {
+        self.steps.push(Box::new(f));
+        self
+    }
+
+    fn run(&self, start: i32) -> i32 {
+        self.steps.iter().fold(start, |n, f| f(n))
+    }
+}
+@checks
+let p = Pipeline::new().step(|n| n + 1).step(|n| n * 10);
+check!(p.run(4), 50);
+check!(p.run(0), 10);
+check!(Pipeline::new().run(7), 7);
+let k = 3;
+check!(Pipeline::new().step(move |n| n - k).run(3), 0);
+@need Box::new(
+@hint
+`fn step(mut self, f: impl Fn(i32) -> i32 + 'static) -> Self`. The `'static` says that the closure borrows nothing that could disappear.
+@hint.th
+`fn step(mut self, f: impl Fn(i32) -> i32 + 'static) -> Self` โดย `'static` บอกว่า closure ไม่ได้ยืมอะไรที่อาจหายไป
+
+#stage Pull a link out | ดึงข้อโซ่ออก
+@learn
+A linked list where each node owns the next: `Option<Box<Node>>`. The trick for changing it is `.take()`: it takes the value out of an `Option` and leaves `None` behind.
+@learn.th
+linked list ที่แต่ละปมเป็นเจ้าของปมถัดไป: `Option<Box<Node>>` เคล็ดลับในการแก้คือ `.take()`: หยิบค่าออกจาก `Option` แล้วทิ้ง `None` ไว้แทน
+@task
+Write `push` (adds at the front) and `pop` (takes from the front).
+@task.th
+เขียน `push` (เพิ่มที่หัว) และ `pop` (หยิบจากหัว)
+@code
+struct Node {
+    value: i32,
+    next: Option<Box<Node>>,
+}
+
+struct List {
+    head: Option<Box<Node>>,
+}
+
+impl List {
+    fn new() -> Self {
+        List { head: None }
+    }
+
+}
+@solution
+struct Node {
+    value: i32,
+    next: Option<Box<Node>>,
+}
+
+struct List {
+    head: Option<Box<Node>>,
+}
+
+impl List {
+    fn new() -> Self {
+        List { head: None }
+    }
+
+    fn push(&mut self, value: i32) {
+        let next = self.head.take();
+        self.head = Some(Box::new(Node { value, next }));
+    }
+
+    fn pop(&mut self) -> Option<i32> {
+        let node = self.head.take()?;
+        self.head = node.next;
+        Some(node.value)
+    }
+}
+@checks
+let mut l = List::new();
+check!(l.pop(), None);
+l.push(1);
+l.push(2);
+l.push(3);
+check!(l.pop(), Some(3));
+check!(l.pop(), Some(2));
+l.push(9);
+check!(l.pop(), Some(9));
+check!(l.pop(), Some(1));
+check!(l.pop(), None);
+@need .take()
+@hint
+In `push` the old head becomes `next` of the new node. In `pop` the head's `next` becomes the new head.
+@hint.th
+ใน `push` หัวเดิมกลายเป็น `next` ของปมใหม่ ใน `pop` `next` ของหัวกลายเป็นหัวใหม่
+
+#stage The control room | ห้องควบคุม
+@learn
+Trait objects, shared ownership and inner change together: many different listeners that write into one shared log.
+@learn.th
+trait object, เจ้าของร่วม และการแก้จากข้างใน รวมกัน: ผู้ฟังหลายแบบที่เขียนลงบันทึกเดียวกัน
+@task
+`Log` is `Rc<RefCell<Vec<String>>>`. `Printer` writes the event as it is. `Counter` counts events with its own `RefCell` and writes `event 1`, `event 2` and so on. `Room` has `new()`, `add(Box<dyn Listener>)` and `send(&str)`, which tells every listener in the order they were added.
+@task.th
+`Log` คือ `Rc<RefCell<Vec<String>>>` `Printer` เขียนเหตุการณ์ตามที่ได้รับ `Counter` นับเหตุการณ์ด้วย `RefCell` ของตัวเองแล้วเขียน `event 1`, `event 2` ไปเรื่อย ๆ ส่วน `Room` มี `new()`, `add(Box<dyn Listener>)` และ `send(&str)` ที่แจ้งผู้ฟังทุกตัวตามลำดับที่เพิ่ม
+@code
+use std::cell::RefCell;
+use std::rc::Rc;
+
+type Log = Rc<RefCell<Vec<String>>>;
+
+trait Listener {
+    fn hear(&self, event: &str);
+}
+
+struct Printer {
+    log: Log,
+}
+
+struct Counter {
+    log: Log,
+    count: RefCell<u32>,
+}
+
+// two impls and struct Room
+@solution
+use std::cell::RefCell;
+use std::rc::Rc;
+
+type Log = Rc<RefCell<Vec<String>>>;
+
+trait Listener {
+    fn hear(&self, event: &str);
+}
+
+struct Printer {
+    log: Log,
+}
+
+struct Counter {
+    log: Log,
+    count: RefCell<u32>,
+}
+
+impl Listener for Printer {
+    fn hear(&self, event: &str) {
+        self.log.borrow_mut().push(event.to_string());
+    }
+}
+
+impl Listener for Counter {
+    fn hear(&self, _: &str) {
+        *self.count.borrow_mut() += 1;
+        self.log.borrow_mut().push(format!("event {}", self.count.borrow()));
+    }
+}
+
+struct Room {
+    listeners: Vec<Box<dyn Listener>>,
+}
+
+impl Room {
+    fn new() -> Self {
+        Self { listeners: Vec::new() }
+    }
+
+    fn add(&mut self, listener: Box<dyn Listener>) {
+        self.listeners.push(listener);
+    }
+
+    fn send(&self, event: &str) {
+        for l in &self.listeners {
+            l.hear(event);
+        }
+    }
+}
+@checks
+let log: Log = Rc::new(RefCell::new(Vec::new()));
+let mut room = Room::new();
+room.add(Box::new(Printer { log: Rc::clone(&log) }));
+room.add(Box::new(Counter { log: Rc::clone(&log), count: RefCell::new(0) }));
+room.send("dive");
+room.send("rise");
+check!(*log.borrow(), vec!["dive", "event 1", "rise", "event 2"], "the shared log");
+check!(Rc::strong_count(&log), 3);
+@need Box<dyn Listener>
+@hint
+`self.log.borrow_mut().push(…)` writes to the log. `Room` holds a `Vec<Box<dyn Listener>>`, and `send` loops over it.
+@hint.th
+`self.log.borrow_mut().push(…)` เขียนลงบันทึก `Room` ถือ `Vec<Box<dyn Listener>>` และ `send` วนลูปตามรายการนั้น

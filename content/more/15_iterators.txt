@@ -1,0 +1,572 @@
+#more iterators-easy-1
+A closure is a function that you write at the place where you need it, and that you can keep in a variable like a number. Compare the two ways of writing:
+
+```
+fn half(n: i32) -> i32 {
+    n / 2
+}
+
+fn main() {
+    let half_too = |n| n / 2;
+    println!("{} {}", half(10), half_too(10)); // prints 5 5
+}
+```
+
+The bars `|n|` do the job of the brackets. The types may be left out, because Rust works them out from the way you use the closure. If you want, you can write them: `|n: i32| n / 2`.
+
+With one expression no braces are needed. With several lines they are, and again the last line without a `;` is the answer:
+
+```
+let label = |n: i32| {
+    let twice = n * 2;
+    format!("<{twice}>")
+};
+println!("{}", label(4)); // prints <8>
+```
+
+You call a closure like a function, with brackets behind the name.
+
+What is it good for? Soon you will hand such small functions to other functions, and then it is practical to write them on the spot.
+@th
+closure คือฟังก์ชันที่เขียนตรงที่ต้องใช้ และเก็บไว้ในตัวแปรได้เหมือนตัวเลข ลองเทียบสองแบบ:
+
+[1]
+
+ขีดตั้ง `|n|` ทำหน้าที่แทนวงเล็บ ไม่ต้องเขียนชนิดก็ได้ เพราะ Rust ดูจากวิธีที่เราใช้ closure ถ้าอยากเขียนก็เขียนได้ คือ `|n: i32| n / 2`
+
+ถ้ามีนิพจน์เดียวไม่ต้องใส่ปีกกา ถ้ามีหลายบรรทัดต้องใส่ และบรรทัดสุดท้ายที่ไม่มี `;` คือคำตอบเหมือนเดิม:
+
+[2]
+
+เรียก closure เหมือนเรียกฟังก์ชัน คือใส่วงเล็บหลังชื่อ
+
+มันมีประโยชน์อย่างไร อีกไม่นานเราจะส่งฟังก์ชันเล็ก ๆ แบบนี้ให้ฟังก์ชันอื่น ตอนนั้นการเขียนตรงนั้นเลยจะสะดวกมาก
+
+#more iterators-easy-2
+A `fn` inside `main` is a stranger there. It knows only its parameters. If it uses a variable of `main`, you get an error:
+
+```error E0434
+fn main() {
+    let tax = 7;
+    fn with_tax(n: i32) -> i32 {
+        n + tax
+    }
+    println!("{}", with_tax(100));
+}
+```
+
+`can't capture dynamic environment in a fn item`, and the compiler suggests the closure form right away.
+
+A closure takes along what it needs, in the gentlest way that is enough:
+
+- It only reads: it borrows with `&`.
+- It changes something: it borrows with `&mut`, and the closure itself must be `mut`.
+- It uses something up: it takes it over.
+
+```
+let mut caught = 0;
+let mut catch = |n| caught += n;
+catch(2);
+catch(3);
+println!("{caught}"); // prints 5
+```
+
+You do not have to say which one it is. But the usual borrowing rules hold: while `catch` is still in use, nobody else may touch `caught`.
+@th
+`fn` ที่อยู่ใน `main` เป็นคนแปลกหน้าในนั้น มันรู้จักแค่พารามิเตอร์ของตัวเอง ถ้าใช้ตัวแปรของ `main` จะเกิด error:
+
+[1]
+
+`can't capture dynamic environment in a fn item` และคอมไพเลอร์แนะนำรูปแบบ closure ให้ทันที
+
+closure เอาสิ่งที่ต้องใช้ติดไปด้วย โดยใช้วิธีที่เบาที่สุดที่พอ:
+
+- ถ้าแค่อ่าน มันยืมด้วย `&`
+- ถ้าแก้ค่า มันยืมด้วย `&mut` และตัว closure เองต้องเป็น `mut`
+- ถ้าใช้ค่าจนหมดไป มันรับมาเป็นเจ้าของ
+
+[2]
+
+ไม่ต้องบอกว่าเป็นแบบไหน แต่กฎการยืมยังเหมือนเดิม ตราบใดที่ยังใช้ `catch` อยู่ คนอื่นจะแตะ `caught` ไม่ได้
+
+#more iterators-easy-3
+Until now you needed four steps for this: an empty Vec, a loop, a `push` and the return. The chain says only *what* you want:
+
+```
+let names = ["mia", "bo"];
+let lengths: Vec<usize> = names.iter().map(|n| n.len()).collect();
+println!("{lengths:?}"); // prints [3, 2]
+```
+
+Read it from left to right, like an assembly line. `iter` puts the items on the belt, `map` is a station that turns each one into something else, and `collect` packs them at the end.
+
+Iterators are *lazy*. If you leave out `collect`, nothing happens, and Rust warns you: `iterators are lazy and do nothing unless consumed`.
+
+`collect` can build many kinds of collections, so it needs to know which one. The type comes from `let lengths: Vec<usize>` or from the return type of the function.
+
+`iter()` lends the items, so `x` is a `&i32` in the closure. You can still calculate with it directly.
+@th
+ที่ผ่านมาต้องใช้สี่ขั้น คือ Vec ว่าง ลูป `push` และการส่งกลับ แต่สายโซ่บอกแค่ว่าอยากได้ *อะไร*:
+
+[1]
+
+อ่านจากซ้ายไปขวาเหมือนสายพานในโรงงาน `iter` วางของลงบนสายพาน `map` เป็นสถานีที่เปลี่ยนของแต่ละชิ้นเป็นอย่างอื่น แล้ว `collect` เก็บใส่กล่องตอนท้าย
+
+iterator นั้น *ขี้เกียจ* ถ้าไม่มี `collect` จะไม่มีอะไรเกิดขึ้นเลย และ Rust จะเตือนว่า `iterators are lazy and do nothing unless consumed`
+
+`collect` สร้างที่เก็บได้หลายแบบ จึงต้องรู้ว่าเป็นแบบไหน ชนิดมาจาก `let lengths: Vec<usize>` หรือจากชนิดที่ฟังก์ชันส่งกลับ
+
+`iter()` ให้ยืมของแต่ละชิ้น `x` ใน closure จึงเป็น `&i32` แต่ยังคำนวณกับมันได้เลย
+
+#more iterators-easy-4
+`filter` asks a yes-or-no question about each item. Whoever gets a `true` may stay.
+
+```
+let words = vec!["net", "anchor", "oar", "compass"];
+let long: Vec<&str> = words.into_iter().filter(|w| w.len() > 3).collect();
+println!("{long:?}"); // prints ["anchor", "compass"]
+```
+
+`iter` and `into_iter` differ in who owns the items:
+
+- `list.iter()` lends them. The list is still there afterwards, and you get references.
+- `list.into_iter()` uses the list up. You get the items themselves.
+
+In this stage the function owns the list and gives back a `Vec<i32>`. So `into_iter` is the right one. With `iter` you would collect references, and Rust would say that a `Vec<i32>` cannot be built from `&i32`.
+
+Why the `*` in the closure? `filter` only wants to look, so it hands you a reference even with `into_iter`. `%` can handle references, but a comparison such as `x > 3` needs a number on both sides.
+@th
+`filter` ถามคำถามใช่หรือไม่ใช่กับของแต่ละชิ้น ใครได้ `true` ก็อยู่ต่อ
+
+[1]
+
+`iter` กับ `into_iter` ต่างกันตรงที่ใครเป็นเจ้าของ:
+
+- `list.iter()` ให้ยืม หลังจากนั้นลิสต์ยังอยู่ และเราได้ reference
+- `list.into_iter()` ใช้ลิสต์จนหมดไป และเราได้ตัวของเอง
+
+ในด่านนี้ฟังก์ชันเป็นเจ้าของลิสต์และส่ง `Vec<i32>` กลับ จึงควรใช้ `into_iter` ถ้าใช้ `iter` จะรวบรวมได้แต่ reference แล้ว Rust จะบอกว่าสร้าง `Vec<i32>` จาก `&i32` ไม่ได้
+
+ทำไมใน closure ต้องมี `*` เพราะ `filter` แค่อยากดู มันจึงส่ง reference ให้แม้จะใช้ `into_iter` ก็ตาม `%` ใช้กับ reference ได้ แต่การเปรียบเทียบอย่าง `x > 3` ต้องเป็นตัวเลขทั้งสองข้าง
+
+#more iterators-easy-5
+`map` and `filter` make a new iterator out of an iterator. The methods here end the chain: they pull all the items through and leave one value.
+
+```
+let depths = [12, 40, 7];
+let sum: i32 = depths.iter().sum();
+println!("{sum}");                      // prints 59
+println!("{}", depths.iter().count());  // prints 3
+println!("{:?}", depths.iter().max());  // prints Some(40)
+println!("{:?}", depths.iter().min());  // prints Some(7)
+```
+
+Why does `sum` need a type? In principle a sum could be something else than the items, for example a bigger number type. If Rust cannot find it out, it says `type annotations needed`. Then you write `let sum: i32 = …` or `.sum::<i32>()`.
+
+`max` gives an `Option`, because an empty list has no largest item. The sum of an empty list, on the other hand, is simply 0.
+
+Is a chain slower than a loop? No. The compiler turns both into practically the same machine code. So you may choose what is easier to read.
+@th
+`map` กับ `filter` สร้าง iterator ใหม่จาก iterator เดิม ส่วนเมธอดในด่านนี้จบสายโซ่ มันดึงของทั้งหมดผ่านไปแล้วเหลือค่าเดียว
+
+[1]
+
+ทำไม `sum` ต้องรู้ชนิด เพราะโดยหลักแล้วผลรวมอาจเป็นชนิดอื่นที่ไม่ใช่ชนิดของแต่ละชิ้นก็ได้ เช่นชนิดตัวเลขที่ใหญ่กว่า ถ้า Rust หาไม่ได้จะบอกว่า `type annotations needed` ให้เขียน `let sum: i32 = …` หรือ `.sum::<i32>()`
+
+`max` ให้ `Option` เพราะลิสต์ว่างไม่มีตัวที่มากที่สุด แต่ผลรวมของลิสต์ว่างคือ 0
+
+สายโซ่ช้ากว่าลูปไหม ไม่ช้ากว่า คอมไพเลอร์แปลงทั้งสองแบบเป็นโค้ดเครื่องที่แทบเหมือนกัน จึงเลือกแบบที่อ่านง่ายกว่าได้เลย
+
+#more iterators-medium-1
+A longer chain is best built step by step, one station on each line. Say it in words first: "Take the numbers. Keep some. Change them. Add up."
+
+```
+let words = ["reef", "sea", "coral", "bay"];
+let letters: usize = words
+    .iter()
+    .filter(|w| w.contains('e'))
+    .map(|w| w.len())
+    .sum();
+println!("{letters}"); // prints 7
+```
+
+The order matters. If you filter first, `map` has less to do, and the question is asked about the original value. After `map` you can only ask about the new value.
+
+Each item runs through the whole chain before the next one starts. No list is made in between, so a chain with five stations needs no more memory than one.
+
+If you want to see what goes past at some point, put `.inspect(|x| println!("{x:?}"))` there. It looks at each item and hands it on unchanged.
+
+"Odd" can be checked with `% 2 != 0`. This also works for negative numbers, where `% 2` gives -1.
+@th
+สายโซ่ที่ยาวขึ้นควรสร้างทีละขั้น บรรทัดละหนึ่งสถานี ให้พูดเป็นคำก่อนว่า "เอาตัวเลขมา เก็บบางตัว เปลี่ยนค่า แล้วรวม"
+
+[1]
+
+ลำดับมีผล ถ้ากรองก่อน `map` จะมีงานน้อยลง และคำถามจะถามกับค่าเดิม หลัง `map` จะถามได้แค่กับค่าใหม่
+
+ของแต่ละชิ้นวิ่งผ่านทั้งสายก่อนที่ชิ้นถัดไปจะเริ่ม ไม่มีการสร้างลิสต์ระหว่างทาง สายโซ่ห้าสถานีจึงไม่ได้ใช้หน่วยความจำมากกว่าสถานีเดียว
+
+ถ้าอยากดูว่ามีอะไรผ่านตรงไหน ให้วาง `.inspect(|x| println!("{x:?}"))` ไว้ตรงนั้น มันดูของแต่ละชิ้นแล้วส่งต่อโดยไม่เปลี่ยน
+
+เลขคี่ตรวจได้ด้วย `% 2 != 0` ซึ่งใช้กับจำนวนลบได้ด้วย เพราะ `% 2` ของจำนวนลบให้ -1
+
+#more iterators-medium-2
+All four methods stop as soon as the answer is certain. If the first item already fits, `any` does not look at the other million.
+
+```
+let names = ["Mia", "Bo", "Ada"];
+println!("{}", names.iter().any(|n| n.len() == 2));        // prints true
+println!("{}", names.iter().all(|n| n.len() < 4));         // prints true
+println!("{:?}", names.iter().find(|n| n.starts_with('A'))); // prints Some("Ada")
+println!("{:?}", names.iter().position(|n| *n == "Bo"));   // prints Some(1)
+```
+
+For an empty list, `any` is `false` and `all` is `true`. The second one sounds strange, but there is no item that breaks the rule.
+
+`find` gives you the item, `position` its place, counted from 0. Both may find nothing, hence the `Option`.
+
+In the closure of `position` you get what the iterator hands out, with `iter()` a reference. Compare with `*w > 10`.
+
+The function returns two answers at once. A pair in round brackets is enough for that, and each half may be a chain of its own. The list is only lent, so you can walk through it twice.
+@th
+ทั้งสี่เมธอดหยุดทันทีที่คำตอบแน่นอน ถ้าตัวแรกตรงเงื่อนไขแล้ว `any` จะไม่ดูอีกล้านตัวที่เหลือ
+
+[1]
+
+กับลิสต์ว่าง `any` เป็น `false` และ `all` เป็น `true` อันหลังฟังดูแปลก แต่ก็เพราะไม่มีตัวไหนที่ผิดเงื่อนไข
+
+`find` ให้ตัวของ ส่วน `position` ให้ตำแหน่งโดยนับจาก 0 ทั้งคู่อาจหาไม่เจอ จึงเป็น `Option`
+
+ใน closure ของ `position` เราจะได้สิ่งที่ iterator ส่งมา ถ้าใช้ `iter()` ก็คือ reference ให้เทียบด้วย `*w > 10`
+
+ฟังก์ชันส่งคำตอบกลับสองอย่างพร้อมกัน ใช้คู่ในวงเล็บก็พอ แต่ละครึ่งเป็นสายโซ่ของตัวเองได้ ลิสต์แค่ถูกยืมมา จึงเดินผ่านสองรอบได้
+
+#more iterators-medium-3
+Sometimes you need the item *and* its place. `enumerate` sticks a number on each one as it passes by:
+
+```
+let boats = ["Pearl", "Gull"];
+for (i, boat) in boats.iter().enumerate() {
+    println!("{i} {boat}");
+}
+// prints 0 Pearl
+// prints 1 Gull
+```
+
+The closure in a chain gets the same pair as a single value. With the pattern `|(i, boat)|` you unpack it right in the bars. Mind the double wrapping: the bars belong to the closure, the brackets to the pair.
+
+`|i, boat|` without the brackets would be a closure with two parameters, and Rust complains: `closure is expected to take a single 2-tuple as argument`.
+
+Counting starts at 0, but people begin with 1. Inside `{}` you can only put names, no calculation such as `{i + 1}`. So leave the place empty and write the calculation behind the text: `format!("{} of 9", i + 1)`.
+
+The position of `enumerate` in the chain matters. After a `filter` it numbers only what is left.
+@th
+บางครั้งเราต้องการทั้งของ *และ* ตำแหน่งของมัน `enumerate` ติดหมายเลขให้แต่ละชิ้นตอนผ่านไป:
+
+[1]
+
+closure ในสายโซ่ได้คู่เดียวกันนี้มาเป็นค่าเดียว pattern `|(i, boat)|` แกะมันออกในขีดตั้งเลย ให้สังเกตว่าครอบสองชั้น ขีดตั้งเป็นของ closure วงเล็บเป็นของคู่
+
+ถ้าเขียน `|i, boat|` โดยไม่มีวงเล็บ จะเป็น closure ที่มีสองพารามิเตอร์ แล้ว Rust จะบอกว่า `closure is expected to take a single 2-tuple as argument`
+
+การนับเริ่มที่ 0 แต่คนเราเริ่มที่ 1 ใน `{}` ใส่ได้แค่ชื่อ ใส่การคำนวณอย่าง `{i + 1}` ไม่ได้ ให้เว้นว่างไว้แล้วเขียนการคำนวณหลังข้อความ เช่น `format!("{} of 9", i + 1)`
+
+ตำแหน่งของ `enumerate` ในสายโซ่มีผล ถ้าอยู่หลัง `filter` มันจะนับเฉพาะตัวที่เหลือ
+
+#more iterators-medium-4
+`sort()` only knows one order, the natural one. For your own types you say by *what* to sort. The closure gets an item and returns the key:
+
+```
+let mut words = vec!["coral", "sea", "reef"];
+words.sort_by_key(|w| w.len());
+println!("{words:?}"); // prints ["sea", "reef", "coral"]
+```
+
+`Reverse` is a small wrapper. It behaves in every comparison exactly the other way around, so the largest comes first:
+
+```
+use std::cmp::Reverse;
+
+fn main() {
+    let mut depths = vec![12, 40, 7];
+    depths.sort_by_key(|d| Reverse(*d));
+    println!("{depths:?}"); // prints [40, 12, 7]
+}
+```
+
+The sorting happens in place. The Vec itself is changed, so you need `&mut`, and there is nothing to return.
+
+`sort_by_key` is *stable*: items with the same key keep their old order among themselves. So two crabs of the same age stay as they were.
+
+For several criteria, give back a tuple. Rust compares the first part, and only on a tie the second. You will need this in the last stage of this topic.
+@th
+`sort()` รู้จักแค่ลำดับเดียวคือลำดับธรรมชาติ สำหรับชนิดของเราเอง เราบอกว่าจะเรียงตาม *อะไร* closure ได้ของหนึ่งชิ้นแล้วส่งกุญแจกลับ:
+
+[1]
+
+`Reverse` เป็นตัวห่อเล็ก ๆ ที่ทำตัวกลับด้านในทุกการเปรียบเทียบ ตัวที่มากที่สุดจึงมาก่อน:
+
+[2]
+
+การเรียงทำในที่เดิม ตัว Vec เองถูกเปลี่ยน จึงต้องใช้ `&mut` และไม่มีอะไรต้องส่งกลับ
+
+`sort_by_key` เป็นแบบ *stable* คือของที่กุญแจเท่ากันยังอยู่ในลำดับเดิมระหว่างกัน ปูสองตัวที่อายุเท่ากันจึงอยู่ตามเดิม
+
+ถ้ามีหลายเกณฑ์ ให้ส่ง tuple กลับ Rust เทียบส่วนแรกก่อน ถ้าเสมอกันจึงเทียบส่วนที่สอง เรื่องนี้จะได้ใช้ในด่านสุดท้ายของหัวข้อ
+
+#more iterators-medium-5
+You have passed closures to `map` and `filter` all the time. Now you write such a function yourself. `impl Fn(i32) -> i32` reads as: "anything that can be called with an `i32` and gives an `i32` back".
+
+```
+fn on_both(f: impl Fn(i32) -> i32, pair: (i32, i32)) -> (i32, i32) {
+    (f(pair.0), f(pair.1))
+}
+
+fn minus_one(n: i32) -> i32 {
+    n - 1
+}
+
+fn main() {
+    println!("{:?}", on_both(|n| n * 10, (1, 2))); // prints (10, 20)
+    println!("{:?}", on_both(minus_one, (1, 2)));  // prints (0, 1)
+}
+```
+
+An ordinary function fits as well. You pass only its name, without brackets. With brackets you would call it already.
+
+There are three of these traits, sorted by what the closure does with its surroundings:
+
+- `Fn` only looks. You can call it as often as you like.
+- `FnMut` may change something.
+- `FnOnce` may use something up, so it can be called only once.
+
+Ask for the least that you need. Here you call `f` twice and expect the same behaviour, so `Fn` is right.
+
+The result of the first call is the input of the second. You can put one call into the other.
+@th
+เราส่ง closure ให้ `map` กับ `filter` มาตลอด ตอนนี้จะเขียนฟังก์ชันแบบนั้นเอง `impl Fn(i32) -> i32` อ่านว่า "อะไรก็ได้ที่เรียกด้วย `i32` แล้วให้ `i32` กลับมา"
+
+[1]
+
+ฟังก์ชันธรรมดาก็ใช้ได้ ให้ส่งแค่ชื่อโดยไม่มีวงเล็บ ถ้าใส่วงเล็บจะเป็นการเรียกมันไปแล้ว
+
+trait แบบนี้มีสามตัว แบ่งตามสิ่งที่ closure ทำกับรอบตัว:
+
+- `Fn` แค่ดู เรียกกี่ครั้งก็ได้
+- `FnMut` แก้บางอย่างได้
+- `FnOnce` อาจใช้บางอย่างจนหมดไป จึงเรียกได้ครั้งเดียว
+
+ให้ขอเท่าที่จำเป็น ในด่านนี้เราเรียก `f` สองครั้งและคาดหวังพฤติกรรมเดิม จึงใช้ `Fn`
+
+ผลของการเรียกครั้งแรกคือสิ่งที่ใส่ให้ครั้งที่สอง จะเขียนการเรียกหนึ่งซ้อนในอีกการเรียกก็ได้
+
+#more iterators-hard-1
+A closure normally borrows from its surroundings. But the surroundings here are a function that is over in a moment. Its parameter `n` is dropped, and the closure would point at nothing. Rust notices it:
+
+```error E0373
+fn above(limit: i32) -> impl Fn(i32) -> bool {
+    |x| x > limit
+}
+
+fn main() {
+    println!("{}", above(5)(9));
+}
+```
+
+`closure may outlive the current function, but it borrows limit`. The help line proposes `move`.
+
+With `move`, the closure carries its own copy with it:
+
+```
+fn above(limit: i32) -> impl Fn(i32) -> bool {
+    move |x| x > limit
+}
+
+fn main() {
+    let deep = above(30);
+    println!("{} {}", deep(12), deep(45)); // prints false true
+}
+```
+
+Every call to `above` makes a new closure with its own `limit`. So you have a little factory for functions.
+
+Why `impl Fn` and not a concrete type? Every closure has a type that only the compiler knows. You cannot write its name, only what it can do.
+@th
+ปกติ closure ยืมจากรอบตัว แต่รอบตัวในที่นี้คือฟังก์ชันที่กำลังจะจบ พารามิเตอร์ `n` จะถูก drop แล้ว closure จะชี้ไปที่ว่าง Rust สังเกตเห็น:
+
+[1]
+
+`closure may outlive the current function, but it borrows limit` และบรรทัด help เสนอ `move`
+
+ถ้ามี `move` closure จะพกสำเนาของตัวเองไปด้วย:
+
+[2]
+
+ทุกครั้งที่เรียก `above` จะได้ closure ใหม่ที่มี `limit` ของตัวเอง เราจึงมีโรงงานผลิตฟังก์ชันเล็ก ๆ
+
+ทำไมเป็น `impl Fn` ไม่ใช่ชนิดที่ระบุชัด เพราะ closure ทุกตัวมีชนิดที่คอมไพเลอร์รู้อยู่คนเดียว เราเขียนชื่อมันไม่ได้ เขียนได้แค่ว่ามันทำอะไรได้
+
+#more iterators-hard-2
+After `.map(|p| p.parse())` there are `Result`s on the belt, not numbers. There are three things you can do with them, and only the target type of `collect` differs:
+
+```
+use std::num::ParseIntError;
+
+fn main() {
+    let good: Result<Vec<i32>, ParseIntError> =
+        "4 5".split(' ').map(|w| w.parse()).collect();
+    println!("{good:?}"); // prints Ok([4, 5])
+
+    let bad: Result<Vec<i32>, ParseIntError> =
+        "4 x".split(' ').map(|w| w.parse()).collect();
+    println!("{}", bad.is_err()); // prints true
+}
+```
+
+- `Vec<Result<…>>` keeps every single result.
+- `Result<Vec<…>, …>` turns it inside out: all the values, or the first error. After an error the rest is not even looked at.
+- With `filter_map(|w| w.parse().ok())` you would throw away the bad ones without a word.
+
+The middle one does what `?` does in a loop, only in one line.
+
+The return type of your function already says everything. `parse` learns from it that it should read `i32`, and `collect` learns how to pack.
+
+The example text has spaces after the commas. `parse` does not forgive them, so clean every part first.
+@th
+หลัง `.map(|p| p.parse())` สิ่งที่อยู่บนสายพานคือ `Result` ไม่ใช่ตัวเลข เราทำกับมันได้สามแบบ และต่างกันแค่ชนิดปลายทางของ `collect`:
+
+[1]
+
+- `Vec<Result<…>>` เก็บผลลัพธ์ทุกตัวไว้
+- `Result<Vec<…>, …>` กลับในเป็นนอก คือได้ค่าทั้งหมด หรือไม่ก็ error ตัวแรก หลังเจอ error แล้วจะไม่ดูส่วนที่เหลือเลย
+- `filter_map(|w| w.parse().ok())` จะทิ้งตัวที่เสียไปเงียบ ๆ
+
+แบบกลางทำสิ่งเดียวกับ `?` ในลูป แต่ในบรรทัดเดียว
+
+ชนิดที่ฟังก์ชันส่งกลับบอกทุกอย่างแล้ว `parse` รู้จากตรงนั้นว่าต้องอ่านเป็น `i32` และ `collect` รู้ว่าต้องเก็บอย่างไร
+
+ข้อความตัวอย่างมีช่องว่างหลังลูกน้ำ `parse` ไม่ยอมรับช่องว่าง จึงต้องทำความสะอาดแต่ละส่วนก่อน
+
+#more iterators-hard-3
+Think of a snowball rolling down the list. `start` is the size at the top. At each item the closure says how big the ball is afterwards, and at the bottom you get the whole ball.
+
+```
+let steps = [3, -5, 10];
+let end = steps.iter().fold(100, |height, s| height + s);
+println!("{end}"); // prints 108
+
+let words = ["low", "tide"];
+let line = words.iter().fold(String::from(">"), |text, w| text + " " + w);
+println!("{line}"); // prints > low tide
+```
+
+The first parameter is the value so far, often called `acc` for *accumulator*. The second is the item. The closure does not change `acc`, it returns the *new* value.
+
+The result may have a completely different type from the items, as the second example shows.
+
+For the digits, do it by hand once. You have 4 and see a 0: that makes 40. You see a 7: that makes 407. What did you do each time with the number so far before the new digit came along?
+
+If a fold gets hard to read, a loop with a `mut` variable is no shame. Both do the same.
+@th
+ให้นึกถึงก้อนหิมะที่กลิ้งลงไปตามลิสต์ `start` คือขนาดตอนอยู่ข้างบน ทุกครั้งที่ผ่านของหนึ่งชิ้น closure บอกว่าก้อนใหญ่แค่ไหนแล้ว และข้างล่างเราจะได้ทั้งก้อน
+
+[1]
+
+พารามิเตอร์แรกคือค่าที่สะสมมา มักเรียกว่า `acc` จากคำว่า *accumulator* ตัวที่สองคือของแต่ละชิ้น closure ไม่ได้แก้ `acc` แต่ส่งค่า *ใหม่* กลับ
+
+ผลลัพธ์เป็นคนละชนิดกับของในลิสต์ได้เลย อย่างในตัวอย่างที่สอง
+
+สำหรับตัวเลข ให้ลองทำด้วยมือสักครั้ง มี 4 แล้วเห็น 0 กลายเป็น 40 แล้วเห็น 7 กลายเป็น 407 แต่ละครั้งทำอะไรกับจำนวนที่มีอยู่ ก่อนที่ตัวเลขใหม่จะเข้ามา
+
+ถ้า fold เริ่มอ่านยาก การใช้ลูปกับตัวแปร `mut` ก็ไม่ใช่เรื่องน่าอาย ทั้งสองแบบทำเหมือนกัน
+
+#more iterators-hard-4
+An iterator is only a thing that can answer one question again and again: "What comes next?" As long as there is something, the answer is `Some(…)`. When it is over, the answer is `None`.
+
+```
+struct Doubling {
+    value: u32,
+}
+
+impl Iterator for Doubling {
+    type Item = u32;
+
+    fn next(&mut self) -> Option<u32> {
+        let now = self.value;
+        self.value *= 2;
+        Some(now)
+    }
+}
+
+fn main() {
+    let first: Vec<u32> = Doubling { value: 3 }.take(4).collect();
+    println!("{first:?}"); // prints [3, 6, 12, 24]
+}
+```
+
+This one never says `None`, so it goes on for ever. That is allowed, because iterators are lazy. `take(4)` stops asking after four answers.
+
+`type Item` says what comes out. `next` needs `&mut self`, because the iterator has to remember how far it is.
+
+The tricky point is the order: you want to hand out the *old* value and store the new one. Either remember the old one first, as above, or correct it at the end.
+
+Your countdown must stop. Check for 0 first, before you subtract. A `u32` cannot go below 0.
+@th
+iterator ก็แค่สิ่งที่ตอบคำถามเดียวซ้ำ ๆ ได้ว่า "ตัวต่อไปคืออะไร" ตราบใดที่ยังมี คำตอบคือ `Some(…)` พอหมดแล้วคำตอบคือ `None`
+
+[1]
+
+ตัวนี้ไม่เคยตอบ `None` จึงไปได้ไม่รู้จบ ซึ่งทำได้ เพราะ iterator นั้นขี้เกียจ `take(4)` เลิกถามหลังได้สี่คำตอบ
+
+`type Item` บอกว่าอะไรออกมา `next` ต้องใช้ `&mut self` เพราะ iterator ต้องจำว่าไปถึงไหนแล้ว
+
+จุดที่ต้องระวังคือลำดับ เราอยากส่งค่า *เก่า* ออกไปแล้วเก็บค่าใหม่ไว้ จะจำค่าเก่าไว้ก่อนแบบข้างบน หรือปรับแก้ตอนท้ายก็ได้
+
+การนับถอยหลังของคุณต้องหยุด ให้ตรวจว่าเป็น 0 ก่อนจะลบ เพราะ `u32` ลงต่ำกว่า 0 ไม่ได้
+
+#more iterators-hard-5
+Three steps, and you can test each one by itself:
+
+- Read: each line becomes a pair, or it is skipped.
+- Group: for each name the deepest dive in a `HashMap`.
+- Sort: pairs into a Vec, then by two criteria.
+
+For reading there is `filter_map`. The closure gives an `Option`. `Some` stays on the belt, unpacked, and `None` disappears. Inside this closure you may even use `?`:
+
+```
+let text = "a=1\nrubbish\nb=2";
+let pairs: Vec<(&str, i32)> = text
+    .lines()
+    .filter_map(|line| {
+        let (k, v) = line.split_once('=')?;
+        Some((k, v.parse().ok()?))
+    })
+    .collect();
+println!("{pairs:?}"); // prints [("a", 1), ("b", 2)]
+```
+
+`.ok()` turns a `Result` into an `Option` and forgets the reason.
+
+You know the grouping from the topic about collections: `entry(name).or_insert(0)`, and then keep the larger number.
+
+For sorting by two things, the key is a tuple. The depth has to go backwards and the name forwards. So wrap only the first part in `Reverse`.
+
+A `HashMap` has no order of its own. That is why you turn it into a Vec with `into_iter().collect()` before you sort.
+@th
+มีสามขั้น และทดสอบแยกทีละขั้นได้:
+
+- อ่าน: แต่ละบรรทัดกลายเป็นคู่ หรือถูกข้าม
+- จัดกลุ่ม: เก็บการดำที่ลึกที่สุดของแต่ละชื่อใน `HashMap`
+- เรียง: เอาคู่ใส่ Vec แล้วเรียงตามสองเกณฑ์
+
+การอ่านใช้ `filter_map` ได้ closure ให้ `Option` ถ้าเป็น `Some` จะถูกแกะแล้วอยู่บนสายพานต่อ ถ้าเป็น `None` จะหายไป ใน closure นี้ใช้ `?` ได้ด้วย:
+
+[1]
+
+`.ok()` เปลี่ยน `Result` เป็น `Option` แล้วลืมเหตุผลไป
+
+การจัดกลุ่มรู้จักแล้วจากหัวข้อ collections คือ `entry(name).or_insert(0)` แล้วเก็บตัวเลขที่มากกว่า
+
+ถ้าเรียงตามสองอย่าง กุญแจคือ tuple ความลึกต้องเรียงย้อนกลับ ส่วนชื่อเรียงไปข้างหน้า จึงห่อแค่ส่วนแรกด้วย `Reverse`
+
+`HashMap` ไม่มีลำดับของตัวเอง จึงต้องเปลี่ยนเป็น Vec ด้วย `into_iter().collect()` ก่อนเรียง

@@ -1,0 +1,541 @@
+#more errors-easy-1
+`Option` tells you *that* something is missing. `Result` also tells you *why*. In many languages an error flies through the program as an "exception", and you cannot see from outside which functions may throw one. In Rust it stands in the return type.
+
+```
+fn open_door(code: u32) -> Result<String, String> {
+    if code == 1234 {
+        Ok(String::from("welcome"))
+    } else {
+        Err(format!("{code} is wrong"))
+    }
+}
+
+fn main() {
+    println!("{:?}", open_door(1234)); // prints Ok("welcome")
+    println!("{:?}", open_door(1));    // prints Err("1 is wrong")
+}
+```
+
+The first type in the brackets is for success, the second for failure. They may be the same, as here, or completely different.
+
+If a caller ignores a `Result`, Rust gives a warning. An error cannot get lost by accident.
+
+"Below 10" does not include 10. At exactly 10 the answer is `Ok(10)`.
+@th
+`Option` บอก *ว่า* มีอะไรหายไป ส่วน `Result` บอกด้วยว่า *ทำไม* ในหลายภาษา error จะลอยผ่านโปรแกรมเป็น "exception" และเรามองจากข้างนอกไม่ออกว่าฟังก์ชันไหนอาจโยนมันออกมา ใน Rust มันเขียนอยู่ในชนิดที่ส่งกลับ
+
+[1]
+
+ชนิดแรกในวงเล็บใช้ตอนสำเร็จ ชนิดที่สองใช้ตอนล้มเหลว จะเหมือนกันแบบในตัวอย่างนี้ก็ได้ หรือต่างกันเลยก็ได้
+
+ถ้าคนเรียกไม่สนใจ `Result` Rust จะเตือน error จึงไม่หายไปเพราะความเผลอ
+
+"ต่ำกว่า 10" ไม่รวม 10 ถ้าเป็น 10 พอดี คำตอบคือ `Ok(10)`
+
+#more errors-easy-2
+Now you can see what `unwrap` was hiding. `parse` gives you a real `Result`:
+
+```
+println!("{:?}", "42".parse::<i32>());  // prints Ok(42)
+println!("{:?}", "4x2".parse::<i32>()); // prints Err(ParseIntError { kind: InvalidDigit })
+```
+
+The `::<i32>` behind `parse` says what you want to read. It is needed here, because nothing else tells Rust the type.
+
+`match` works as with every enum. Both arms must give the same type, so that the function has one answer in the end:
+
+```
+let text = "seven";
+let message = match text.parse::<i32>() {
+    Ok(n) => format!("twice is {}", n * 2),
+    Err(e) => format!("sorry: {e}"),
+};
+println!("{message}"); // prints sorry: invalid digit found in string
+```
+
+With `Err(e)` you get the reason. With `Err(_)` you say that you do not need it. Rust would warn you about an unused `e`.
+@th
+ตอนนี้จะได้เห็นสิ่งที่ `unwrap` ซ่อนไว้ `parse` ให้ `Result` จริง ๆ มา:
+
+[1]
+
+`::<i32>` หลัง `parse` บอกว่าอยากอ่านเป็นชนิดไหน ตรงนี้ต้องเขียน เพราะไม่มีอย่างอื่นบอกชนิดให้ Rust รู้
+
+`match` ใช้ได้เหมือนกับทุก enum สอง arm ต้องให้ชนิดเดียวกัน ฟังก์ชันจึงมีคำตอบเดียวในตอนท้าย:
+
+[2]
+
+ถ้าเขียน `Err(e)` จะได้เหตุผลมาด้วย ถ้าเขียน `Err(_)` คือบอกว่าไม่ต้องการ ถ้ามี `e` แล้วไม่ใช้ Rust จะเตือน
+
+#more errors-easy-3
+Often there is a sensible value for the case that something is missing. Then a `match` with two arms is longer than necessary:
+
+```
+let page: u32 = "abc".parse().unwrap_or(1);
+println!("{page}"); // prints 1
+
+let names = vec!["Mia"];
+println!("{}", names.get(5).unwrap_or(&"nobody")); // prints nobody
+```
+
+The fallback has to be of the same type as the value. In the second example the value is a reference, because `get` only lends it. So the fallback is a reference as well.
+
+The type for `parse` can come from three places: from `let page: u32`, from `::<u32>`, or from the return type of the function when the expression is its last line.
+
+Think about it before you use a fallback. It makes the error invisible. For a volume that is fine. For the amount of a bank transfer it would be a catastrophe.
+
+If a missing number should count as 0, there is also `.unwrap_or_default()`.
+@th
+บ่อยครั้งเรามีค่าที่เหมาะสมไว้ใช้ตอนที่ไม่มีค่า ถ้าเขียน `match` สอง arm ก็ยาวเกินไป:
+
+[1]
+
+ค่าสำรองต้องเป็นชนิดเดียวกับค่าจริง ในตัวอย่างที่สองค่าจริงเป็น reference เพราะ `get` แค่ให้ยืม ค่าสำรองจึงเป็น reference ด้วย
+
+ชนิดของ `parse` มาได้จากสามที่ คือจาก `let page: u32` จาก `::<u32>` หรือจากชนิดที่ฟังก์ชันส่งกลับถ้าเป็นบรรทัดสุดท้าย
+
+ให้คิดก่อนใช้ค่าสำรอง เพราะมันทำให้มองไม่เห็น error ถ้าเป็นระดับเสียงก็ไม่เป็นไร แต่ถ้าเป็นยอดเงินโอนจะเป็นหายนะ
+
+ถ้าตัวเลขที่หายไปควรนับเป็น 0 ก็มี `.unwrap_or_default()` ให้ใช้ด้วย
+
+#more errors-easy-4
+Compare what you see when it goes wrong:
+
+```panic
+let port = "80a";
+let port: u32 = port.parse().expect("the port must be a number");
+println!("{port}");
+```
+
+```text
+the port must be a number: ParseIntError { kind: InvalidDigit }
+```
+
+With `unwrap` the first part would be missing, and you would have to search for the place yourself.
+
+A good message says what *should* have been true, not only "error". Whoever reads it at three in the morning will thank you.
+
+When is it all right to panic?
+
+- In small experiments and in tests.
+- When you know for sure that it cannot fail, as with a number that you wrote into the code yourself.
+
+It is not all right for things that others type in or send. A typing mistake by a user should never bring down your program.
+@th
+ลองเทียบสิ่งที่เห็นตอนเกิดปัญหา:
+
+[1]
+
+[2]
+
+ถ้าใช้ `unwrap` ส่วนแรกจะไม่มี แล้วเราต้องไปหาจุดที่ผิดเอง
+
+ข้อความที่ดีบอกว่าอะไร *ควร* เป็นจริง ไม่ใช่แค่ "error" คนที่ต้องอ่านมันตอนตีสามจะขอบคุณคุณ
+
+ตอนไหนที่ panic ได้:
+
+- ในการทดลองเล็ก ๆ และใน test
+- เมื่อรู้แน่ว่าไม่มีทางผิด เช่น ตัวเลขที่เราเขียนลงในโค้ดเอง
+
+แต่ไม่ควรใช้กับสิ่งที่คนอื่นพิมพ์หรือส่งเข้ามา การพิมพ์ผิดของผู้ใช้ไม่ควรทำให้โปรแกรมล้ม
+
+#more errors-easy-5
+`?` is a short form for a `match` that you would otherwise write again and again. These two functions do the same:
+
+```
+use std::num::ParseIntError;
+
+fn long(text: &str) -> Result<i32, ParseIntError> {
+    let n = match text.parse::<i32>() {
+        Ok(n) => n,
+        Err(e) => return Err(e),
+    };
+    Ok(n * 2)
+}
+
+fn short(text: &str) -> Result<i32, ParseIntError> {
+    let n: i32 = text.parse()?;
+    Ok(n * 2)
+}
+
+fn main() {
+    println!("{:?} {:?}", long("4"), short("4")); // prints Ok(8) Ok(8)
+}
+```
+
+After the `?` you have the plain number and can go on calculating. The normal way through the function stays easy to read, and the errors leave quietly at the side.
+
+Do not forget the `Ok(…)` around the final answer. The function promised a `Result`.
+
+`ParseIntError` is the type of error that `parse` gives for whole numbers. The error type of your function has to fit it.
+@th
+`?` เป็นรูปย่อของ `match` ที่เราต้องเขียนซ้ำไปซ้ำมา สองฟังก์ชันนี้ทำเหมือนกัน:
+
+[1]
+
+หลัง `?` เราได้ตัวเลขเปล่า ๆ และคำนวณต่อได้เลย เส้นทางปกติของฟังก์ชันจึงอ่านง่าย ส่วน error ออกไปเงียบ ๆ ทางด้านข้าง
+
+อย่าลืม `Ok(…)` ครอบคำตอบสุดท้าย เพราะฟังก์ชันสัญญาไว้ว่าจะให้ `Result`
+
+`ParseIntError` คือชนิดของ error ที่ `parse` ให้มาสำหรับจำนวนเต็ม ชนิด error ของฟังก์ชันเราต้องเข้ากับมันได้
+
+#more errors-medium-1
+`first()` can only say `None`. Your caller deserves a better answer. `ok_or` puts a reason into the empty case:
+
+```
+let names: Vec<&str> = Vec::new();
+let first: Result<&&str, &str> = names.first().ok_or("nobody is here");
+println!("{first:?}"); // prints Err("nobody is here")
+
+let ages = vec![9, 12];
+println!("{:?}", ages.get(1).ok_or("no such person")); // prints Ok(12)
+```
+
+After that you have a `Result`, and `?` can do its work: `list.first().ok_or(…)?` is the value itself, or the function ends with your error.
+
+The type of the reason must be the one from the signature. If it says `String`, a text in quotes is not enough. Take `String::from("…")` or `"…".to_string()`.
+
+`first()` lends you the item, so you have a `&i32`. Multiplying with it works without a `*`.
+@th
+`first()` บอกได้แค่ `None` แต่คนเรียกควรได้คำตอบที่ดีกว่านั้น `ok_or` ใส่เหตุผลให้กับกรณีที่ว่าง:
+
+[1]
+
+หลังจากนั้นเราจะมี `Result` และ `?` ก็ทำงานได้ `list.first().ok_or(…)?` คือตัวค่าเอง หรือไม่ก็จบฟังก์ชันพร้อม error ของเรา
+
+ชนิดของเหตุผลต้องตรงกับที่เขียนไว้ในบรรทัดแรก ถ้าเขียนว่า `String` ข้อความในเครื่องหมายคำพูดเฉย ๆ จะไม่พอ ให้ใช้ `String::from("…")` หรือ `"…".to_string()`
+
+`first()` ให้ยืมรายการ เราจึงได้ `&i32` ซึ่งเอาไปคูณได้โดยไม่ต้องใส่ `*`
+
+#more errors-medium-2
+With an `Option`, `?` means: go on if there is something, otherwise the answer of the whole function is `None`.
+
+```
+fn second_word_length(text: &str) -> Option<usize> {
+    let mut words = text.split_whitespace();
+    words.next()?;
+    let second = words.next()?;
+    Some(second.len())
+}
+
+fn main() {
+    println!("{:?}", second_word_length("blue whale")); // prints Some(5)
+    println!("{:?}", second_word_length("blue"));       // prints None
+}
+```
+
+Without `?` you would need two nested `match` blocks for this.
+
+`?` does not mix the two types. In a function that returns an `Option` you can use it only on an `Option`, and with a `Result` only on a `Result`. `ok_or` builds the bridge.
+
+In the task, the last step already gives an `Option`: `.last()` of the characters. You can return it just as it is, without packing it into `Some` again.
+@th
+กับ `Option` เครื่องหมาย `?` แปลว่า ถ้ามีค่าก็ทำต่อ ถ้าไม่มี คำตอบของทั้งฟังก์ชันคือ `None`
+
+[1]
+
+ถ้าไม่มี `?` จะต้องใช้ `match` ซ้อนกันสองชั้น
+
+`?` ไม่ผสมสองชนิด ในฟังก์ชันที่ส่ง `Option` กลับใช้ได้กับ `Option` เท่านั้น และในฟังก์ชันที่ส่ง `Result` กลับก็ใช้ได้กับ `Result` เท่านั้น `ok_or` เป็นสะพานระหว่างสองแบบ
+
+ในภารกิจ ขั้นสุดท้ายให้ `Option` อยู่แล้ว คือ `.last()` ของตัวอักษร ส่งกลับได้เลยโดยไม่ต้องห่อด้วย `Some` อีก
+
+#more errors-medium-3
+A text as an error is good for people but bad for programs. Suppose the caller wants to react differently to "too deep" and "no air". It would have to compare texts, and a new wording would break everything. An enum has a fixed list of cases:
+
+```
+#[derive(Debug, PartialEq)]
+enum DoorError {
+    Locked,
+    TooSmall(u32),
+}
+
+fn enter(height: u32, key: bool) -> Result<(), DoorError> {
+    if !key {
+        return Err(DoorError::Locked);
+    }
+    if height > 200 {
+        return Err(DoorError::TooSmall(height));
+    }
+    Ok(())
+}
+
+fn main() {
+    println!("{:?}", enter(210, true)); // prints Err(TooSmall(210))
+    println!("{:?}", enter(170, true)); // prints Ok(())
+}
+```
+
+`()` is the empty value. `Result<(), DoorError>` means: if all goes well, there is nothing to report. That is why success is written `Ok(())`, with two pairs of brackets.
+
+Check one thing after the other and leave with `return Err(…)`. If two things are wrong at once, the first check decides.
+@th
+error ที่เป็นข้อความดีสำหรับคน แต่ไม่ดีสำหรับโปรแกรม สมมติคนเรียกอยากรับมือกับ "ลึกเกินไป" กับ "ไม่มีอากาศ" ต่างกัน ก็ต้องเทียบข้อความ และถ้าเปลี่ยนคำพูดทุกอย่างจะพัง ส่วน enum มีรายการกรณีที่แน่นอน:
+
+[1]
+
+`()` คือค่าว่าง `Result<(), DoorError>` แปลว่าถ้าทุกอย่างเรียบร้อยก็ไม่มีอะไรต้องรายงาน ตอนสำเร็จจึงเขียน `Ok(())` ที่มีวงเล็บสองคู่
+
+ให้ตรวจทีละเรื่องแล้วออกด้วย `return Err(…)` ถ้าผิดสองเรื่องพร้อมกัน การตรวจครั้งแรกเป็นตัวตัดสิน
+
+#more errors-medium-4
+A pattern can be as deep as the value. `Err(Problem::Late(n))` asks three things in one go: is it an error, is it the variant `Late`, and what is inside?
+
+```
+enum Trouble {
+    Rain(u32),
+    Closed,
+}
+
+fn plan(day: Result<u32, Trouble>) -> String {
+    match day {
+        Ok(price) => format!("go, {price} baht"),
+        Err(Trouble::Rain(mm)) if mm < 5 => String::from("go with an umbrella"),
+        Err(Trouble::Rain(_)) => String::from("stay home"),
+        Err(Trouble::Closed) => String::from("another day"),
+    }
+}
+
+fn main() {
+    println!("{}", plan(Err(Trouble::Rain(2)))); // prints go with an umbrella
+}
+```
+
+This is the advantage of an error enum: every case gets the reaction it deserves. If somebody adds a new kind of trouble later, this `match` stops compiling until you have decided what to do about it.
+
+`Ok(())` as a pattern looks funny, but it is simply the value that success has here.
+@th
+pattern ลึกได้เท่ากับตัวค่า `Err(Problem::Late(n))` ถามสามเรื่องพร้อมกัน คือเป็น error ไหม เป็น variant `Late` ไหม และข้างในมีอะไร
+
+[1]
+
+นี่คือข้อดีของ enum ที่ใช้เป็น error แต่ละกรณีได้การรับมือที่เหมาะกับมัน ถ้าวันหลังมีคนเพิ่มปัญหาแบบใหม่ `match` นี้จะไม่คอมไพล์จนกว่าเราจะตัดสินใจว่าจะทำอย่างไร
+
+`Ok(())` ที่เป็น pattern อาจดูตลก แต่มันก็คือค่าที่ได้ตอนสำเร็จในด่านนี้
+
+#more errors-medium-5
+The loop does its work as if nothing could go wrong. `?` takes care of the rest:
+
+```
+use std::num::ParseIntError;
+
+fn largest(texts: &[&str]) -> Result<i32, ParseIntError> {
+    let mut best = 0;
+    for t in texts {
+        let n: i32 = t.parse()?;
+        best = best.max(n);
+    }
+    Ok(best)
+}
+
+fn main() {
+    println!("{:?}", largest(&["3", "12", "7"]));   // prints Ok(12)
+    println!("{}", largest(&["3", "x"]).is_err()); // prints true
+}
+```
+
+`?` leaves the *function*, not only the loop. `break` would only leave the loop, and you would still have to say what happened.
+
+The final `Ok(best)` stands after the loop. If the program gets there, every single text was a number.
+
+You can also use the result directly: `sum += t.parse::<i32>()?;`. Then the type has to be written behind `parse`, because `+=` alone does not tell it.
+@th
+ลูปทำงานของมันเหมือนไม่มีอะไรผิดพลาดได้ ส่วนที่เหลือ `?` จัดการให้:
+
+[1]
+
+`?` ออกจาก *ฟังก์ชัน* ไม่ใช่แค่ออกจากลูป ถ้าใช้ `break` จะออกแค่ลูป และยังต้องบอกอีกว่าเกิดอะไรขึ้น
+
+`Ok(best)` ตัวสุดท้ายอยู่หลังลูป ถ้าโปรแกรมไปถึงตรงนั้น แปลว่าข้อความทุกตัวเป็นตัวเลข
+
+จะใช้ผลลัพธ์เลยก็ได้ คือ `sum += t.parse::<i32>()?;` แบบนี้ต้องเขียนชนิดหลัง `parse` เพราะ `+=` อย่างเดียวไม่ได้บอกชนิด
+
+#more errors-hard-1
+Two things can go wrong, and each tool fits one of them:
+
+- `split_once` gives an `Option`. There is no error yet, so you *create* one: `.ok_or("…")`.
+- `parse` gives a `Result`. There is an error already, but not the one you want, so you *replace* it: `.map_err(|_| "…")`.
+
+```
+fn read_time(text: &str) -> Result<(u32, u32), &'static str> {
+    let (h, m) = text.split_once(':').ok_or("no colon")?;
+    let h = h.parse().map_err(|_| "bad hour")?;
+    let m = m.parse().map_err(|_| "bad minute")?;
+    Ok((h, m))
+}
+
+fn main() {
+    println!("{:?}", read_time("12:30")); // prints Ok((12, 30))
+    println!("{:?}", read_time("12-30")); // prints Err("no colon")
+    println!("{:?}", read_time("12:xx")); // prints Err("bad minute")
+}
+```
+
+`|_| "bad hour"` is a tiny function without a name. Between the bars stands its parameter. `_` means that it does not look at the old error.
+
+After each `?` you hold a normal value. So the rest of the function reads like a recipe.
+@th
+มีสองเรื่องที่ผิดพลาดได้ และเครื่องมือแต่ละตัวเหมาะกับคนละเรื่อง:
+
+- `split_once` ให้ `Option` ยังไม่มี error เราจึง *สร้าง* ขึ้นมาด้วย `.ok_or("…")`
+- `parse` ให้ `Result` มี error อยู่แล้วแต่ไม่ใช่แบบที่ต้องการ เราจึง *เปลี่ยน* มันด้วย `.map_err(|_| "…")`
+
+[1]
+
+`|_| "bad hour"` เป็นฟังก์ชันเล็ก ๆ ที่ไม่มีชื่อ ระหว่างขีดตั้งคือพารามิเตอร์ `_` แปลว่าไม่ดู error เดิม
+
+หลัง `?` แต่ละตัวเรามีค่าธรรมดาในมือ ส่วนที่เหลือของฟังก์ชันจึงอ่านเหมือนสูตรอาหาร
+
+#more errors-hard-2
+In the last stage you wrote `map_err` at every `parse`. With `From` you say once how the translation goes, and every `?` uses it.
+
+```
+use std::num::ParseFloatError;
+
+#[derive(Debug)]
+enum ScaleError {
+    Unreadable,
+    Negative,
+}
+
+impl From<ParseFloatError> for ScaleError {
+    fn from(_: ParseFloatError) -> Self {
+        ScaleError::Unreadable
+    }
+}
+
+fn weigh(text: &str) -> Result<f64, ScaleError> {
+    let kg: f64 = text.parse()?;
+    if kg < 0.0 {
+        return Err(ScaleError::Negative);
+    }
+    Ok(kg)
+}
+
+fn main() {
+    println!("{:?}", weigh("heavy")); // prints Err(Unreadable)
+    println!("{:?}", weigh("-2"));    // prints Err(Negative)
+}
+```
+
+When `?` meets an error, it calls `from` on it before it leaves the function. If there is no such translation, you get `? couldn't convert the error to ScaleError`.
+
+`From` is a *trait*, a skill that a type can learn. The next topic is all about them. For now, read the first line as "how to make a `ScaleError` from a `ParseFloatError`".
+@th
+ในด่านที่แล้วเราเขียน `map_err` ทุกครั้งที่ `parse` ถ้าใช้ `From` เราบอกวิธีแปลครั้งเดียว แล้ว `?` ทุกตัวจะใช้มัน
+
+[1]
+
+เวลา `?` เจอ error มันจะเรียก `from` กับ error นั้นก่อนออกจากฟังก์ชัน ถ้าไม่มีวิธีแปล จะเจอ `? couldn't convert the error to ScaleError`
+
+`From` เป็น *trait* คือความสามารถที่ชนิดหนึ่งเรียนรู้ได้ หัวข้อถัดไปว่าด้วยเรื่องนี้ทั้งหมด ตอนนี้ให้อ่านบรรทัดแรกว่า "วิธีสร้าง `ScaleError` จาก `ParseFloatError`"
+
+#more errors-hard-3
+A function that receives a `String` as a name would have to ask every time: is it empty, is it too long? A function that receives a `Name` does not. A `Name` that is not valid cannot exist.
+
+```
+#[derive(Debug, PartialEq)]
+struct Even(u32);
+
+impl Even {
+    fn new(n: u32) -> Result<Even, String> {
+        match n % 2 {
+            0 => Ok(Even(n)),
+            _ => Err(format!("{n} is odd")),
+        }
+    }
+}
+
+fn main() {
+    println!("{:?}", Even::new(8)); // prints Ok(Even(8))
+    println!("{:?}", Even::new(7)); // prints Err("7 is odd")
+}
+```
+
+This idea has a slogan: *parse, don't validate*. Turn the raw input into a good type once, at the edge of the program, and work with that from then on.
+
+For the task: trim first, then count. `trim` gives a slice, and you can reuse the name `text` for it. Count with `chars().count()`, because `len()` would count bytes, and a Thai name would be "too long" much too early.
+
+In a real program the struct would live in a module, so nobody could go around `new`.
+@th
+ฟังก์ชันที่รับชื่อเป็น `String` ต้องถามทุกครั้งว่าว่างไหม ยาวเกินไปไหม แต่ฟังก์ชันที่รับ `Name` ไม่ต้อง เพราะ `Name` ที่ไม่ถูกต้องมีอยู่ไม่ได้
+
+[1]
+
+แนวคิดนี้มีคำขวัญว่า *parse, don't validate* คือเปลี่ยนข้อมูลดิบให้เป็นชนิดที่ดีครั้งเดียวตรงขอบของโปรแกรม แล้วใช้ชนิดนั้นไปตลอด
+
+สำหรับภารกิจ ให้ตัดช่องว่างก่อนแล้วค่อยนับ `trim` ให้ slice มา ใช้ชื่อ `text` ซ้ำได้ ให้นับด้วย `chars().count()` เพราะ `len()` นับไบต์ ชื่อภาษาไทยจะ "ยาวเกินไป" เร็วกว่าที่ควร
+
+ในโปรแกรมจริง struct นี้จะอยู่ในโมดูล จะได้ไม่มีใครอ้อม `new` ได้
+
+#more errors-hard-4
+Which is right: stop at the first error or go on? It depends on the task. When you add up a bill, one wrong number makes the total worthless, so you stop. When you import a thousand addresses, two bad ones should not block the rest.
+
+For going on you use a `match` instead of `?`, and keep both kinds:
+
+```
+let mut ages = Vec::new();
+let mut failed = 0;
+for text in ["9", "ten", "11"] {
+    match text.parse::<u32>() {
+        Ok(n) => ages.push(n),
+        Err(_) => failed += 1,
+    }
+}
+println!("{ages:?}, {failed} failed"); // prints [9, 11], 1 failed
+```
+
+`text.lines()` walks through the lines of a text. The line number needs its own counter, and it has to go up for *every* line, also for the empty ones. So count first, and only then skip with `continue`. Otherwise the numbers you report would not fit the file, and people would look for the mistake in the wrong line.
+@th
+หยุดที่ error แรกหรือทำต่อ แบบไหนถูก ขึ้นอยู่กับงาน ถ้ารวมยอดบิล ตัวเลขผิดตัวเดียวก็ทำให้ยอดรวมไม่มีความหมาย จึงควรหยุด แต่ถ้านำเข้าที่อยู่พันรายการ ที่อยู่เสียสองรายการไม่ควรขวางที่เหลือ
+
+ถ้าจะทำต่อ ให้ใช้ `match` แทน `?` แล้วเก็บทั้งสองแบบ:
+
+[1]
+
+`text.lines()` เดินผ่านทีละบรรทัดของข้อความ เลขบรรทัดต้องมีตัวนับของตัวเอง และต้องเพิ่มใน *ทุก* บรรทัด รวมถึงบรรทัดว่าง จึงต้องนับก่อนแล้วค่อยข้ามด้วย `continue` ไม่อย่างนั้นเลขที่รายงานจะไม่ตรงกับไฟล์ แล้วคนจะไปหาจุดผิดในบรรทัดที่ไม่ใช่
+
+#more errors-hard-5
+Do not try to write it in one go. Make a plan of questions, each with its own error:
+
+- Is there a first word? If not: `Empty`.
+- Do I know this word? If not: `Unknown`.
+- Does it need a number, and is there one? If not: `MissingNumber`.
+- Is it really a number? If not: `BadNumber`.
+
+`dive` and `rise` both need a number, so that part belongs in a small function of its own.
+
+Taking words one by one works with `next()`:
+
+```
+let mut words = "turn left now".split_whitespace();
+println!("{:?}", words.next()); // prints Some("turn")
+println!("{:?}", words.next()); // prints Some("left")
+println!("{:?}", words.next()); // prints Some("now")
+println!("{:?}", words.next()); // prints None
+```
+
+`words` remembers how far it has come, and that is why it is `mut`. Every answer is an `Option`, just right for `ok_or` and `?`.
+
+In a `match` on a text, the last arm can catch the word with a name: `other => …`. So you can put it into the error.
+
+Real programs read their commands and settings in exactly this way.
+@th
+อย่าพยายามเขียนรวดเดียว ให้วางแผนเป็นคำถาม แต่ละข้อมี error ของตัวเอง:
+
+- มีคำแรกไหม ถ้าไม่มีคือ `Empty`
+- รู้จักคำนี้ไหม ถ้าไม่รู้จักคือ `Unknown`
+- ต้องมีตัวเลขไหม แล้วมีไหม ถ้าไม่มีคือ `MissingNumber`
+- เป็นตัวเลขจริงไหม ถ้าไม่ใช่คือ `BadNumber`
+
+`dive` กับ `rise` ต้องใช้ตัวเลขทั้งคู่ ส่วนนี้จึงควรเป็นฟังก์ชันเล็ก ๆ ของตัวเอง
+
+หยิบคำทีละคำได้ด้วย `next()`:
+
+[1]
+
+`words` จำได้ว่าไปถึงไหนแล้ว จึงต้องเป็น `mut` ทุกคำตอบเป็น `Option` ซึ่งเข้ากับ `ok_or` และ `?` พอดี
+
+ใน `match` ที่เทียบข้อความ arm สุดท้ายตั้งชื่อรับคำไว้ได้ เช่น `other => …` จึงเอาไปใส่ใน error ได้
+
+โปรแกรมจริงอ่านคำสั่งและการตั้งค่าแบบนี้เลย

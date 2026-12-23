@@ -1,0 +1,551 @@
+#more lifetimes-easy-1
+Rust compares two stretches of code: where the value lives and where the reference is used. The second must lie inside the first.
+
+```error E0597
+let r;
+{
+    let n = 5;
+    r = &n;
+}
+println!("{r}");
+```
+
+Read the message like a story with three points:
+
+```text
+borrowed value does not live long enough   <- at &n
+`n` dropped here while still borrowed      <- at }
+borrow later used here                     <- at println!
+```
+
+`n` ends at the `}`, but `r` is used after it. For a moment the reference would point at nothing.
+
+Two ways out are always possible: let the value live longer, or let the reference end earlier. Here the first one is right: make the value before the block.
+
+You have known this rule since the topic about borrowing. New is only the word for it: *lifetime*. It exists while compiling. In the finished program nothing of it is left.
+@th
+Rust เทียบสองช่วงของโค้ด คือช่วงที่ค่ามีชีวิตกับช่วงที่ใช้ reference ช่วงที่สองต้องอยู่ในช่วงแรก
+
+[1]
+
+อ่านข้อความเหมือนเรื่องเล่าที่มีสามจุด:
+
+[2]
+
+`n` จบที่ `}` แต่ `r` ถูกใช้หลังจากนั้น จะมีช่วงหนึ่งที่ reference ชี้ไปที่ว่าง
+
+มีทางออกสองทางเสมอ คือให้ค่าอยู่นานขึ้น หรือให้ reference จบเร็วขึ้น ในที่นี้ใช้ทางแรก คือสร้างค่าก่อนเข้าบล็อก
+
+กฎนี้รู้จักมาตั้งแต่หัวข้อการยืมแล้ว ใหม่แค่ชื่อเรียกว่า *lifetime* มันมีอยู่ตอนคอมไพล์เท่านั้น ในโปรแกรมที่เสร็จแล้วไม่เหลืออะไรเลย
+
+#more lifetimes-easy-2
+Put yourself in the compiler's place. It checks each function on its own and looks only at the signature of others. For `fn longer(x: &str, y: &str) -> &str` it asks: how long may the caller use the result? As long as `x` lives? Or `y`? The signature does not say.
+
+```error E0106
+fn choose(x: &str, y: &str) -> &str {
+    if x.is_empty() { y } else { x }
+}
+
+fn main() {
+    println!("{}", choose("", "b"));
+}
+```
+
+`missing lifetime specifier`, and the help line shows the finished solution.
+
+`'a` is a name for a stretch of time, just as `T` is a name for a type. It is introduced in the same place, between `<` and `>`. Then it is written after every `&` that has to do with it.
+
+Important: `'a` changes nothing about how long something lives. It only describes a connection, so that Rust can check it at the caller's side.
+
+You pronounce it "tick a".
+@th
+ลองคิดแบบคอมไพเลอร์ มันตรวจทีละฟังก์ชัน และดูแค่บรรทัดแรกของฟังก์ชันอื่น สำหรับ `fn longer(x: &str, y: &str) -> &str` มันถามว่าคนเรียกใช้ผลลัพธ์ได้นานแค่ไหน นานเท่า `x` หรือเท่า `y` บรรทัดนี้ไม่ได้บอก
+
+[1]
+
+`missing lifetime specifier` และบรรทัด help แสดงคำตอบให้เลย
+
+`'a` เป็นชื่อของช่วงเวลา เหมือนที่ `T` เป็นชื่อของชนิด ประกาศที่เดียวกันคือระหว่าง `<` กับ `>` แล้วเขียนไว้หลัง `&` ทุกตัวที่เกี่ยวข้อง
+
+ที่สำคัญคือ `'a` ไม่ได้ทำให้อะไรอยู่นานขึ้นหรือสั้นลง มันแค่บอกความเชื่อมโยง เพื่อให้ Rust ตรวจฝั่งคนเรียกได้
+
+อ่านว่า "ทิกเอ"
+
+#more lifetimes-easy-3
+In the early days of Rust you had to write lifetimes everywhere. Then the makers saw that the same patterns came again and again, and taught the compiler to fill them in. This is called *elision*. The rules in short:
+
+- One reference goes in: the result depends on it.
+- It is a method with `&self`: the result depends on `self`.
+- In all other cases with a reference as a result you have to write it yourself.
+
+```
+fn without_last(text: &str) -> &str {
+    &text[..text.len() - 1]
+}
+
+fn main() {
+    println!("{}", without_last("crabs")); // prints crab
+}
+```
+
+For Rust, this is the same as `fn without_last<'a>(text: &'a str) -> &'a str`.
+
+So first write functions without any lifetime. If one is needed, the compiler tells you.
+
+"Without its first character" is a slice that starts at 1. In plain ASCII every character has one byte, so this cut is safe here.
+@th
+ในช่วงแรกของ Rust ต้องเขียน lifetime ทุกที่ ต่อมาคนสร้างเห็นว่ารูปแบบเดิมซ้ำไปซ้ำมา จึงสอนให้คอมไพเลอร์เติมให้ เรียกว่า *elision* กฎโดยย่อคือ:
+
+- มี reference เข้ามาตัวเดียว ผลลัพธ์ขึ้นกับตัวนั้น
+- เป็นเมธอดที่มี `&self` ผลลัพธ์ขึ้นกับ `self`
+- กรณีอื่นที่ผลลัพธ์เป็น reference ต้องเขียนเอง
+
+[1]
+
+สำหรับ Rust แบบนี้เหมือนกับ `fn without_last<'a>(text: &'a str) -> &'a str`
+
+ดังนั้นให้เขียนฟังก์ชันโดยไม่มี lifetime ก่อน ถ้าต้องใช้ คอมไพเลอร์จะบอกเอง
+
+"ไม่เอาตัวอักษรแรก" คือ slice ที่เริ่มที่ 1 ใน ASCII ธรรมดาทุกตัวใช้หนึ่งไบต์ การตัดแบบนี้จึงปลอดภัย
+
+#more lifetimes-easy-4
+So far your structs owned everything in them, with `String`. A struct with a `&str` is like a sticky note that points at a line in a book. If the book is thrown away, the note is useless.
+
+```
+struct Marker<'a> {
+    line: &'a str,
+    number: usize,
+}
+
+fn main() {
+    let book = String::from("Call me Ferro.");
+    let marker = Marker { line: &book[..7], number: 1 };
+    println!("{}: {}", marker.number, marker.line); // prints 1: Call me
+}
+```
+
+The `'a` appears twice: behind the name of the struct, where it is introduced, and behind the `&` in the field.
+
+What does it bring? Rust now checks at every place that `book` lives longer than `marker`. `number` is a plain value and has nothing to do with it.
+
+When you create a value you do not write any lifetime.
+
+Such structs are fast, because nothing is copied. For most things a struct that owns its data is easier to handle.
+@th
+ที่ผ่านมา struct ของเราเป็นเจ้าของทุกอย่างข้างในด้วย `String` ส่วน struct ที่มี `&str` เหมือนกระดาษโน้ตที่ชี้ไปยังบรรทัดหนึ่งในหนังสือ ถ้าหนังสือถูกทิ้ง โน้ตก็ไม่มีประโยชน์
+
+[1]
+
+`'a` อยู่สองที่ คือหลังชื่อ struct ซึ่งเป็นที่ประกาศ และหลัง `&` ใน field
+
+ได้อะไรจากมัน Rust จะตรวจทุกที่ว่า `book` อยู่นานกว่า `marker` ส่วน `number` เป็นค่าธรรมดาและไม่เกี่ยวข้อง
+
+ตอนสร้างค่าไม่ต้องเขียน lifetime
+
+struct แบบนี้เร็วเพราะไม่ต้องคัดลอกอะไร แต่สำหรับเรื่องส่วนใหญ่ struct ที่เป็นเจ้าของข้อมูลจะใช้ง่ายกว่า
+
+#more lifetimes-easy-5
+Where does the text `"sunlight"` live? Not on the heap and not in a function. It is stored in the program file and is there from the first moment to the last. So a reference to it is always valid, and that is what `'static` says.
+
+```
+fn weekday(n: u32) -> &'static str {
+    match n {
+        6 | 7 => "weekend",
+        _ => "workday",
+    }
+}
+
+fn main() {
+    let day = weekday(6);
+    println!("{day}"); // prints weekend
+}
+```
+
+Unlike `'a`, you do not have to introduce `'static`. It is a fixed name.
+
+The error messages of the compiler sometimes suggest `'static` when something does not fit. Be careful then. Often the real problem is that you are returning a reference to something made inside the function. A `String` as the return type is the right answer in that case.
+
+Here all possible answers are texts in the code. So `'static` is simply the truth.
+@th
+ข้อความ `"sunlight"` อยู่ที่ไหน ไม่ได้อยู่บน heap และไม่ได้อยู่ในฟังก์ชัน มันเก็บอยู่ในไฟล์โปรแกรม มีอยู่ตั้งแต่วินาทีแรกถึงวินาทีสุดท้าย reference ไปหามันจึงใช้ได้เสมอ และนั่นคือสิ่งที่ `'static` บอก
+
+[1]
+
+`'static` ไม่ต้องประกาศก่อนเหมือน `'a` เพราะเป็นชื่อที่กำหนดไว้แล้ว
+
+บางครั้งข้อความ error แนะนำ `'static` เมื่อมีอะไรไม่เข้ากัน ตอนนั้นให้ระวัง ปัญหาจริงมักเป็นการส่ง reference ของสิ่งที่สร้างในฟังก์ชันกลับไป กรณีนั้นคำตอบที่ถูกคือให้ส่ง `String` กลับ
+
+ในด่านนี้คำตอบที่เป็นไปได้ทุกตัวเป็นข้อความในโค้ด `'static` จึงเป็นความจริงตรง ๆ
+
+#more lifetimes-medium-1
+If both parameters get `'a`, you promise more than is true: "the result needs both of them". The compiler believes you, and the caller has to keep both alive without a reason.
+
+```
+fn first_part<'a>(text: &'a str, size: &str) -> &'a str {
+    &text[..size.len()]
+}
+
+fn main() {
+    let text = String::from("seahorse");
+    let part;
+    {
+        let size = String::from("xxx");
+        part = first_part(&text, &size);
+    }
+    println!("{part}"); // prints sea
+}
+```
+
+`size` is gone when `part` is printed. That is fine, because the signature says that the result only comes from `text`. With `'a` on both, this program would not compile.
+
+How do you find out which one needs it? Follow every way out of the function and look where the returned reference comes from. Here both ways lead to `text`.
+
+A reference without a name gets a lifetime of its own that has nothing to do with the others.
+@th
+ถ้าให้ `'a` กับพารามิเตอร์ทั้งสอง เท่ากับสัญญาเกินจริงว่า "ผลลัพธ์ต้องใช้ทั้งคู่" คอมไพเลอร์เชื่อตามนั้น แล้วคนเรียกต้องเก็บทั้งสองตัวไว้โดยไม่มีเหตุผล
+
+[1]
+
+ตอนพิมพ์ `part` ตัว `size` หายไปแล้ว ซึ่งไม่เป็นไร เพราะบรรทัดแรกบอกว่าผลลัพธ์มาจาก `text` เท่านั้น ถ้าใส่ `'a` ทั้งสองตัว โปรแกรมนี้จะไม่คอมไพล์
+
+จะรู้ได้อย่างไรว่าตัวไหนต้องมี ให้ไล่ทุกทางออกของฟังก์ชันแล้วดูว่า reference ที่ส่งกลับมาจากไหน ในด่านนี้ทั้งสองทางนำไปที่ `text`
+
+reference ที่ไม่มีชื่อจะได้ lifetime ของตัวเองที่ไม่เกี่ยวกับตัวอื่น
+
+#more lifetimes-medium-2
+You know the double `T` from `impl<T> Stack<T>`. It is the same here: the first `'a` introduces the name, the second one belongs to the type.
+
+```
+struct Sign<'a> {
+    text: &'a str,
+}
+
+impl<'a> Sign<'a> {
+    fn is_loud(&self) -> bool {
+        self.text.ends_with('!')
+    }
+}
+
+fn main() {
+    let sign = Sign { text: "No fishing!" };
+    println!("{}", sign.is_loud()); // prints true
+}
+```
+
+`word_count` returns a number. Numbers borrow nothing, so there is no lifetime in the signature of the method.
+
+If you never use the name inside the block, there is a shorter form: `impl Sign<'_>`. The `'_` means "some lifetime, I do not need its name".
+
+For counting, `split_whitespace()` hands out the words, and `.count()` tells you how many there were.
+@th
+รู้จัก `T` สองตัวจาก `impl<T> Stack<T>` แล้ว ที่นี่ก็เหมือนกัน `'a` ตัวแรกประกาศชื่อ ตัวที่สองเป็นของชนิด
+
+[1]
+
+`word_count` ส่งตัวเลขกลับ ตัวเลขไม่ได้ยืมอะไร บรรทัดแรกของเมธอดจึงไม่มี lifetime
+
+ถ้าไม่ได้ใช้ชื่อนี้ในบล็อกเลย มีรูปที่สั้นกว่า คือ `impl Sign<'_>` โดย `'_` แปลว่า "lifetime อะไรสักอย่าง ไม่ต้องรู้ชื่อ"
+
+การนับใช้ `split_whitespace()` ส่งคำออกมา แล้ว `.count()` บอกว่ามีกี่คำ
+
+#more lifetimes-medium-3
+How much does it cost to collect a thousand words out of a book? With `Vec<String>` a thousand pieces of memory have to be fetched and filled. With `Vec<&str>` you only write down a thousand times "from here, this long". The letters are not touched.
+
+```
+fn numbers_in(text: &str) -> Vec<&str> {
+    let mut out = Vec::new();
+    for word in text.split_whitespace() {
+        if word.parse::<i32>().is_ok() {
+            out.push(word);
+        }
+    }
+    out
+}
+
+fn main() {
+    let text = String::from("3 crabs and 12 fish");
+    println!("{:?}", numbers_in(&text)); // prints ["3", "12"]
+}
+```
+
+There is only one reference going in (`min` is a number), so Rust fills in the lifetime by itself.
+
+The connection is still there. As long as the Vec is used, `text` cannot be changed or dropped. If you want to keep the words longer than the text, you have to copy them with `.to_string()`.
+@th
+การเก็บคำหนึ่งพันคำจากหนังสือแพงแค่ไหน ถ้าใช้ `Vec<String>` ต้องขอหน่วยความจำพันชิ้นแล้วเติมทุกชิ้น ถ้าใช้ `Vec<&str>` แค่จดไว้พันครั้งว่า "จากตรงนี้ ยาวเท่านี้" โดยไม่แตะตัวอักษรเลย
+
+[1]
+
+มี reference เข้ามาแค่ตัวเดียว (`min` เป็นตัวเลข) Rust จึงเติม lifetime ให้เอง
+
+ความเชื่อมโยงยังมีอยู่ ตราบใดที่ยังใช้ Vec นี้ `text` จะถูกแก้หรือ drop ไม่ได้ ถ้าอยากเก็บคำไว้นานกว่าข้อความ ต้องคัดลอกด้วย `.to_string()`
+
+#more lifetimes-medium-4
+In `&[&'a str]` there are two loans, one inside the other: the outer `&` lends the list, the inner `&'a` lends each text. The list is like a sheet of paper with addresses. You may throw the paper away, and the houses are still standing.
+
+```
+fn last_word<'a>(list: &[&'a str]) -> Option<&'a str> {
+    list.last().copied()
+}
+
+fn main() {
+    let text = String::from("low high");
+    let word;
+    {
+        let list = vec![&text[..3], &text[4..]];
+        word = last_word(&list);
+    }
+    println!("{word:?}"); // prints Some("high")
+}
+```
+
+`last()` gives a reference to an entry in the list, a `&&str`. This one would depend on the list. `.copied()` (or a `*`) copies the entry itself, the address of the text. That one lives as long as the text.
+
+In the loop the same thing happens: `text` is a `&&str`. When you assign it to `best`, take care that `best` is a `&'a str`, so start it with `*list.first()?`.
+
+Without the `'a` in the signature, Rust would tie the result to the list, because this is the outermost reference.
+@th
+ใน `&[&'a str]` มีการยืมสองชั้น `&` ชั้นนอกให้ยืมรายการ `&'a` ชั้นในให้ยืมข้อความแต่ละตัว รายการเหมือนกระดาษที่จดที่อยู่ไว้ ทิ้งกระดาษได้ บ้านก็ยังอยู่
+
+[1]
+
+`last()` ให้ reference ไปยังรายการหนึ่งในลิสต์ คือ `&&str` ตัวนี้จะขึ้นกับลิสต์ `.copied()` (หรือ `*`) คัดลอกตัวรายการเอง ซึ่งก็คือที่อยู่ของข้อความ และมันอยู่ได้นานเท่าข้อความ
+
+ในลูปก็เกิดเรื่องเดียวกัน `text` เป็น `&&str` ตอนใส่ให้ `best` ต้องดูให้ `best` เป็น `&'a str` จึงให้เริ่มด้วย `*list.first()?`
+
+ถ้าไม่มี `'a` Rust จะผูกผลลัพธ์กับลิสต์ เพราะเป็น reference ชั้นนอกสุด
+
+#more lifetimes-medium-5
+A lifetime cannot save a value from being dropped. In `make` the text is created inside the function. No matter which lifetime you write, it ends at the closing brace.
+
+So the struct has to take the text with it:
+
+```
+struct Ticket {
+    name: String,
+}
+
+fn print_ticket(seat: u32) -> Ticket {
+    let name = format!("seat {seat}");
+    Ticket { name }
+}
+
+fn main() {
+    let t = print_ticket(12);
+    println!("{}", t.name); // prints seat 12
+}
+```
+
+When should a struct own, and when borrow?
+
+- **Own** (`String`, `Vec`) if it is kept, returned or stored somewhere. This is the normal case.
+- **Borrow** (`&str`, `&[T]`) if it only helps for a short time with data that lives elsewhere.
+
+If you find yourself fighting with lifetimes in many places, it is usually a sign that something should be owned. A clone at the right place is not a shame.
+@th
+lifetime ช่วยไม่ให้ค่าถูก drop ไม่ได้ ใน `make` ข้อความถูกสร้างในฟังก์ชัน จะเขียน lifetime แบบไหน มันก็จบที่ปีกกาปิด
+
+struct จึงต้องเอาข้อความติดตัวไปด้วย:
+
+[1]
+
+struct ควรเป็นเจ้าของเมื่อไร และควรยืมเมื่อไร:
+
+- **เป็นเจ้าของ** (`String`, `Vec`) ถ้าต้องเก็บไว้ ส่งกลับ หรือเก็บที่ไหนสักแห่ง นี่คือกรณีปกติ
+- **ยืม** (`&str`, `&[T]`) ถ้าแค่ช่วยงานช่วงสั้น ๆ กับข้อมูลที่อยู่ที่อื่น
+
+ถ้ารู้สึกว่ากำลังสู้กับ lifetime หลายที่ มักเป็นสัญญาณว่ามีอะไรที่ควรเป็นเจ้าของ การ clone ในที่ที่เหมาะสมไม่ใช่เรื่องน่าอาย
+
+#more lifetimes-hard-1
+In this method there are two loans, and you have to keep them apart:
+
+- `&mut self` is the loan of the reader, only for the time of the call.
+- `'a` is the loan of the text behind it, which lasts much longer.
+
+If you write `-> Option<&str>`, Rust fills in the lifetime of `self`. Then the first result keeps the reader borrowed, and a second `take` is not possible while you still use the first. With `&'a str` the result depends on the text alone.
+
+```
+struct Letters<'a> {
+    rest: &'a str,
+}
+
+impl<'a> Letters<'a> {
+    fn skip_one(&mut self) -> &'a str {
+        self.rest = &self.rest[1..];
+        self.rest
+    }
+}
+
+fn main() {
+    let mut l = Letters { rest: "wave" };
+    let a = l.skip_one();
+    let b = l.skip_one();
+    println!("{a} {b}"); // prints ave ve
+}
+```
+
+Moving forward means: `rest` becomes a shorter slice of the same text. `"abcdef".split_at(2)` gives both parts at once, `("ab", "cdef")`.
+
+Check first if enough is left. Cutting beyond the end would stop the program.
+@th
+ในเมธอดนี้มีการยืมสองแบบที่ต้องแยกให้ออก:
+
+- `&mut self` คือการยืมตัวอ่าน แค่ช่วงที่เรียก
+- `'a` คือการยืมข้อความที่อยู่เบื้องหลัง ซึ่งนานกว่ามาก
+
+ถ้าเขียน `-> Option<&str>` Rust จะเติม lifetime ของ `self` ให้ ผลลัพธ์แรกจะทำให้ตัวอ่านถูกยืมค้างไว้ และเรียก `take` ครั้งที่สองไม่ได้ตราบใดที่ยังใช้ผลแรก ถ้าใช้ `&'a str` ผลลัพธ์จะขึ้นกับข้อความเท่านั้น
+
+[1]
+
+การเดินหน้าคือการทำให้ `rest` เป็น slice ที่สั้นลงของข้อความเดิม `"abcdef".split_at(2)` ให้ทั้งสองส่วนพร้อมกัน คือ `("ab", "cdef")`
+
+ให้ตรวจก่อนว่าเหลือพอไหม ถ้าตัดเลยท้าย โปรแกรมจะหยุด
+
+#more lifetimes-hard-2
+With a single `'a` for both fields, Rust looks for one stretch of time that fits both. That is the shorter one. So `left` would be treated as if it ended together with `right`.
+
+Two names say: these have nothing to do with each other.
+
+```
+struct Match<'a, 'b> {
+    text: &'a str,
+    pattern: &'b str,
+}
+
+fn main() {
+    let text = String::from("deep sea");
+    let found;
+    {
+        let pattern = String::from("sea");
+        let m = Match { text: &text, pattern: &pattern };
+        println!("{}", m.text.contains(m.pattern)); // prints true
+        found = m.text;
+    }
+    println!("{found}"); // prints deep sea
+}
+```
+
+`found` survives the inner block, although `pattern` and even `m` itself are gone. It only depends on `'a`.
+
+You need this seldom. In most structs one lifetime is enough, and it is easier to read. Take a second one when somebody wants to use one part longer than the other.
+@th
+ถ้าใช้ `'a` ตัวเดียวกับทั้งสอง field Rust จะหาช่วงเวลาเดียวที่เข้ากับทั้งคู่ ซึ่งก็คือช่วงที่สั้นกว่า `left` จึงถูกมองเหมือนจบพร้อมกับ `right`
+
+ถ้าใช้สองชื่อ คือบอกว่าสองตัวนี้ไม่เกี่ยวกัน
+
+[1]
+
+`found` อยู่รอดออกมาจากบล็อกใน ทั้งที่ `pattern` และแม้แต่ `m` เองหายไปแล้ว เพราะมันขึ้นกับ `'a` เท่านั้น
+
+เรื่องนี้ไม่ได้ใช้บ่อย struct ส่วนใหญ่มี lifetime เดียวก็พอและอ่านง่ายกว่า ใช้ตัวที่สองเมื่อมีคนอยากใช้ส่วนหนึ่งนานกว่าอีกส่วน
+
+#more lifetimes-hard-3
+This is `longer` and `larger` in one function. `T` says *what* is compared, `'a` says *how long* the answer may be used.
+
+```
+fn pick<'a, T>(first: bool, a: &'a T, b: &'a T) -> &'a T {
+    if first { a } else { b }
+}
+
+fn main() {
+    let x = String::from("tea");
+    let y = String::from("juice");
+    println!("{}", pick(false, &x, &y)); // prints juice
+    println!("{x} and {y}");             // prints tea and juice
+}
+```
+
+Read the brackets `<'a, T>` as the list of all placeholders. Lifetimes always come first.
+
+Because everything is borrowed, no `Copy` and no `Clone` is needed. The function works for huge texts just as fast as for numbers.
+
+About `b > a`: both are references here. Rust compares the values behind them and not the addresses, so you need no `*`.
+
+A tie has to give `a`. So ask whether `b` is really larger, and in every other case take `a`.
+@th
+นี่คือ `longer` กับ `larger` รวมในฟังก์ชันเดียว `T` บอกว่าเทียบ *อะไร* ส่วน `'a` บอกว่าใช้คำตอบได้ *นานแค่ไหน*
+
+[1]
+
+วงเล็บ `<'a, T>` คือรายการตัวแทนทั้งหมด โดย lifetime มาก่อนเสมอ
+
+เพราะทุกอย่างถูกยืม จึงไม่ต้องใช้ `Copy` หรือ `Clone` ฟังก์ชันทำงานกับข้อความขนาดใหญ่ได้เร็วเท่ากับตัวเลข
+
+เรื่อง `b > a` ในที่นี้ทั้งคู่เป็น reference Rust เทียบค่าที่อยู่เบื้องหลัง ไม่ได้เทียบที่อยู่ จึงไม่ต้องใส่ `*`
+
+ถ้าเสมอกันต้องได้ `a` จึงให้ถามว่า `b` มากกว่าจริงไหม ถ้าไม่ใช่ทุกกรณีให้เอา `a`
+
+#more lifetimes-hard-4
+Take the type apart: `Vec<(&'a str, &'a str)>` is a list of pairs, and each pair is two views into the settings text. Nothing is copied except addresses.
+
+In `parse`, the text comes in as `&'a str`. The name must be the one from the `impl` line, because the finished `Config` keeps pointing at it.
+
+Searching for a key goes through the list:
+
+```
+let pairs = vec![("colour", "red"), ("size", "7")];
+let mut found = None;
+for (k, v) in &pairs {
+    if *k == "size" {
+        found = Some(*v);
+    }
+}
+println!("{found:?}"); // prints Some("7")
+```
+
+The loop borrows the pairs, so `k` and `v` are references to a `&str`. With `*` you get the `&str` itself.
+
+In `get`, the parameter `key` has no name for its lifetime. It is only used for comparing. The result is `Option<&'a str>`, so it may live longer than the `Config`.
+
+`split_once` gives an `Option` with a pair. That fits `if let`, and lines without `=` are skipped by themselves.
+@th
+แยกชนิดออกดู `Vec<(&'a str, &'a str)>` คือรายการของคู่ แต่ละคู่คือมุมมองสองอันเข้าไปในข้อความการตั้งค่า ไม่มีการคัดลอกอะไรนอกจากที่อยู่
+
+ใน `parse` ข้อความเข้ามาเป็น `&'a str` ชื่อต้องเป็นตัวเดียวกับในบรรทัด `impl` เพราะ `Config` ที่เสร็จแล้วจะชี้ไปที่มันต่อ
+
+การหากุญแจทำโดยเดินผ่านรายการ:
+
+[1]
+
+ลูปยืมคู่ต่าง ๆ มา `k` กับ `v` จึงเป็น reference ของ `&str` ใส่ `*` แล้วจะได้ตัว `&str` เอง
+
+ใน `get` พารามิเตอร์ `key` ไม่มีชื่อ lifetime เพราะใช้แค่เปรียบเทียบ ผลลัพธ์เป็น `Option<&'a str>` จึงอยู่ได้นานกว่า `Config`
+
+`split_once` ให้ `Option` ที่มีคู่อยู่ข้างใน เข้ากับ `if let` พอดี และบรรทัดที่ไม่มี `=` จะถูกข้ามไปเอง
+
+#more lifetimes-hard-5
+Begin with the fields: the text and a Vec of the marked places, both with `'a`.
+
+The important point is in `mark`. The parameter `word` is a stranger that may be gone tomorrow. You must not store it. Look for the same letters *in the text* and store that slice:
+
+```
+let text = "the deep blue sea";
+let word = String::from("blue");
+if let Some(i) = text.find(&word) {
+    let mark = &text[i..i + word.len()];
+    drop(word);
+    println!("{mark} at {i}"); // prints blue at 9
+}
+```
+
+`find` tells you where the word begins, and its length tells you where it ends. `drop(word)` throws the word away on purpose, and `mark` does not mind.
+
+If you try to store `word` itself, the compiler stops you: the lifetimes do not match. It has just prevented a real bug.
+
+`finish(self)` takes the highlighter without `&`. It is used up, and the Vec moves out of it. The slices still point into the text and stay valid.
+
+`longest` is an old friend by now: the first one as champion, `?` for an empty list.
+@th
+เริ่มจาก field คือข้อความกับ Vec ของจุดที่เน้นไว้ ทั้งคู่ใช้ `'a`
+
+จุดสำคัญอยู่ใน `mark` พารามิเตอร์ `word` เป็นคนแปลกหน้าที่พรุ่งนี้อาจไม่อยู่แล้ว ห้ามเก็บมันไว้ ให้หาตัวอักษรเดียวกัน *ในข้อความ* แล้วเก็บ slice นั้น:
+
+[1]
+
+`find` บอกว่าคำเริ่มตรงไหน และความยาวของคำบอกว่าจบตรงไหน `drop(word)` คือการตั้งใจทิ้งคำไป ซึ่ง `mark` ไม่เดือดร้อน
+
+ถ้าลองเก็บ `word` เอง คอมไพเลอร์จะห้าม เพราะ lifetime ไม่ตรงกัน มันเพิ่งป้องกันบั๊กจริงให้เรา
+
+`finish(self)` รับปากกาเน้นข้อความไปโดยไม่มี `&` มันถูกใช้หมดไป และ Vec ย้ายออกมา slice ต่าง ๆ ยังชี้เข้าไปในข้อความและยังใช้ได้
+
+`longest` เป็นเพื่อนเก่าแล้ว ให้ตัวแรกเป็นแชมป์ และใช้ `?` กับรายการว่าง

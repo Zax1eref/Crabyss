@@ -1,0 +1,612 @@
+#more modules-easy-1
+A program with hundreds of functions in one row is hard to read. Modules put things that belong together into one room and give the room a name.
+
+```
+mod kitchen {
+    fn secret_recipe() -> &'static str {
+        "curry"
+    }
+
+    pub fn order() -> &'static str {
+        secret_recipe()
+    }
+}
+
+fn main() {
+    println!("{}", kitchen::order()); // prints curry
+}
+```
+
+Inside the kitchen everybody knows everybody, so `order` may call `secret_recipe`. From outside, only what is marked `pub` can be reached. `kitchen::secret_recipe()` in `main` would fail with `function secret_recipe is private`.
+
+Why is private the normal case? Whatever is public will be used by others, and then you cannot change it any more without breaking their code. The less you open, the more freedom you keep.
+
+In larger programs each module gets its own file. The rules stay the same.
+@th
+โปรแกรมที่มีฟังก์ชันหลายร้อยตัวเรียงกันอ่านยาก โมดูลเอาสิ่งที่เกี่ยวข้องกันมาไว้ในห้องเดียวและตั้งชื่อให้ห้อง
+
+[1]
+
+ในครัวทุกคนรู้จักกันหมด `order` จึงเรียก `secret_recipe` ได้ แต่จากข้างนอกเข้าถึงได้แค่สิ่งที่มี `pub` ถ้าเขียน `kitchen::secret_recipe()` ใน `main` จะเจอ `function secret_recipe is private`
+
+ทำไมปกติต้องปิดไว้ก่อน เพราะอะไรที่เปิดแล้วคนอื่นจะเอาไปใช้ จากนั้นเราจะแก้ไม่ได้โดยไม่ทำโค้ดของเขาพัง ยิ่งเปิดน้อยยิ่งมีอิสระมาก
+
+ในโปรแกรมใหญ่ แต่ละโมดูลจะมีไฟล์ของตัวเอง แต่กฎเหมือนเดิม
+
+#more modules-easy-2
+A path is like an address, and `use` is like an entry in your contacts. The place does not move, you just have a shorter way to call it:
+
+```
+mod music {
+    pub fn drum() -> &'static str {
+        "boom"
+    }
+}
+
+use music::drum;
+
+fn main() {
+    println!("{} {}", drum(), drum());  // prints boom boom
+    println!("{}", music::drum());      // prints boom
+}
+```
+
+The long form still works.
+
+`use` does not open anything. The function has to be `pub` before you can bring it in.
+
+You have already seen `use std::collections::HashMap;`. It is the same thing: `std` is the standard library, `collections` a module in it, `HashMap` a type in there.
+
+By convention, `use` lines stand at the top of the file or module, where a reader sees at once what is being used.
+@th
+path เหมือนที่อยู่ ส่วน `use` เหมือนการบันทึกไว้ในรายชื่อติดต่อ สถานที่ไม่ได้ย้าย แค่มีวิธีเรียกที่สั้นลง:
+
+[1]
+
+แบบยาวยังใช้ได้อยู่
+
+`use` ไม่ได้เปิดอะไรให้ ฟังก์ชันต้องเป็น `pub` ก่อนจึงจะนำเข้ามาได้
+
+เราเคยเห็น `use std::collections::HashMap;` แล้ว มันคือเรื่องเดียวกัน `std` คือไลบรารีมาตรฐาน `collections` คือโมดูลในนั้น และ `HashMap` คือชนิดในโมดูลนั้น
+
+ตามธรรมเนียม บรรทัด `use` จะอยู่บนสุดของไฟล์หรือโมดูล คนอ่านจะเห็นทันทีว่าใช้อะไรบ้าง
+
+#more modules-easy-3
+For a struct there are two questions: may others know the type at all, and which fields may they touch? Each has its own `pub`.
+
+```
+mod phone {
+    pub struct Phone {
+        pub owner: String,
+        pin: u32,
+    }
+
+    impl Phone {
+        pub fn new(owner: &str) -> Phone {
+            Phone { owner: owner.to_string(), pin: 1234 }
+        }
+
+        pub fn unlock(&self, pin: u32) -> bool {
+            pin == self.pin
+        }
+    }
+}
+
+fn main() {
+    let p = phone::Phone::new("Mia");
+    println!("{} {}", p.owner, p.unlock(1)); // prints Mia false
+}
+```
+
+From outside, `p.pin` gives `field pin of struct Phone is private`.
+
+A private field has one more effect. Nobody outside can write `Phone { … }`, because they could not fill in the hidden field. So the module needs a public function that makes one. Here it is `new`, in the task it is `make`.
+@th
+สำหรับ struct มีสองคำถาม คือคนอื่นรู้จักชนิดนี้ได้ไหม และแตะ field ไหนได้บ้าง แต่ละคำถามมี `pub` ของตัวเอง
+
+[1]
+
+จากข้างนอก `p.pin` จะได้ `field pin of struct Phone is private`
+
+field ที่ปิดไว้มีผลอีกอย่าง คนข้างนอกเขียน `Phone { … }` ไม่ได้ เพราะใส่ค่าให้ field ที่ซ่อนไว้ไม่ได้ โมดูลจึงต้องมีฟังก์ชันเปิดที่สร้างให้ ในตัวอย่างนี้คือ `new` ในภารกิจคือ `make`
+
+#more modules-easy-4
+How do you know that your code is right? You could call the function in `main` and look at the output. Tomorrow you change something and have to look again. A test does the looking for you, every time.
+
+```
+fn half(n: i32) -> i32 {
+    n / 2
+}
+
+#[test]
+fn halves_even_numbers() {
+    assert_eq!(half(10), 5);
+    assert_eq!(half(0), 0);
+}
+```
+
+A test function takes nothing and returns nothing. It passes if it reaches its end. The name should say what is being checked, because that is what you see when it fails.
+
+`assert_eq!` stands for "assert equal": I claim that these two are equal. If they are not, you get this:
+
+```text
+assertion `left == right` failed
+  left: 4
+ right: 5
+```
+
+In a real project you type `cargo test`, and all tests run at once. In the finished program they are left out.
+@th
+รู้ได้อย่างไรว่าโค้ดของเราถูก จะเรียกฟังก์ชันใน `main` แล้วดูผลลัพธ์ก็ได้ แต่พรุ่งนี้แก้อะไรก็ต้องดูใหม่ test จะดูแทนเราทุกครั้ง
+
+[1]
+
+ฟังก์ชัน test ไม่รับอะไรและไม่ส่งอะไรกลับ ถ้าทำไปจนจบได้ก็ผ่าน ชื่อควรบอกว่าตรวจอะไร เพราะเราจะเห็นชื่อนี้ตอนที่ไม่ผ่าน
+
+`assert_eq!` ย่อมาจาก "assert equal" คือฉันยืนยันว่าสองค่านี้เท่ากัน ถ้าไม่เท่าจะเห็นแบบนี้:
+
+[2]
+
+ในโปรเจกต์จริงเราพิมพ์ `cargo test` แล้ว test ทั้งหมดจะทำงานพร้อมกัน ในโปรแกรมที่เสร็จแล้วจะไม่มี test ติดไปด้วย
+
+#more modules-easy-5
+Which macro should you take?
+
+- `assert_eq!(a, b)` compares two values and shows both when they differ.
+- `assert_ne!(a, b)` wants them to be different.
+- `assert!(…)` wants one `bool` that is true.
+
+```
+fn has_ticket(name: &str) -> bool {
+    name == "Mia"
+}
+
+#[test]
+fn mia_may_enter() {
+    assert!(has_ticket("Mia"));
+}
+
+#[test]
+fn others_may_not() {
+    assert!(!has_ticket("Tom"));
+}
+```
+
+The first `!` belongs to the macro's name, the second one inside the brackets means "not".
+
+Always test both sides. A function that simply says `true` to everything would pass the first test. Only the second one shows that it really decides.
+
+The best values to test are at the border. For "deep means at least 200", try 199 and 200.
+@th
+ควรใช้มาโครตัวไหน:
+
+- `assert_eq!(a, b)` เทียบสองค่า และแสดงทั้งคู่ถ้าต่างกัน
+- `assert_ne!(a, b)` ต้องการให้ต่างกัน
+- `assert!(…)` ต้องการ `bool` ตัวเดียวที่เป็นจริง
+
+[1]
+
+`!` ตัวแรกเป็นส่วนหนึ่งของชื่อมาโคร ส่วนตัวที่สองในวงเล็บแปลว่า "ไม่"
+
+ให้ทดสอบทั้งสองฝั่งเสมอ ฟังก์ชันที่ตอบ `true` ทุกอย่างก็ผ่าน test แรกได้ มีแค่ test ที่สองที่แสดงว่ามันตัดสินใจจริง
+
+ค่าที่น่าทดสอบที่สุดอยู่ตรงขอบ ถ้า "ลึกคืออย่างน้อย 200" ให้ลอง 199 กับ 200
+
+#more modules-medium-1
+Think of a building with a locked front door and locked rooms. To get into a room from the street, both doors must be open.
+
+```
+mod hotel {
+    pub mod kitchen {
+        pub fn cook() -> &'static str {
+            "soup"
+        }
+    }
+
+    pub fn dinner() -> &'static str {
+        kitchen::cook()
+    }
+}
+
+fn main() {
+    println!("{}", hotel::kitchen::cook()); // prints soup
+    println!("{}", hotel::dinner());        // prints soup
+}
+```
+
+`mod hotel` itself needs no `pub`. It stands on the same level as `main`, and neighbours can always see each other. Everything one level deeper needs it.
+
+The compiler helps you find the closed door. It says either `module kitchen is private` or `function cook is private`. Open one, run again, and you see if there is another.
+
+`dinner` shows a common pattern: the inside may stay closed while one public function gives access to what is needed.
+@th
+นึกถึงอาคารที่ประตูหน้าล็อกและห้องก็ล็อก ถ้าจะเข้าห้องจากถนน ต้องเปิดทั้งสองประตู
+
+[1]
+
+ตัว `mod hotel` เองไม่ต้องมี `pub` เพราะอยู่ระดับเดียวกับ `main` และเพื่อนบ้านมองเห็นกันเสมอ แต่ทุกอย่างที่ลึกลงไปอีกชั้นต้องมี
+
+คอมไพเลอร์ช่วยหาประตูที่ปิดอยู่ มันจะบอกว่า `module kitchen is private` หรือ `function cook is private` เปิดหนึ่งบานแล้วรันอีกครั้ง จะเห็นว่ายังมีอีกไหม
+
+`dinner` แสดงรูปแบบที่พบบ่อย คือข้างในปิดไว้ได้ แล้วมีฟังก์ชันเปิดหนึ่งตัวให้เข้าถึงสิ่งที่จำเป็น
+
+#more modules-medium-2
+A name in a module is searched for in that same module first. The rooms above are not searched automatically, so you have to say where to look:
+
+```
+fn tax() -> u32 {
+    7
+}
+
+mod bank {
+    fn fee() -> u32 {
+        30
+    }
+
+    pub mod atm {
+        pub fn total() -> u32 {
+            super::fee() + crate::tax()
+        }
+    }
+}
+
+fn main() {
+    println!("{}", bank::atm::total()); // prints 37
+}
+```
+
+- `super::` goes up one step, from `atm` to `bank`. You can repeat it: `super::super::`.
+- `crate::` starts at the top. The whole program is called a *crate*.
+
+`fee` has no `pub`, and still `atm` may use it. The rule for private things: visible in their own module and in everything inside of it. Children may look up, parents may not look down.
+
+If you move a group of modules somewhere else, `super::` still fits, while a path with `crate::` has to be changed.
+@th
+ชื่อในโมดูลจะถูกหาในโมดูลนั้นก่อน ห้องที่อยู่เหนือขึ้นไปจะไม่ถูกค้นเอง เราจึงต้องบอกว่าให้หาที่ไหน:
+
+[1]
+
+- `super::` ขึ้นไปหนึ่งชั้น จาก `atm` ไป `bank` ใช้ซ้ำได้ เช่น `super::super::`
+- `crate::` เริ่มจากบนสุด โปรแกรมทั้งก้อนเรียกว่า *crate*
+
+`fee` ไม่มี `pub` แต่ `atm` ก็ใช้ได้ กฎของสิ่งที่ปิดไว้คือ มองเห็นได้ในโมดูลของตัวเองและทุกอย่างที่อยู่ข้างใน ลูกมองขึ้นไปหาแม่ได้ แต่แม่มองลงมาในลูกไม่ได้
+
+ถ้าย้ายกลุ่มโมดูลไปที่อื่น `super::` ยังใช้ได้ แต่ path ที่ใช้ `crate::` ต้องแก้
+
+#more modules-medium-3
+If the field were public, anybody could write `percent.n = 5000`. With a private field there is only the door you built, and you stand at it and check:
+
+```
+mod clock {
+    pub struct Hour {
+        h: u32,
+    }
+
+    impl Hour {
+        pub fn new(h: u32) -> Self {
+            Self { h: h % 24 }
+        }
+
+        pub fn get(&self) -> u32 {
+            self.h
+        }
+    }
+}
+
+fn main() {
+    let late = clock::Hour::new(26);
+    println!("{}", late.get()); // prints 2
+}
+```
+
+From now on every function that receives an `Hour` can rely on it being between 0 and 23. The check is done once and never again.
+
+There are three places for a `pub`: the struct, `new`, and the method for reading. The `impl` line itself has none.
+
+"Caps at 100" means that larger numbers become 100. You know `.min(…)` for this.
+@th
+ถ้า field เปิดอยู่ ใคร ๆ ก็เขียน `percent.n = 5000` ได้ ถ้าปิดไว้จะเหลือแค่ประตูที่เราสร้าง และเรายืนตรวจอยู่ตรงนั้น:
+
+[1]
+
+หลังจากนี้ทุกฟังก์ชันที่ได้ `Hour` มาก็มั่นใจได้ว่าอยู่ระหว่าง 0 ถึง 23 ตรวจแค่ครั้งเดียวแล้วไม่ต้องตรวจอีก
+
+มีสามที่ที่ต้องมี `pub` คือ struct, `new` และเมธอดที่ใช้อ่าน ส่วนบรรทัด `impl` ไม่ต้องมี
+
+"จำกัดไว้ที่ 100" แปลว่าตัวเลขที่มากกว่านั้นกลายเป็น 100 เราใช้ `.min(…)` ได้
+
+#more modules-medium-4
+Why a module of their own? Tests need helpers and sometimes a lot of space. With `#[cfg(test)]` all of it is left out of the finished program. `cfg` is short for *configuration*: build this part only if the condition holds.
+
+```
+fn shout(text: &str) -> String {
+    text.to_uppercase()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn makes_capitals() {
+        assert_eq!(shout("hey"), "HEY");
+    }
+}
+```
+
+`tests` is a room inside your program, so it does not see `shout` by itself. `super` is the module around it, and `*` means "everything there". Without this line you get `cannot find function shout in this scope`.
+
+Because children may look up, the tests can also check private functions.
+
+This is the form you will find at the end of nearly every Rust file.
+@th
+ทำไมต้องมีโมดูลแยก เพราะ test ต้องมีตัวช่วยและบางทีก็ยาวมาก `#[cfg(test)]` ทำให้ทั้งหมดนี้ไม่ติดไปในโปรแกรมที่เสร็จแล้ว `cfg` ย่อมาจาก *configuration* คือสร้างส่วนนี้เฉพาะเมื่อเงื่อนไขเป็นจริง
+
+[1]
+
+`tests` เป็นห้องหนึ่งในโปรแกรม มันจึงไม่เห็น `shout` เอง `super` คือโมดูลที่ครอบมันอยู่ และ `*` แปลว่า "ทุกอย่างในนั้น" ถ้าไม่มีบรรทัดนี้จะเจอ `cannot find function shout in this scope`
+
+เพราะลูกมองขึ้นไปหาแม่ได้ test จึงตรวจฟังก์ชันที่ปิดไว้ได้ด้วย
+
+แบบนี้จะเจอท้ายไฟล์ Rust แทบทุกไฟล์
+
+#more modules-medium-5
+Read a failing test like a detective. Say the function `total(2, 3)` should be 6:
+
+```text
+assertion `left == right` failed
+  left: 5
+ right: 6
+```
+
+`left` is the first value in `assert_eq!`, the one your code produced. `right` is the second, what you expected. 5 is 2 + 3, so somebody added instead of multiplying. The wrong value is often the best clue.
+
+Look at the tests that pass, too. If one works and the other does not, what is different about the values? In this stage one sum is even and the other is odd. That points at the division.
+
+Remember the rule from the topic about types: dividing whole numbers cuts off the rest, and converting afterwards does not bring it back.
+
+After the fix, run all tests again. A change that repairs one case can break another, and this is where tests show their worth.
+@th
+ให้อ่าน test ที่ไม่ผ่านแบบนักสืบ สมมติว่า `total(2, 3)` ควรได้ 6:
+
+[1]
+
+`left` คือค่าแรกใน `assert_eq!` เป็นค่าที่โค้ดของเราให้มา `right` คือค่าที่สอง เป็นค่าที่คาดไว้ 5 คือ 2 + 3 แสดงว่ามีคนบวกแทนที่จะคูณ ค่าที่ผิดมักเป็นเบาะแสที่ดีที่สุด
+
+ดู test ที่ผ่านด้วย ถ้าตัวหนึ่งผ่านแต่อีกตัวไม่ผ่าน ค่าต่างกันตรงไหน ในด่านนี้ผลรวมหนึ่งเป็นเลขคู่ อีกตัวเป็นเลขคี่ ซึ่งชี้ไปที่การหาร
+
+นึกถึงกฎจากหัวข้อชนิดข้อมูล การหารจำนวนเต็มตัดเศษทิ้ง และการแปลงทีหลังไม่ได้เอาเศษกลับมา
+
+แก้แล้วให้รัน test ทั้งหมดอีกครั้ง การแก้กรณีหนึ่งอาจทำให้อีกกรณีพัง และตรงนี้เองที่ test แสดงคุณค่า
+
+#more modules-hard-1
+A panic is an emergency stop. It is right when the program has a mistake that nobody can sensibly deal with, for example a speed that is impossible.
+
+```
+fn percent(n: u32) -> u32 {
+    if n > 100 {
+        panic!("{n} is more than 100");
+    }
+    n
+}
+
+#[test]
+fn accepts_100() {
+    assert_eq!(percent(100), 100);
+}
+
+#[test]
+#[should_panic]
+fn refuses_101() {
+    percent(101);
+}
+```
+
+The second test needs no `assert!`. The call itself is the test: if it comes back normally, the test fails.
+
+Why test an emergency brake? Because it is the part that nobody notices when it is missing, until the day it is needed.
+
+Keep in mind that `#[should_panic]` accepts any panic. You can ask for a certain one: `#[should_panic(expected = "more than 100")]`.
+
+For things that may well happen, such as a wrong input, there is something better than a panic. It comes in the next topic.
+@th
+panic คือการหยุดฉุกเฉิน เหมาะกับตอนที่โปรแกรมมีข้อผิดพลาดที่ไม่มีใครจัดการได้อย่างสมเหตุสมผล เช่น ความเร็วที่เป็นไปไม่ได้
+
+[1]
+
+test ที่สองไม่ต้องมี `assert!` ตัวการเรียกคือการทดสอบ ถ้ามันกลับมาตามปกติ test จะไม่ผ่าน
+
+ทำไมต้องทดสอบเบรกฉุกเฉิน เพราะเป็นส่วนที่ไม่มีใครสังเกตว่าหายไป จนถึงวันที่ต้องใช้
+
+จำไว้ว่า `#[should_panic]` ยอมรับ panic ทุกแบบ ถ้าอยากเจาะจงให้เขียน `#[should_panic(expected = "more than 100")]`
+
+สำหรับเรื่องที่เกิดขึ้นได้จริง เช่น ข้อมูลที่กรอกผิด มีวิธีที่ดีกว่า panic ซึ่งอยู่ในหัวข้อถัดไป
+
+#more modules-hard-2
+Several names from the same place can share one line. The braces work like brackets in mathematics: `use a::{b, c};` is the same as `use a::b;` and `use a::c;`.
+
+```
+mod cat {
+    pub fn sound() -> &'static str { "meow" }
+    pub fn legs() -> u32 { 4 }
+}
+
+mod duck {
+    pub fn sound() -> &'static str { "quack" }
+}
+
+use cat::{legs, sound};
+use duck::sound as duck_sound;
+
+fn main() {
+    println!("{} {}", sound(), legs()); // prints meow 4
+    println!("{}", duck_sound());       // prints quack
+}
+```
+
+Two functions with the same name are no problem as long as they live in different modules. The clash begins when both come into the same place with `use`. Then the message is `the name sound is defined multiple times`.
+
+`as` gives a new name for this place only. The original keeps its own.
+
+To solve the task, read `main` and list the names it uses. Then ask for each one where it comes from.
+@th
+หลายชื่อจากที่เดียวกันรวมในบรรทัดเดียวได้ ปีกกาทำงานเหมือนวงเล็บในคณิตศาสตร์ `use a::{b, c};` เท่ากับ `use a::b;` และ `use a::c;`
+
+[1]
+
+ฟังก์ชันสองตัวชื่อเดียวกันไม่มีปัญหาตราบใดที่อยู่คนละโมดูล จะชนกันก็ตอนที่ทั้งคู่ถูก `use` เข้ามาในที่เดียวกัน ข้อความคือ `the name sound is defined multiple times`
+
+`as` ตั้งชื่อใหม่ให้ใช้เฉพาะตรงนี้ ตัวจริงยังชื่อเดิม
+
+วิธีทำภารกิจคืออ่าน `main` แล้วจดชื่อที่มันใช้ จากนั้นถามทีละชื่อว่ามาจากไหน
+
+#more modules-hard-3
+Tests can be read like a description. For each one write down what it demands:
+
+- 80 and 100 give `Some('A')`
+- 79 and 50 give `Some('B')`
+- 49 gives `Some('F')`
+- 101 gives `None`
+
+The numbers were not chosen by accident. They stand right at the borders, and so they tell you exactly where one grade ends and the next begins.
+
+A small example of the same way of working:
+
+```
+fn size(cm: u32) -> &'static str {
+    match cm {
+        0..=9 => "small",
+        _ => "big",
+    }
+}
+
+#[test]
+fn border_between_small_and_big() {
+    assert_eq!(size(9), "small");
+    assert_eq!(size(10), "big");
+}
+```
+
+This way of working is called *test-driven development*. Its advantage: you think about the result before you think about the code. And you know when you are finished.
+
+Watch the types: `'A'` is a `char`, and the `Option` says that some scores are impossible.
+@th
+อ่าน test ให้เหมือนอ่านคำอธิบายได้ ลองจดว่าแต่ละตัวต้องการอะไร:
+
+- 80 และ 100 ได้ `Some('A')`
+- 79 และ 50 ได้ `Some('B')`
+- 49 ได้ `Some('F')`
+- 101 ได้ `None`
+
+ตัวเลขพวกนี้ไม่ได้เลือกมามั่ว ๆ มันอยู่ตรงขอบพอดี จึงบอกได้ชัดว่าเกรดหนึ่งจบตรงไหนและเกรดถัดไปเริ่มตรงไหน
+
+ตัวอย่างเล็ก ๆ ที่ทำงานแบบเดียวกัน:
+
+[1]
+
+วิธีทำงานแบบนี้เรียกว่า *test-driven development* ข้อดีคือเราคิดถึงผลลัพธ์ก่อนคิดถึงโค้ด และรู้ว่าเมื่อไรถือว่าเสร็จ
+
+ดูชนิดให้ดี `'A'` เป็น `char` และ `Option` บอกว่าบางคะแนนเป็นไปไม่ได้
+
+#more modules-hard-4
+Everything from this topic comes together. Here is the same structure for a light switch:
+
+```
+mod light {
+    pub struct Light {
+        on: bool,
+    }
+
+    impl Light {
+        pub fn new() -> Self {
+            Self { on: false }
+        }
+
+        pub fn press(&mut self) {
+            self.on = !self.on;
+        }
+
+        pub fn is_on(&self) -> bool {
+            self.on
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::light::Light;
+
+    #[test]
+    fn two_presses_cancel_out() {
+        let mut l = Light::new();
+        l.press();
+        l.press();
+        assert!(!l.is_on());
+    }
+}
+```
+
+The two modules are neighbours, so the path from `tests` to the type is `super::light::Light`.
+
+The tests can only use the public methods. That is good: they check what the type promises, not how it works inside. You could rewrite the inside completely, and the tests would still be right.
+
+The test with two counters sounds needless, but it proves that every value has its own count.
+@th
+ทุกอย่างในหัวข้อนี้มารวมกัน นี่คือโครงสร้างเดียวกันสำหรับสวิตช์ไฟ:
+
+[1]
+
+สองโมดูลนี้เป็นเพื่อนบ้านกัน path จาก `tests` ไปหาชนิดจึงเป็น `super::light::Light`
+
+test ใช้ได้แค่เมธอดที่เปิดไว้ ซึ่งเป็นเรื่องดี เพราะมันตรวจสิ่งที่ชนิดสัญญาไว้ ไม่ได้ตรวจว่าข้างในทำอย่างไร เราเขียนข้างในใหม่ทั้งหมดได้โดยที่ test ยังถูกต้อง
+
+test ที่ใช้ตัวนับสองตัวอาจดูไม่จำเป็น แต่มันพิสูจน์ว่าแต่ละค่ามีจำนวนนับของตัวเอง
+
+#more modules-hard-5
+Draw the building first:
+
+```text
+harbour
+├── ship    the struct Ship
+├── dock    the function fits
+└── fits    passed on from dock
+```
+
+`dock` needs `Ship`, which lives in the room next door. The way is up and down again: `use super::ship::Ship;`.
+
+The last piece is new. `pub use` brings a name in *and* shows it to the outside:
+
+```
+mod shop {
+    pub mod till {
+        pub fn pay(price: u32) -> u32 {
+            price
+        }
+    }
+
+    pub use till::pay;
+}
+
+fn main() {
+    println!("{}", shop::pay(5));       // prints 5
+    println!("{}", shop::till::pay(6)); // prints 6
+}
+```
+
+This lets you arrange the inside as you like and still offer a simple front. Whoever uses `shop` does not need to know that there is a `till`. Many libraries do this.
+
+Count the `pub`s: both inner modules, the struct, both fields, the function and the `use`.
+@th
+วาดอาคารก่อน:
+
+[1]
+
+`dock` ต้องใช้ `Ship` ที่อยู่ห้องข้าง ๆ ทางคือขึ้นไปแล้วลงมาอีกฝั่ง `use super::ship::Ship;`
+
+ชิ้นสุดท้ายเป็นเรื่องใหม่ `pub use` นำชื่อเข้ามา *และ* แสดงให้คนข้างนอกเห็นด้วย:
+
+[2]
+
+แบบนี้เราจัดข้างในอย่างไรก็ได้ แต่หน้าร้านยังเรียบง่าย คนที่ใช้ `shop` ไม่ต้องรู้ว่ามี `till` ไลบรารีจำนวนมากทำแบบนี้
+
+ลองนับ `pub` ให้ครบ คือโมดูลข้างในทั้งสอง struct field ทั้งสอง ฟังก์ชัน และ `use`

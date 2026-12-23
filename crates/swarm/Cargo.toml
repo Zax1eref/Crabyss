@@ -1,0 +1,4 @@
+[package]
+name = "crabyss-swarm"
+version.workspace = true
+edition.workspace = true

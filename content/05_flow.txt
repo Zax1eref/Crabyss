@@ -1,0 +1,619 @@
+key: flow
+title: Control flow | ควบคุมทิศทาง
+blurb: Choose with `if`, and repeat with `loop`, `while` and `for`. | เลือกทางด้วย `if` และทำซ้ำด้วย `loop`, `while` และ `for`
+book: Chapter 3.5
+link: https://doc.rust-lang.org/book/ch03-05-control-flow.html
+
+#stage One way or the other | ทางใดทางหนึ่ง
+@learn
+`if` runs a block only when its condition is `true`. `else` runs when it is not. There are no parentheses around the condition.
+
+```
+if air < 20 {
+    println!("Go up!");
+} else {
+    println!("All good");
+}
+```
+@learn.th
+`if` จะทำงานในบล็อกเมื่อเงื่อนไขเป็น `true` ส่วน `else` ทำงานเมื่อไม่ใช่ ไม่ต้องใส่วงเล็บรอบเงื่อนไข
+
+```
+if air < 20 {
+    println!("Go up!");
+} else {
+    println!("All good");
+}
+```
+@task
+Return `"cold"` when `degrees` is below 15, otherwise `"warm"`.
+@task.th
+คืน `"cold"` เมื่อ `degrees` ต่ำกว่า 15 ถ้าไม่ใช่ให้คืน `"warm"`
+@code
+fn water(degrees: i32) -> &'static str {
+    if degrees < 15 {
+        "?"
+    } else {
+        "?"
+    }
+}
+@solution
+fn water(degrees: i32) -> &'static str {
+    if degrees < 15 {
+        "cold"
+    } else {
+        "warm"
+    }
+}
+@checks
+check!(water(4), "cold");
+check!(water(15), "warm");
+check!(water(28), "warm");
+@hint
+Each block ends with its text and no `;`. You can ignore `'static` for now: it marks text written in the program.
+@hint.th
+แต่ละบล็อกจบด้วยข้อความโดยไม่มี `;` ตอนนี้ยังไม่ต้องสนใจ `'static` มันบอกว่าเป็นข้อความที่เขียนอยู่ในโปรแกรม
+
+#stage More than two ways | มากกว่าสองทาง
+@learn
+`else if` adds more conditions. Rust tries them from top to bottom and takes the first one that is `true`.
+@learn.th
+`else if` ใช้เพิ่มเงื่อนไข Rust จะลองจากบนลงล่างและเลือกอันแรกที่เป็น `true`
+@task
+Return 1 for a positive number, -1 for a negative one, and 0 for zero.
+@task.th
+คืน 1 ถ้าเป็นบวก -1 ถ้าเป็นลบ และ 0 ถ้าเป็นศูนย์
+@code
+fn sign(n: i32) -> i32 {
+    if n > 0 {
+        1
+    } else {
+        0
+    }
+}
+@solution
+fn sign(n: i32) -> i32 {
+    if n > 0 {
+        1
+    } else if n < 0 {
+        -1
+    } else {
+        0
+    }
+}
+@checks
+check!(sign(42), 1);
+check!(sign(-5), -1);
+check!(sign(0), 0);
+@need else if
+@hint
+Put `else if n < 0 { -1 }` between the two blocks.
+@hint.th
+แทรก `else if n < 0 { -1 }` ไว้ระหว่างสองบล็อก
+
+#stage Choose a value | เลือกค่า
+@learn
+`if` gives a value, so it can stand on the right side of `let`:
+
+```
+let size = if n > 9 { "big" } else { "small" };
+```
+
+Both blocks must give the same type.
+@learn.th
+`if` ให้ค่าออกมาได้ จึงวางไว้ฝั่งขวาของ `let` ได้:
+
+```
+let size = if n > 9 { "big" } else { "small" };
+```
+
+ทั้งสองบล็อกต้องให้ type เดียวกัน
+@task
+Children under 12 pay 50, everyone else 100. Set `price` with one `if` on the right of `let`.
+@task.th
+เด็กอายุต่ำกว่า 12 จ่าย 50 คนอื่นจ่าย 100 ตั้งค่า `price` ด้วย `if` ที่อยู่ฝั่งขวาของ `let`
+@code
+fn ticket(age: u32) -> String {
+    let price = 0;
+    format!("Pay {price}")
+}
+@solution
+fn ticket(age: u32) -> String {
+    let price = if age < 12 { 50 } else { 100 };
+    format!("Pay {price}")
+}
+@checks
+check!(ticket(8), "Pay 50");
+check!(ticket(12), "Pay 100");
+check!(ticket(40), "Pay 100");
+@need let price = if
+@hint
+`let price = if age < 12 { … } else { … };` with the `;` at the very end. `format!` works like `println!`, but gives the text back.
+@hint.th
+`let price = if age < 12 { … } else { … };` โดยมี `;` ท้ายสุด ส่วน `format!` ทำงานเหมือน `println!` แต่คืนข้อความกลับมาแทน
+
+#stage Again and again | ทำซ้ำไปเรื่อย ๆ
+@learn
+`loop` repeats its block forever, until it reaches `break`. Forget the `break` and the program never ends. The game stops it for you after a few seconds.
+@learn.th
+`loop` ทำบล็อกซ้ำไปตลอดจนกว่าจะเจอ `break` ถ้าลืม `break` โปรแกรมจะไม่มีวันจบ (เกมจะหยุดให้หลังผ่านไปไม่กี่วินาที)
+@task
+Add an `if` with a `break`, so the loop stops after printing 3.
+@task.th
+เพิ่ม `if` ที่มี `break` ให้ลูปหยุดหลังพิมพ์ 3
+@code
+fn main() {
+    let mut n = 1;
+    loop {
+        println!("{n}");
+
+        n += 1;
+    }
+}
+@solution
+fn main() {
+    let mut n = 1;
+    loop {
+        println!("{n}");
+        if n == 3 {
+            break;
+        }
+        n += 1;
+    }
+}
+@output
+1
+2
+3
+@need break
+@hint
+Between the two lines: `if n == 3 { break; }`
+@hint.th
+ระหว่างสองบรรทัดนั้น: `if n == 3 { break; }`
+
+#stage While it lasts | ตราบที่ยังจริง
+@learn
+`while` checks a condition before every round and stops as soon as it is `false`.
+
+```
+while air > 0 {
+    air -= 1;
+}
+```
+@learn.th
+`while` ตรวจเงื่อนไขก่อนทุกรอบ และหยุดทันทีที่เป็น `false`
+
+```
+while air > 0 {
+    air -= 1;
+}
+```
+@task
+Count down from 5 to 1 with `while`, then print `Splash!`.
+@task.th
+นับถอยหลังจาก 5 ถึง 1 ด้วย `while` แล้วพิมพ์ `Splash!`
+@code
+fn main() {
+    let mut n = 5;
+
+    println!("Splash!");
+}
+@solution
+fn main() {
+    let mut n = 5;
+    while n > 0 {
+        println!("{n}");
+        n -= 1;
+    }
+    println!("Splash!");
+}
+@output
+5
+4
+3
+2
+1
+Splash!
+@need while
+@hint
+Repeat while `n > 0`. Inside, print `n` and then take 1 away.
+@hint.th
+ทำซ้ำขณะที่ `n > 0` ข้างในพิมพ์ `n` แล้วลบออก 1
+
+#stage A counted loop | ลูปนับรอบ
+@learn
+`for` walks through a range of numbers. `1..4` is 1, 2, 3: the end is left out. `1..=4` includes the 4.
+
+```
+for i in 1..=4 {
+    println!("{i}");
+}
+```
+@learn.th
+`for` เดินไปตามช่วงตัวเลข `1..4` คือ 1, 2, 3 ไม่รวมตัวท้าย ส่วน `1..=4` รวม 4 ด้วย
+
+```
+for i in 1..=4 {
+    println!("{i}");
+}
+```
+@task
+Return the sum of all numbers from 1 up to and including `n`.
+@task.th
+คืนผลรวมของตัวเลขทั้งหมดตั้งแต่ 1 ถึง `n` (รวม `n` ด้วย)
+@code
+fn sum_to(n: u32) -> u32 {
+    let mut sum = 0;
+
+    sum
+}
+@solution
+fn sum_to(n: u32) -> u32 {
+    let mut sum = 0;
+    for i in 1..=n {
+        sum += i;
+    }
+    sum
+}
+@checks
+check!(sum_to(4), 10);
+check!(sum_to(1), 1);
+check!(sum_to(100), 5050);
+check!(sum_to(0), 0);
+@need for
+@hint
+Loop over `1..=n` and add each `i` to `sum`.
+@hint.th
+วนลูปใน `1..=n` แล้วบวก `i` แต่ละตัวเข้า `sum`
+
+#stage Through an array | เดินผ่าน array
+@learn
+`for` can also walk through an array and hands you each value. No index, no counting, no chance to run past the end.
+@learn.th
+`for` เดินผ่าน array ได้ด้วย และส่งค่าให้ทีละตัว ไม่ต้องใช้ตำแหน่ง ไม่ต้องนับ และไม่มีทางอ่านเลยท้าย
+@task
+Return the largest value of the array.
+@task.th
+คืนค่าที่มากที่สุดใน array
+@code
+fn largest(values: [i32; 5]) -> i32 {
+    let mut best = values[0];
+
+    best
+}
+@solution
+fn largest(values: [i32; 5]) -> i32 {
+    let mut best = values[0];
+    for v in values {
+        if v > best {
+            best = v;
+        }
+    }
+    best
+}
+@checks
+check!(largest([3, 9, 2, 7, 1]), 9);
+check!(largest([-5, -2, -9, -4, -3]), -2);
+check!(largest([1, 1, 1, 1, 8]), 8);
+@need for
+@hint
+`for v in values { … }`, and inside replace `best` whenever `v` is larger.
+@hint.th
+`for v in values { … }` แล้วข้างในเปลี่ยน `best` เมื่อ `v` มากกว่า
+
+#stage Both, either | ทั้งคู่ หรือ อย่างใดอย่างหนึ่ง
+@learn
+`&&` means *and*: both sides must be true. `||` means *or*: one side is enough. Parentheses make the grouping clear.
+@learn.th
+`&&` แปลว่า *และ* ต้องจริงทั้งสองฝั่ง `||` แปลว่า *หรือ* จริงฝั่งเดียวก็พอ ใส่วงเล็บช่วยให้เห็นกลุ่มชัดเจน
+@task
+You may dive when you have a licence **or** a guide, **and** there are no sharks.
+@task.th
+ดำน้ำได้เมื่อมีใบอนุญาต **หรือ** มีไกด์ **และ** ต้องไม่มีฉลาม
+@code
+fn may_dive(licence: bool, guide: bool, sharks: bool) -> bool {
+    licence
+}
+@solution
+fn may_dive(licence: bool, guide: bool, sharks: bool) -> bool {
+    (licence || guide) && !sharks
+}
+@checks
+check!(may_dive(true, false, false), true);
+check!(may_dive(false, true, false), true);
+check!(may_dive(false, false, false), false);
+check!(may_dive(true, true, true), false);
+check!(may_dive(true, false, true), false);
+@hint
+Put the *or* part in parentheses, then `&& !sharks`.
+@hint.th
+ใส่ส่วน *หรือ* ไว้ในวงเล็บ แล้วตามด้วย `&& !sharks`
+
+#stage Leave with a value | ออกพร้อมค่า
+@learn
+`break` can carry a value out of a `loop`, and that becomes the value of the whole loop.
+
+```
+let found = loop {
+    n += 1;
+    if n * n > 50 { break n; }
+};
+```
+@learn.th
+`break` พาค่าออกมาจาก `loop` ได้ และค่านั้นจะเป็นค่าของทั้งลูป
+
+```
+let found = loop {
+    n += 1;
+    if n * n > 50 { break n; }
+};
+```
+@task
+Return the first power of two (1, 2, 4, 8 …) that is larger than `limit`.
+@task.th
+คืนเลขยกกำลังของสอง (1, 2, 4, 8 …) ตัวแรกที่มากกว่า `limit`
+@code
+fn power_above(limit: u32) -> u32 {
+    let mut n = 1;
+    loop {
+        n *= 2;
+        break n;
+    }
+}
+@solution
+fn power_above(limit: u32) -> u32 {
+    let mut n = 1;
+    loop {
+        if n > limit {
+            break n;
+        }
+        n *= 2;
+    }
+}
+@checks
+check!(power_above(10), 16);
+check!(power_above(16), 32);
+check!(power_above(0), 1);
+check!(power_above(1000), 1024);
+@need break n
+@hint
+Check first whether `n` is already larger, then double it.
+@hint.th
+เช็กก่อนว่า `n` มากกว่าแล้วหรือยัง แล้วค่อยคูณสอง
+
+#stage Skip a round | ข้ามหนึ่งรอบ
+@learn
+`continue` jumps straight to the next round of a loop. Use it to step over the values you do not want.
+@learn.th
+`continue` กระโดดไปรอบถัดไปของลูปทันที ใช้ข้ามค่าที่ไม่ต้องการ
+@task
+Print the numbers 1 to 10, but skip every multiple of 3.
+@task.th
+พิมพ์เลข 1 ถึง 10 แต่ข้ามทุกตัวที่หารด้วย 3 ลงตัว
+@code
+fn main() {
+    for i in 1..=10 {
+        println!("{i}");
+    }
+}
+@solution
+fn main() {
+    for i in 1..=10 {
+        if i % 3 == 0 {
+            continue;
+        }
+        println!("{i}");
+    }
+}
+@output
+1
+2
+4
+5
+7
+8
+10
+@need continue
+@hint
+Before printing: `if i % 3 == 0 { continue; }`
+@hint.th
+ก่อนพิมพ์: `if i % 3 == 0 { continue; }`
+
+#stage FizzBuzz | FizzBuzz
+@learn
+A famous warm-up. The order of the conditions matters, because Rust takes the first one that is true.
+@learn.th
+โจทย์อุ่นเครื่องชื่อดัง ลำดับของเงื่อนไขสำคัญ เพราะ Rust เลือกอันแรกที่เป็นจริง
+@task
+For each number from 1 to 15 print `Fizz` if it divides by 3, `Buzz` if by 5, `FizzBuzz` if by both, otherwise the number.
+@task.th
+สำหรับเลข 1 ถึง 15 ให้พิมพ์ `Fizz` ถ้าหาร 3 ลงตัว `Buzz` ถ้าหาร 5 ลงตัว `FizzBuzz` ถ้าลงตัวทั้งคู่ นอกนั้นพิมพ์ตัวเลข
+@code
+fn main() {
+
+}
+@solution
+fn main() {
+    for i in 1..=15 {
+        if i % 15 == 0 {
+            println!("FizzBuzz");
+        } else if i % 3 == 0 {
+            println!("Fizz");
+        } else if i % 5 == 0 {
+            println!("Buzz");
+        } else {
+            println!("{i}");
+        }
+    }
+}
+@output
+1
+2
+Fizz
+4
+Buzz
+Fizz
+7
+8
+Fizz
+Buzz
+11
+Fizz
+13
+14
+FizzBuzz
+@need for ;; if
+@hint
+Test for both first. A number that divides by 3 and by 5 also divides by 15.
+@hint.th
+เช็กกรณีลงตัวทั้งคู่ก่อน เลขที่หารทั้ง 3 และ 5 ลงตัว จะหาร 15 ลงตัวด้วย
+
+#stage Leave early | ออกก่อนเวลา
+@learn
+`return` ends the function at once and gives back a value, even from inside a loop. The last line of the function is then the answer for "nothing stopped us".
+@learn.th
+`return` จบฟังก์ชันทันทีพร้อมคืนค่า แม้จะอยู่ในลูป ส่วนบรรทัดสุดท้ายของฟังก์ชันคือคำตอบกรณีที่ไม่มีอะไรหยุดเราไว้
+@task
+Return whether `n` is prime: larger than 1 and divisible only by 1 and itself.
+@task.th
+คืนว่า `n` เป็นจำนวนเฉพาะหรือไม่ คือมากกว่า 1 และหารลงตัวด้วย 1 กับตัวมันเองเท่านั้น
+@code
+fn is_prime(n: u32) -> bool {
+
+}
+@solution
+fn is_prime(n: u32) -> bool {
+    if n < 2 {
+        return false;
+    }
+    for d in 2..n {
+        if n % d == 0 {
+            return false;
+        }
+    }
+    true
+}
+@checks
+check!(is_prime(2), true);
+check!(is_prime(13), true);
+check!(is_prime(91), false);
+check!(is_prime(1), false);
+check!(is_prime(0), false);
+@need return
+@hint
+Try every `d` in `2..n`. If one divides `n`, `return false`. If none did, the answer is `true`.
+@hint.th
+ลองทุก `d` ใน `2..n` ถ้ามีตัวไหนหารลงตัวให้ `return false` ถ้าไม่มีเลยคำตอบคือ `true`
+
+#stage Loop in a loop | ลูปซ้อนลูป
+@learn
+Loops can be nested. A **label** such as `'rows:` names a loop, so `break 'rows;` can leave the outer one from inside the inner one.
+@learn.th
+ลูปซ้อนกันได้ **label** เช่น `'rows:` ใช้ตั้งชื่อลูป แล้ว `break 'rows;` จะออกจากลูปนอกได้จากข้างในลูปใน
+@task
+Return the first pair `(row, column)` where the grid holds 9. If there is none, return `(99, 99)`.
+@task.th
+คืนคู่ `(แถว, คอลัมน์)` แรกที่ตารางมีเลข 9 ถ้าไม่มีให้คืน `(99, 99)`
+@code
+fn find_nine(grid: [[i32; 3]; 3]) -> (usize, usize) {
+    let mut place = (99, 99);
+    'rows: for r in 0..3 {
+
+    }
+    place
+}
+@solution
+fn find_nine(grid: [[i32; 3]; 3]) -> (usize, usize) {
+    let mut place = (99, 99);
+    'rows: for r in 0..3 {
+        for c in 0..3 {
+            if grid[r][c] == 9 {
+                place = (r, c);
+                break 'rows;
+            }
+        }
+    }
+    place
+}
+@checks
+check!(find_nine([[1, 2, 3], [4, 9, 6], [9, 8, 7]]), (1, 1));
+check!(find_nine([[0, 0, 9], [9, 0, 0], [0, 0, 0]]), (0, 2));
+check!(find_nine([[0; 3]; 3]), (99, 99));
+@need break 'rows
+@hint
+Inside, loop over `c in 0..3` and look at `grid[r][c]`. Save the pair before you break.
+@hint.th
+ข้างในวนลูป `c in 0..3` แล้วดู `grid[r][c]` เก็บคู่ค่าไว้ก่อนสั่ง break
+
+#stage Fibonacci | ฟีโบนัชชี
+@learn
+In the Fibonacci row every number is the sum of the two before it: 0, 1, 1, 2, 3, 5, 8 …
+
+Two `mut` variables that move along the row are enough.
+@learn.th
+ในลำดับฟีโบนัชชี ตัวเลขแต่ละตัวคือผลบวกของสองตัวก่อนหน้า: 0, 1, 1, 2, 3, 5, 8 …
+
+ใช้ตัวแปร `mut` สองตัวเลื่อนไปตามลำดับก็พอ
+@task
+Return the number at position `n`, counting from 0.
+@task.th
+คืนตัวเลขที่ตำแหน่ง `n` โดยเริ่มนับจาก 0
+@code
+fn fib(n: u32) -> u64 {
+
+}
+@solution
+fn fib(n: u32) -> u64 {
+    let mut a = 0;
+    let mut b = 1;
+    for _ in 0..n {
+        let next = a + b;
+        a = b;
+        b = next;
+    }
+    a
+}
+@checks
+check!(fib(0), 0);
+check!(fib(1), 1);
+check!(fib(7), 13);
+check!(fib(50), 12586269025);
+@hint
+Start with `a = 0` and `b = 1`. Each round: the sum is next, `a` becomes `b`, `b` becomes the sum.
+@hint.th
+เริ่มที่ `a = 0` และ `b = 1` แต่ละรอบ: ผลบวกคือตัวถัดไป `a` กลายเป็น `b` และ `b` กลายเป็นผลบวก
+
+#stage The long way down | ทางลงอันยาวไกล
+@learn
+Take any number. If it is even, halve it. If it is odd, triple it and add 1. Repeat. As far as anyone knows, you always reach 1. Nobody has proved it yet.
+@learn.th
+หยิบเลขอะไรก็ได้ ถ้าเป็นคู่ให้หารสอง ถ้าเป็นคี่ให้คูณสามบวกหนึ่ง แล้วทำซ้ำ เท่าที่รู้กันจะไปถึง 1 เสมอ แต่ยังไม่มีใครพิสูจน์ได้
+@task
+Return a tuple: the number of steps from `start` to 1, and the highest value on the way (including `start`).
+@task.th
+คืน tuple ที่มีจำนวนก้าวจาก `start` ถึง 1 และค่าสูงสุดระหว่างทาง (นับ `start` ด้วย)
+@code
+fn journey(start: u64) -> (u32, u64) {
+
+}
+@solution
+fn journey(start: u64) -> (u32, u64) {
+    let mut n = start;
+    let mut steps = 0;
+    let mut peak = start;
+    while n != 1 {
+        n = if n % 2 == 0 { n / 2 } else { n * 3 + 1 };
+        steps += 1;
+        peak = peak.max(n);
+    }
+    (steps, peak)
+}
+@checks
+check!(journey(1), (0, 1));
+check!(journey(6), (8, 16));
+check!(journey(8), (3, 8));
+check!(journey(27), (111, 9232));
+@hint
+Keep three `mut` variables: `n`, `steps` and `peak`. Loop `while n != 1`.
+@hint.th
+ใช้ตัวแปร `mut` สามตัว: `n`, `steps` และ `peak` แล้ววน `while n != 1`

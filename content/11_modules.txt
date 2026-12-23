@@ -1,0 +1,744 @@
+key: modules
+title: Modules & tests | โมดูลและการทดสอบ
+blurb: Sort code into rooms with doors, and prove that it works. | จัดโค้ดเป็นห้องที่มีประตู และพิสูจน์ว่ามันทำงานถูก
+book: Chapters 7 and 11
+link: https://doc.rust-lang.org/book/ch07-02-defining-modules-to-control-scope-and-privacy.html
+
+#stage A room for code | ห้องของโค้ด
+@learn
+`mod` makes a module, a room for code that belongs together. You reach inside with `::`, for example `reef::count()`.
+
+Everything in a module is private at first. `pub` opens it to the outside.
+@learn.th
+`mod` สร้างโมดูล คือห้องสำหรับโค้ดที่เกี่ยวข้องกัน เข้าถึงข้างในด้วย `::` เช่น `reef::count()`
+
+ทุกอย่างในโมดูลเป็น private ตั้งแต่แรก `pub` คือการเปิดให้ข้างนอกใช้ได้
+@task
+Open the function `sing` to the outside.
+@task.th
+เปิดฟังก์ชัน `sing` ให้ข้างนอกใช้ได้
+@code
+mod whale {
+    fn sing() -> &'static str {
+        "ooooo"
+    }
+}
+
+fn main() {
+    println!("{}", whale::sing());
+}
+@solution
+mod whale {
+    pub fn sing() -> &'static str {
+        "ooooo"
+    }
+}
+
+fn main() {
+    println!("{}", whale::sing());
+}
+@output
+ooooo
+@need pub fn sing
+@hint
+Write `pub` in front of `fn`.
+@hint.th
+เขียน `pub` ไว้หน้า `fn`
+
+#stage A short cut | ทางลัด
+@learn
+`use` brings a name into the current place, so you do not repeat the whole path.
+
+```
+use tools::hammer;
+```
+
+Now `hammer()` is enough.
+@learn.th
+`use` นำชื่อเข้ามาในตำแหน่งปัจจุบัน จะได้ไม่ต้องเขียน path ยาว ๆ ซ้ำ
+
+```
+use tools::hammer;
+```
+
+จากนั้นเขียนแค่ `hammer()` ก็พอ
+@task
+Add a `use` line so `main` works unchanged.
+@task.th
+เพิ่มบรรทัด `use` ให้ `main` ทำงานได้โดยไม่ต้องแก้
+@code
+mod convert {
+    pub fn to_feet(metres: f64) -> f64 {
+        metres * 3.28
+    }
+}
+
+fn main() {
+    println!("{}", to_feet(10.0));
+    println!("{}", to_feet(100.0));
+}
+@solution
+mod convert {
+    pub fn to_feet(metres: f64) -> f64 {
+        metres * 3.28
+    }
+}
+
+use convert::to_feet;
+
+fn main() {
+    println!("{}", to_feet(10.0));
+    println!("{}", to_feet(100.0));
+}
+@output
+32.8
+328
+@need use
+@ban convert::to_feet(
+@hint
+`use convert::to_feet;` outside of `main`.
+@hint.th
+`use convert::to_feet;` ไว้นอก `main`
+
+#stage Public struct, private field | struct เปิด field ปิด
+@learn
+`pub struct` opens the type, but every field stays private until it gets its own `pub`. That way you decide what others may touch.
+@learn.th
+`pub struct` เปิดตัว type แต่ทุก field ยังเป็น private จนกว่าจะใส่ `pub` ของตัวเอง คุณจึงเลือกได้ว่าให้คนอื่นแตะอะไร
+@task
+Outsiders may read `name`, but not `code`. Open what is needed.
+@task.th
+คนนอกอ่าน `name` ได้ แต่อ่าน `code` ไม่ได้ ให้เปิดเฉพาะที่จำเป็น
+@code
+mod vault {
+    struct Chest {
+        name: String,
+        code: u32,
+    }
+
+    pub fn make() -> Chest {
+        Chest { name: String::from("gold"), code: 1234 }
+    }
+}
+
+fn main() {
+    let chest = vault::make();
+    println!("chest of {}", chest.name);
+}
+@solution
+mod vault {
+    pub struct Chest {
+        pub name: String,
+        code: u32,
+    }
+
+    pub fn make() -> Chest {
+        Chest { name: String::from("gold"), code: 1234 }
+    }
+}
+
+fn main() {
+    let chest = vault::make();
+    println!("chest of {}", chest.name);
+}
+@output
+chest of gold
+@need pub struct Chest ;; pub name
+@ban pub code
+@hint
+Two `pub`: one for the struct and one for the field `name`.
+@hint.th
+ใส่ `pub` สองที่: ที่ struct และที่ field `name`
+
+#stage Your first test | การทดสอบแรก
+@learn
+A **test** is a function that checks your code. `#[test]` marks it. `assert_eq!(a, b)` fails the test when the two differ.
+
+```
+#[test]
+fn doubles() {
+    assert_eq!(double(2), 4);
+}
+```
+
+In this stage Run does what `cargo test` does.
+@learn.th
+**test** คือฟังก์ชันที่ตรวจโค้ดของเรา กำกับด้วย `#[test]` และ `assert_eq!(a, b)` จะทำให้ test ไม่ผ่านถ้าสองค่าไม่เท่ากัน
+
+```
+#[test]
+fn doubles() {
+    assert_eq!(double(2), 4);
+}
+```
+
+ในด่านนี้ ปุ่มรันทำงานแบบเดียวกับ `cargo test`
+@task
+Complete the test, so it checks that `add(2, 3)` is 5.
+@task.th
+เติม test ให้ตรวจว่า `add(2, 3)` ได้ 5
+@code
+fn add(a: i32, b: i32) -> i32 {
+    a + b
+}
+
+#[test]
+fn adds_two_numbers() {
+    // your assert_eq! here
+}
+@solution
+fn add(a: i32, b: i32) -> i32 {
+    a + b
+}
+
+#[test]
+fn adds_two_numbers() {
+    assert_eq!(add(2, 3), 5);
+}
+@unit 1
+@need assert_eq! ;; add(2, 3)
+@hint
+`assert_eq!(add(2, 3), 5);`
+@hint.th
+`assert_eq!(add(2, 3), 5);`
+
+#stage True or fail | จริงหรือไม่ผ่าน
+@learn
+`assert!(condition)` fails when the condition is `false`. Use it for yes-or-no questions. With `!` you can check that something is *not* the case.
+@learn.th
+`assert!(เงื่อนไข)` ไม่ผ่านเมื่อเงื่อนไขเป็น `false` เหมาะกับคำถามใช่หรือไม่ ใส่ `!` เพื่อตรวจว่าไม่เป็นเช่นนั้นก็ได้
+@task
+Write two tests: one that 200 is deep, one that 10 is not deep.
+@task.th
+เขียน test สองตัว: ตัวหนึ่งตรวจว่า 200 คือลึก อีกตัวตรวจว่า 10 ไม่ลึก
+@code
+fn is_deep(metres: u32) -> bool {
+    metres >= 200
+}
+
+#[test]
+fn deep_water() {
+
+}
+
+// a second test here
+@solution
+fn is_deep(metres: u32) -> bool {
+    metres >= 200
+}
+
+#[test]
+fn deep_water() {
+    assert!(is_deep(200));
+}
+
+#[test]
+fn shallow_water() {
+    assert!(!is_deep(10));
+}
+@unit 2
+@need assert!(is_deep(200) ;; assert!(!is_deep(10)
+@hint
+The second test needs its own `#[test]` line and `assert!(!is_deep(10));`
+@hint.th
+test ตัวที่สองต้องมี `#[test]` ของตัวเอง และใช้ `assert!(!is_deep(10));`
+
+#stage Rooms in rooms | ห้องในห้อง
+@learn
+Modules can hold modules. Every step of the path must be open: the inner module needs `pub`, and so does the function in it.
+@learn.th
+โมดูลซ้อนกันได้ ทุกขั้นของ path ต้องเปิด โมดูลด้านในต้องมี `pub` และฟังก์ชันข้างในก็ต้องมีด้วย
+@task
+Call `feed` from `main` and open the way to it.
+@task.th
+เรียก `feed` จาก `main` และเปิดทางไปถึงมัน
+@code
+mod zoo {
+    mod pool {
+        fn feed() {
+            println!("splash!");
+        }
+    }
+}
+
+fn main() {
+    // call feed here
+}
+@solution
+mod zoo {
+    pub mod pool {
+        pub fn feed() {
+            println!("splash!");
+        }
+    }
+}
+
+fn main() {
+    zoo::pool::feed();
+}
+@output
+splash!
+@need pool::feed ;; pub mod pool
+@hint
+`zoo::pool::feed();` plus a `pub` for `mod pool` and one for `fn feed`.
+@hint.th
+`zoo::pool::feed();` พร้อม `pub` ที่ `mod pool` และที่ `fn feed`
+
+#stage One floor up | ขึ้นไปหนึ่งชั้น
+@learn
+`super::` means the module around this one. `crate::` starts at the very top of the program. An inner module may use the private things of the modules around it.
+@learn.th
+`super::` หมายถึงโมดูลที่ครอบอยู่ ส่วน `crate::` เริ่มจากบนสุดของโปรแกรม โมดูลด้านในใช้ของ private ของโมดูลที่ครอบมันได้
+@task
+Make `price` call `base` from the module above it, and add 5.
+@task.th
+ให้ `price` เรียก `base` จากโมดูลชั้นบน แล้วบวก 5
+@code
+mod shop {
+    fn base() -> u32 {
+        20
+    }
+
+    pub mod deluxe {
+        pub fn price() -> u32 {
+            base() + 5
+        }
+    }
+}
+@solution
+mod shop {
+    fn base() -> u32 {
+        20
+    }
+
+    pub mod deluxe {
+        pub fn price() -> u32 {
+            super::base() + 5
+        }
+    }
+}
+@checks
+check!(shop::deluxe::price(), 25);
+@need super::base()
+@hint
+Put `super::` in front of `base()`.
+@hint.th
+ใส่ `super::` หน้า `base()`
+
+#stage Guarded number | ตัวเลขที่มียาม
+@learn
+A private field with public methods protects a value. Nobody outside can put in a wrong number, because the only way in is your method.
+@learn.th
+field ที่เป็น private คู่กับ method ที่เป็น public ช่วยปกป้องค่า คนนอกใส่ตัวเลขผิดไม่ได้ เพราะทางเข้ามีแค่ method ของคุณ
+@task
+In module `gauge`, write a public `Percent` with a private `u32` field, `new(n)`, which caps the number at 100, and `value()`.
+@task.th
+ในโมดูล `gauge` เขียน `Percent` แบบ public ที่มี field `u32` แบบ private มี `new(n)` ที่จำกัดค่าไม่เกิน 100 และ `value()`
+@code
+mod gauge {
+
+}
+@solution
+mod gauge {
+    pub struct Percent {
+        n: u32,
+    }
+
+    impl Percent {
+        pub fn new(n: u32) -> Self {
+            Self { n: n.min(100) }
+        }
+
+        pub fn value(&self) -> u32 {
+            self.n
+        }
+    }
+}
+@checks
+check!(gauge::Percent::new(40).value(), 40);
+check!(gauge::Percent::new(250).value(), 100);
+@need pub struct Percent ;; pub fn new
+@hint
+The `impl` block itself needs no `pub`, but both functions in it do. Cap with `n.min(100)`.
+@hint.th
+ตัวบล็อก `impl` ไม่ต้องมี `pub` แต่ฟังก์ชันทั้งสองข้างในต้องมี จำกัดค่าด้วย `n.min(100)`
+
+#stage The test module | โมดูลสำหรับ test
+@learn
+Tests usually live in their own module. `#[cfg(test)]` means it is only built for testing. `use super::*;` brings in everything from the code above.
+@learn.th
+test มักอยู่ในโมดูลของตัวเอง `#[cfg(test)]` หมายถึงสร้างเฉพาะตอนทดสอบ และ `use super::*;` นำทุกอย่างจากโค้ดข้างบนเข้ามา
+@task
+Add the missing `use` line, and a test that `clamp(-5)` is 0.
+@task.th
+เพิ่มบรรทัด `use` ที่ขาด และ test ที่ตรวจว่า `clamp(-5)` ได้ 0
+@code
+fn clamp(n: i32) -> i32 {
+    n.max(0)
+}
+
+#[cfg(test)]
+mod tests {
+
+    #[test]
+    fn keeps_positive() {
+        assert_eq!(clamp(8), 8);
+    }
+
+}
+@solution
+fn clamp(n: i32) -> i32 {
+    n.max(0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn keeps_positive() {
+        assert_eq!(clamp(8), 8);
+    }
+
+    #[test]
+    fn stops_at_zero() {
+        assert_eq!(clamp(-5), 0);
+    }
+}
+@unit 2
+@need use super:: ;; clamp(-5)
+@hint
+Copy the first test, give it a new name, and change the numbers.
+@hint.th
+คัดลอก test แรก ตั้งชื่อใหม่ แล้วเปลี่ยนตัวเลข
+
+#stage A test finds a bug | test เจอบั๊ก
+@learn
+A failing test shows what it got (`left`) and what was right (`right`). When the test is correct, the code has to change.
+@learn.th
+test ที่ไม่ผ่านจะแสดงค่าที่ได้ (`left`) และค่าที่ถูก (`right`) ถ้า test ถูกแล้ว โค้ดต่างหากที่ต้องแก้
+@task
+Run the tests and fix `average`. Do not touch the tests.
+@task.th
+รัน test แล้วแก้ `average` ห้ามแตะ test
+@code
+fn average(a: i32, b: i32) -> f64 {
+    ((a + b) / 2) as f64
+}
+
+#[test]
+fn even_sum() {
+    assert_eq!(average(2, 4), 3.0);
+}
+
+#[test]
+fn odd_sum() {
+    assert_eq!(average(1, 2), 1.5);
+}
+@solution
+fn average(a: i32, b: i32) -> f64 {
+    (a + b) as f64 / 2.0
+}
+
+#[test]
+fn even_sum() {
+    assert_eq!(average(2, 4), 3.0);
+}
+
+#[test]
+fn odd_sum() {
+    assert_eq!(average(1, 2), 1.5);
+}
+@unit 2
+@need assert_eq!(average(1, 2), 1.5) ;; assert_eq!(average(2, 4), 3.0)
+@hint
+The division happens on whole numbers. Turn the sum into `f64` first, then divide by `2.0`.
+@hint.th
+การหารเกิดขึ้นบนจำนวนเต็ม ให้แปลงผลบวกเป็น `f64` ก่อน แล้วหารด้วย `2.0`
+
+#stage Expect a crash | คาดว่าจะพัง
+@learn
+`panic!("…")` stops the program with a message. Use it when going on makes no sense.
+
+`#[should_panic]` under `#[test]` turns a test around: it passes only when the code panics.
+@learn.th
+`panic!("…")` หยุดโปรแกรมพร้อมข้อความ ใช้เมื่อทำต่อไปก็ไม่มีความหมาย
+
+`#[should_panic]` ใต้ `#[test]` กลับความหมายของ test: ผ่านก็ต่อเมื่อโค้ด panic
+@task
+Make `set_speed` panic above 100, and add a test that proves it for 101.
+@task.th
+ให้ `set_speed` panic เมื่อเกิน 100 แล้วเพิ่ม test ที่พิสูจน์ด้วยค่า 101
+@code
+fn set_speed(n: u32) -> u32 {
+    n
+}
+
+#[test]
+fn normal_speed() {
+    assert_eq!(set_speed(100), 100);
+}
+@solution
+fn set_speed(n: u32) -> u32 {
+    if n > 100 {
+        panic!("too fast");
+    }
+    n
+}
+
+#[test]
+fn normal_speed() {
+    assert_eq!(set_speed(100), 100);
+}
+
+#[test]
+#[should_panic]
+fn too_fast() {
+    set_speed(101);
+}
+@unit 2
+@need #[should_panic] ;; set_speed(101) ;; panic!
+@hint
+Two lines above the function: `#[test]` and `#[should_panic]`. The body just calls `set_speed(101);`
+@hint.th
+สองบรรทัดเหนือฟังก์ชัน: `#[test]` และ `#[should_panic]` เนื้อในแค่เรียก `set_speed(101);`
+
+#stage Pick and rename | เลือกและเปลี่ยนชื่อ
+@learn
+One `use` can bring several names: `use sea::{crab, fish};`. When two names clash, rename one: `use river::fish as river_fish;`
+@learn.th
+`use` บรรทัดเดียวนำเข้าได้หลายชื่อ: `use sea::{crab, fish};` ถ้าชื่อชนกันให้เปลี่ยนชื่อ: `use river::fish as river_fish;`
+@task
+Add `use` lines so `main` works as it stands.
+@task.th
+เพิ่มบรรทัด `use` ให้ `main` ทำงานได้โดยไม่ต้องแก้
+@code
+mod sea {
+    pub fn count() -> u32 { 900 }
+    pub fn name() -> &'static str { "Andaman" }
+}
+
+mod lake {
+    pub fn count() -> u32 { 12 }
+}
+
+fn main() {
+    println!("{}: {}", name(), count());
+    println!("lake: {}", lake_count());
+}
+@solution
+mod sea {
+    pub fn count() -> u32 { 900 }
+    pub fn name() -> &'static str { "Andaman" }
+}
+
+mod lake {
+    pub fn count() -> u32 { 12 }
+}
+
+use lake::count as lake_count;
+use sea::{count, name};
+
+fn main() {
+    println!("{}: {}", name(), count());
+    println!("lake: {}", lake_count());
+}
+@output
+Andaman: 900
+lake: 12
+@need as lake_count
+@ban fn lake_count
+@hint
+`use sea::{count, name};` and `use lake::count as lake_count;`
+@hint.th
+`use sea::{count, name};` และ `use lake::count as lake_count;`
+
+#stage Test first | เขียน test ก่อน
+@learn
+Many people write the test before the code. The test says what you want. Then you write just enough code to make it pass.
+@learn.th
+หลายคนเขียน test ก่อนเขียนโค้ด test บอกว่าต้องการอะไร แล้วค่อยเขียนโค้ดให้พอดีกับที่ทำให้มันผ่าน
+@task
+Write `grade`, so all the tests pass. Do not change the tests.
+@task.th
+เขียน `grade` ให้ผ่านทุก test ห้ามแก้ test
+@code
+// fn grade ...
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn top() {
+        assert_eq!(grade(80), Some('A'));
+        assert_eq!(grade(100), Some('A'));
+    }
+
+    #[test]
+    fn pass_and_fail() {
+        assert_eq!(grade(79), Some('B'));
+        assert_eq!(grade(50), Some('B'));
+        assert_eq!(grade(49), Some('F'));
+    }
+
+    #[test]
+    fn impossible() {
+        assert_eq!(grade(101), None);
+    }
+}
+@solution
+fn grade(score: u32) -> Option<char> {
+    match score {
+        0..=49 => Some('F'),
+        50..=79 => Some('B'),
+        80..=100 => Some('A'),
+        _ => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn top() {
+        assert_eq!(grade(80), Some('A'));
+        assert_eq!(grade(100), Some('A'));
+    }
+
+    #[test]
+    fn pass_and_fail() {
+        assert_eq!(grade(79), Some('B'));
+        assert_eq!(grade(50), Some('B'));
+        assert_eq!(grade(49), Some('F'));
+    }
+
+    #[test]
+    fn impossible() {
+        assert_eq!(grade(101), None);
+    }
+}
+@unit 3
+@need grade(101), None ;; grade(79), Some('B') ;; grade(100), Some('A')
+@hint
+The tests tell you the type: `Option<char>`. A `match` with ranges fits well.
+@hint.th
+test บอก type ให้แล้ว: `Option<char>` ใช้ `match` กับช่วงตัวเลขจะเหมาะ
+
+#stage A tested module | โมดูลที่ทดสอบแล้ว
+@learn
+Now you write both sides: the code in one module and the tests that prove it.
+@learn.th
+คราวนี้เขียนทั้งสองฝั่ง: โค้ดในโมดูลหนึ่ง และ test ที่พิสูจน์มัน
+@task
+Module `counter` holds a public `Counter` with a private count, and `new()`, `click()` and `count()`. Write at least three tests: a new counter is 0, two clicks make 2, and two counters do not affect each other.
+@task.th
+โมดูล `counter` มี `Counter` แบบ public ที่เก็บค่านับแบบ private และมี `new()`, `click()`, `count()` เขียน test อย่างน้อยสามตัว: ตัวใหม่เป็น 0, กดสองครั้งได้ 2 และ counter สองตัวไม่กระทบกัน
+@code
+mod counter {
+
+}
+
+#[cfg(test)]
+mod tests {
+    use super::counter::Counter;
+
+}
+@solution
+mod counter {
+    pub struct Counter {
+        n: u32,
+    }
+
+    impl Counter {
+        pub fn new() -> Self {
+            Self { n: 0 }
+        }
+
+        pub fn click(&mut self) {
+            self.n += 1;
+        }
+
+        pub fn count(&self) -> u32 {
+            self.n
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::counter::Counter;
+
+    #[test]
+    fn starts_at_zero() {
+        assert_eq!(Counter::new().count(), 0);
+    }
+
+    #[test]
+    fn counts_clicks() {
+        let mut c = Counter::new();
+        c.click();
+        c.click();
+        assert_eq!(c.count(), 2);
+    }
+
+    #[test]
+    fn counters_are_separate() {
+        let mut a = Counter::new();
+        let b = Counter::new();
+        a.click();
+        assert_eq!(a.count(), 1);
+        assert_eq!(b.count(), 0);
+    }
+}
+@unit 3
+@need pub struct Counter ;; pub fn click ;; .count(), 2 ;; .count(), 0
+@hint
+Build the module first. `click` takes `&mut self`, `count` takes `&self`.
+@hint.th
+สร้างโมดูลก่อน `click` รับ `&mut self` ส่วน `count` รับ `&self`
+
+#stage Harbour control | ควบคุมท่าเรือ
+@learn
+A larger layout: one module for the data, one for the rules, and `use` to connect them.
+@learn.th
+โครงสร้างที่ใหญ่ขึ้น: โมดูลหนึ่งเก็บข้อมูล อีกโมดูลเก็บกฎ แล้วเชื่อมกันด้วย `use`
+@task
+In `harbour::ship` write a public struct `Ship` with public `name: String` and `length: u32`. In `harbour::dock` write the public function `fits(ship: &Ship, space: u32) -> bool`, which uses `Ship` from its sister module. Let `harbour` pass `fits` on with `pub use`, so `harbour::fits` works.
+@task.th
+ใน `harbour::ship` เขียน struct `Ship` แบบ public ที่มี `name: String` และ `length: u32` แบบ public ใน `harbour::dock` เขียนฟังก์ชัน public `fits(ship: &Ship, space: u32) -> bool` ที่ใช้ `Ship` จากโมดูลพี่น้อง แล้วให้ `harbour` ส่งต่อ `fits` ด้วย `pub use` เพื่อให้เรียก `harbour::fits` ได้
+@code
+mod harbour {
+
+}
+@solution
+mod harbour {
+    pub mod ship {
+        pub struct Ship {
+            pub name: String,
+            pub length: u32,
+        }
+    }
+
+    pub mod dock {
+        use super::ship::Ship;
+
+        pub fn fits(ship: &Ship, space: u32) -> bool {
+            ship.length <= space
+        }
+    }
+
+    pub use dock::fits;
+}
+@checks
+let ship = harbour::ship::Ship { name: String::from("Rusty"), length: 30 };
+check!(harbour::fits(&ship, 40), true);
+check!(harbour::fits(&ship, 30), true);
+check!(harbour::dock::fits(&ship, 29), false);
+check!(ship.name, "Rusty");
+@need pub use ;; super::ship
+@hint
+Inside `dock`: `use super::ship::Ship;`. Inside `harbour`, next to the two modules: `pub use dock::fits;`
+@hint.th
+ใน `dock`: `use super::ship::Ship;` ส่วนใน `harbour` ข้าง ๆ สองโมดูลนั้น: `pub use dock::fits;`

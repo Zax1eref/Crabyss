@@ -1,0 +1,9 @@
+[package]
+name = "xtask"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+crabyss-core = { path = "../core" }
+crabyss-runner = { path = "../runner" }
+wasm-bindgen-cli-support = "0.2"

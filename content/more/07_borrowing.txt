@@ -1,0 +1,518 @@
+#more borrowing-easy-1
+Think of a library book. You read it and bring it back, and the library stays the owner. A reference works the same way.
+
+```
+fn describe(fish: &String) {
+    println!("a {fish}");
+}
+
+fn main() {
+    let fish = String::from("ray");
+    describe(&fish);
+    describe(&fish);
+    println!("{fish} is still here");
+}
+```
+
+The `&` appears in two places, and both are needed:
+
+- In the function: `fish: &String` says "I only want to borrow".
+- At the call: `describe(&fish)` says "I am lending it".
+
+If one of them is missing, the types do not match, and Rust reports `expected &String, found String`.
+
+What is handed over is only a small address, not the text. So a reference to a long book is as cheap as one to a short note. When the function ends, the reference is gone, but the text is not dropped, because the function never owned it.
+@th
+ให้นึกถึงหนังสือห้องสมุด เราอ่านแล้วเอาไปคืน ห้องสมุดยังเป็นเจ้าของ reference ทำงานแบบเดียวกัน
+
+[1]
+
+`&` อยู่สองที่และต้องมีทั้งคู่:
+
+- ในฟังก์ชัน `fish: &String` บอกว่า "ฉันแค่ขอยืม"
+- ตอนเรียก `describe(&fish)` บอกว่า "ฉันให้ยืม"
+
+ถ้าขาดตัวใดตัวหนึ่ง ชนิดจะไม่ตรงกัน และ Rust จะบอกว่า `expected &String, found String`
+
+สิ่งที่ส่งไปเป็นแค่ที่อยู่เล็ก ๆ ไม่ใช่ข้อความ reference ไปยังหนังสือเล่มหนาจึงถูกเท่ากับโน้ตสั้น ๆ พอฟังก์ชันจบ reference ก็หายไป แต่ข้อความไม่ถูก drop เพราะฟังก์ชันไม่เคยเป็นเจ้าของ
+
+#more borrowing-easy-2
+Do you remember the clumsy round trip, where the function had to return the text together with the answer? With a reference the text never leaves:
+
+```
+fn starts_with_a(text: &String) -> bool {
+    text.starts_with('a')
+}
+
+fn main() {
+    let word = String::from("anchor");
+    println!("{}", starts_with_a(&word)); // prints true
+    println!("{word}");                   // prints anchor
+}
+```
+
+You call the method on the reference with a normal dot. Rust sees that `text` is a reference and follows it to the real text. You do not have to do anything for that.
+
+The result is a `bool`, or a `usize` in your task. It is a new small value that has nothing to do with the loan, so it can be returned without trouble.
+
+`usize` is the type for lengths and positions. It is a whole number that is never negative.
+@th
+จำการเดินทางไปกลับที่ยุ่งยากได้ไหม ที่ฟังก์ชันต้องคืนข้อความมาพร้อมคำตอบ ถ้าใช้ reference ข้อความไม่ต้องไปไหนเลย:
+
+[1]
+
+เรียกเมธอดบน reference ด้วยจุดธรรมดา Rust เห็นว่า `text` เป็น reference แล้วตามไปหาข้อความจริงให้เอง เราไม่ต้องทำอะไร
+
+ผลลัพธ์เป็น `bool` หรือในภารกิจนี้เป็น `usize` มันเป็นค่าใหม่เล็ก ๆ ที่ไม่เกี่ยวกับการยืม จึงส่งกลับได้ไม่มีปัญหา
+
+`usize` คือชนิดของความยาวและตำแหน่ง เป็นจำนวนเต็มที่ไม่ติดลบ
+
+#more borrowing-easy-3
+To let somebody write into your notebook you have to agree in three places:
+
+```
+fn sign(page: &mut String) {      // 1. I want to change it
+    page.push_str(" - Ferro");
+}
+
+fn main() {
+    let mut page = String::from("Hi"); // 2. it can be changed
+    sign(&mut page);                   // 3. you may change it
+    println!("{page}");                // prints Hi - Ferro
+}
+```
+
+This looks like a lot of writing, but it helps the reader. When you see `&mut` at a call, you know that the value may be different afterwards. When you see a plain `&`, you can be sure that it is not.
+
+The change happens in the original, not in a copy. So the function does not have to return anything.
+
+Without the `&mut` in the type you get `cannot borrow *text as mutable, as it is behind a & reference`.
+@th
+ถ้าจะให้คนอื่นเขียนในสมุดของเรา ต้องตกลงกันสามที่:
+
+[1]
+
+ดูเหมือนต้องเขียนเยอะ แต่ช่วยคนอ่าน ถ้าเห็น `&mut` ตอนเรียก ก็รู้ว่าหลังจากนั้นค่าอาจเปลี่ยนไป ถ้าเห็นแค่ `&` ก็มั่นใจได้ว่าไม่เปลี่ยน
+
+การเปลี่ยนเกิดขึ้นกับตัวจริง ไม่ใช่สำเนา ฟังก์ชันจึงไม่ต้องส่งอะไรกลับ
+
+ถ้าไม่มี `&mut` ในชนิด จะเจอข้อความ `cannot borrow *text as mutable, as it is behind a & reference`
+
+#more borrowing-easy-4
+If a friend gives you a note with an address, adding 10 to the note makes no sense. You have to go to the house. `*` is the walk to the house:
+
+```
+let mut score = 5;
+let r = &mut score;
+*r += 1;
+*r *= 2;
+println!("{score}"); // prints 12
+```
+
+`r` is the address, `*r` is the number that lives there. The change arrives in `score`.
+
+Without the `*`, Rust says that it cannot add a number to a reference: `binary assignment operation += cannot be applied to type &mut i32`. The help line even suggests the `*`.
+
+When do you need it?
+
+- For calculating with and assigning to a borrowed number: yes.
+- For methods and fields with a dot: no, the dot follows the reference.
+- For `println!`: no.
+
+`*` between two numbers still means times. Rust can tell the two uses apart by their place.
+@th
+ถ้าเพื่อนให้กระดาษที่เขียนที่อยู่ไว้ การเอา 10 ไปบวกกับกระดาษไม่มีความหมาย ต้องเดินไปที่บ้าน และ `*` คือการเดินไปที่บ้าน:
+
+[1]
+
+`r` คือที่อยู่ ส่วน `*r` คือตัวเลขที่อยู่ที่นั่น การเปลี่ยนจึงไปถึง `score`
+
+ถ้าไม่มี `*` Rust จะบอกว่าบวกตัวเลขกับ reference ไม่ได้ คือ `binary assignment operation += cannot be applied to type &mut i32` และบรรทัด help ก็แนะนำ `*` ให้ด้วย
+
+ต้องใช้เมื่อไร:
+
+- คำนวณหรือใส่ค่าให้ตัวเลขที่ยืมมา ต้องใช้
+- เมธอดกับ field ที่ใช้จุด ไม่ต้อง เพราะจุดตาม reference ให้เอง
+- `println!` ไม่ต้อง
+
+`*` ระหว่างตัวเลขสองตัวยังแปลว่าคูณ Rust แยกสองแบบนี้ออกจากตำแหน่ง
+
+#more borrowing-easy-5
+Imagine several people reading a poster while somebody repaints it. The readers would see half a poster. Rust forbids exactly that:
+
+```error E0502
+let mut price = String::from("10");
+let seen = &price;
+price.push_str("0");
+println!("{seen}");
+```
+
+`cannot borrow price as mutable because it is also borrowed as immutable`. `push_str` needs a `&mut` for a moment, but `seen` is still looking and will be used again below.
+
+The important words are *used again*. A loan does not last until the end of the block, only until its last use. If the `println!` with `seen` stood above the change, everything would be fine.
+
+So when you meet this error, look for the last use of the reference and move it in front of the change.
+
+The rule may feel strict, but it makes a whole class of bugs impossible. It is also what makes threads safe in Rust, as you will see near the end of the course.
+@th
+ลองนึกถึงคนหลายคนอ่านโปสเตอร์ในขณะที่มีคนทาสีทับ คนอ่านจะเห็นโปสเตอร์แค่ครึ่งเดียว Rust ห้ามเรื่องนี้เลย:
+
+[1]
+
+`cannot borrow price as mutable because it is also borrowed as immutable` `push_str` ต้องการ `&mut` ชั่วขณะหนึ่ง แต่ `seen` ยังดูอยู่และจะถูกใช้อีกข้างล่าง
+
+คำสำคัญคือ *ถูกใช้อีก* การยืมไม่ได้อยู่จนจบบล็อก แต่อยู่ถึงแค่ครั้งสุดท้ายที่ใช้ ถ้า `println!` ที่ใช้ `seen` อยู่เหนือการแก้ ก็จะไม่มีปัญหา
+
+ดังนั้นเวลาเจอ error นี้ ให้หาจุดสุดท้ายที่ใช้ reference แล้วย้ายไปไว้ก่อนการแก้
+
+กฎนี้อาจดูเข้มงวด แต่มันทำให้บั๊กทั้งกลุ่มเกิดขึ้นไม่ได้ และเป็นสิ่งที่ทำให้เธรดใน Rust ปลอดภัยด้วย ซึ่งจะได้เห็นช่วงท้ายของคอร์ส
+
+#more borrowing-medium-1
+Think of the numbers as standing *between* the letters:
+
+```text
+ c o r a l
+0 1 2 3 4 5
+```
+
+`[1..4]` takes what lies between mark 1 and mark 4. The end is not included, just like in a `for` range, and the length is simply 4 - 1.
+
+```
+let word = String::from("coral");
+println!("{}", &word[1..4]); // prints ora
+println!("{}", &word[..2]);  // prints co
+println!("{}", &word[2..]);  // prints ral
+```
+
+`[..2]` and `[2..]` with the same number always cut a text into two parts without a gap and without an overlap.
+
+The slice copies nothing. It is an address and a length that point into the original text.
+
+The numbers count bytes. For English letters that is the same as counting letters. A Thai letter has three bytes, and if you cut in the middle of one, the program stops with an error.
+@th
+ให้คิดว่าตัวเลขอยู่ *ระหว่าง* ตัวอักษร:
+
+[1]
+
+`[1..4]` คือส่วนที่อยู่ระหว่างขีด 1 กับขีด 4 ไม่รวมตัวท้ายเหมือนช่วงใน `for` และความยาวก็คือ 4 - 1
+
+[2]
+
+`[..2]` กับ `[2..]` ที่ใช้เลขเดียวกันจะตัดข้อความเป็นสองส่วนพอดี ไม่มีช่องว่างและไม่ซ้อนกัน
+
+slice ไม่ได้คัดลอกอะไร มันคือที่อยู่กับความยาวที่ชี้เข้าไปในข้อความเดิม
+
+ตัวเลขนับเป็นไบต์ ถ้าเป็นภาษาอังกฤษก็เท่ากับนับตัวอักษร แต่ตัวอักษรไทยหนึ่งตัวมีสามไบต์ ถ้าตัดกลางตัว โปรแกรมจะหยุดพร้อม error
+
+#more borrowing-medium-2
+A `String` owns its text, a `&str` is a view of some text, no matter who owns it. If a function only wants to read, it should not care who the owner is:
+
+```
+fn first_letter(text: &str) -> &str {
+    &text[..1]
+}
+
+fn main() {
+    let owned = String::from("whale");
+    println!("{}", first_letter("eel"));       // prints e
+    println!("{}", first_letter(&owned));      // prints w
+    println!("{}", first_letter(&owned[2..])); // prints a
+}
+```
+
+Why does `&owned` fit, although it is a `&String`? Rust turns a `&String` into a `&str` by itself whenever one is expected. It does not work the other way round, because a text in quotes is not a `String`.
+
+So a function with `&str` takes everything, and one with `&String` only one kind. That is why experienced Rust programmers nearly always write `&str` for a parameter that is only read.
+
+The inside of the function stays the same. All reading methods exist on both.
+@th
+`String` เป็นเจ้าของข้อความ ส่วน `&str` เป็นมุมมองของข้อความไม่ว่าใครจะเป็นเจ้าของ ถ้าฟังก์ชันแค่อยากอ่าน มันไม่ควรสนใจว่าใครเป็นเจ้าของ:
+
+[1]
+
+ทำไม `&owned` ใช้ได้ทั้งที่เป็น `&String` เพราะ Rust แปลง `&String` เป็น `&str` ให้เองเมื่อต้องการ แต่กลับกันไม่ได้ เพราะข้อความในเครื่องหมายคำพูดไม่ใช่ `String`
+
+ฟังก์ชันที่ใช้ `&str` จึงรับได้ทุกอย่าง ส่วนที่ใช้ `&String` รับได้แบบเดียว คนเขียน Rust ที่มีประสบการณ์จึงเขียน `&str` แทบทุกครั้งสำหรับพารามิเตอร์ที่แค่อ่าน
+
+ข้างในฟังก์ชันไม่ต้องเปลี่ยน เมธอดสำหรับอ่านมีเหมือนกันทั้งสองแบบ
+
+#more borrowing-medium-3
+With `[i32; 3]` a function works for exactly three values. With `&[i32]` it takes any row, and `len()` tells it how many there are:
+
+```
+fn count_zeros(values: &[i32]) -> usize {
+    let mut zeros = 0;
+    for v in values {
+        if *v == 0 {
+            zeros += 1;
+        }
+    }
+    zeros
+}
+
+fn main() {
+    let row = [0, 4, 0, 0];
+    println!("{}", count_zeros(&row));      // prints 3
+    println!("{}", count_zeros(&row[1..])); // prints 2
+}
+```
+
+A loop over a borrowed row hands out borrowed values, so `v` is a `&i32`. In a comparison with a number you follow it with `*v`. Adding works directly: `total += v` is fine, because Rust knows how to add a `&i32` to an `i32`.
+
+An empty slice is allowed too. The loop then never runs, and the result is the value you started with.
+@th
+ถ้าใช้ `[i32; 3]` ฟังก์ชันจะรับได้แค่สามค่าพอดี ถ้าใช้ `&[i32]` จะรับแถวไหนก็ได้ และ `len()` จะบอกว่ามีกี่ค่า:
+
+[1]
+
+ลูปที่เดินผ่านแถวที่ยืมมาจะให้ค่าที่ยืมมาเหมือนกัน `v` จึงเป็น `&i32` ถ้าเทียบกับตัวเลขให้ตามไปด้วย `*v` ส่วนการบวกทำได้เลย `total += v` ใช้ได้ เพราะ Rust รู้วิธีบวก `&i32` กับ `i32`
+
+slice ว่างก็ใช้ได้ ลูปจะไม่ทำงานเลย และผลลัพธ์คือค่าที่เราตั้งไว้ตอนแรก
+
+#more borrowing-medium-4
+Changing means writing back to a place, and for that you need the position. The value alone is not enough. So this loop runs over the indexes:
+
+```
+fn clear_every_second(row: &mut [i32]) {
+    for i in 0..row.len() {
+        if i % 2 == 1 {
+            row[i] = 0;
+        }
+    }
+}
+
+fn main() {
+    let mut row = [1, 2, 3, 4, 5];
+    clear_every_second(&mut row);
+    println!("{row:?}"); // prints [1, 0, 3, 0, 5]
+}
+```
+
+`0..row.len()` gives exactly the valid indexes, and it also works for an empty slice.
+
+The function returns nothing. The caller sees the change in its own array, because it was lent and not copied.
+
+There is a second way without an index: `for v in row { *v = 0; }`. Here `v` is a `&mut i32`, and `*v` is the place itself. Use it when you do not need the position.
+@th
+การแก้คือการเขียนกลับลงไปที่ใดที่หนึ่ง เราจึงต้องรู้ตำแหน่ง มีแค่ค่าไม่พอ ลูปนี้จึงวนตาม index:
+
+[1]
+
+`0..row.len()` ให้ index ที่ใช้ได้พอดี และใช้กับ slice ว่างได้ด้วย
+
+ฟังก์ชันไม่ส่งอะไรกลับ คนเรียกจะเห็นการเปลี่ยนใน array ของตัวเอง เพราะให้ยืมไป ไม่ได้คัดลอก
+
+มีอีกวิธีที่ไม่ใช้ index คือ `for v in row { *v = 0; }` ในนี้ `v` เป็น `&mut i32` และ `*v` คือตำแหน่งนั้นเอง ใช้แบบนี้ได้เมื่อไม่ต้องรู้ตำแหน่ง
+
+#more borrowing-medium-5
+Here a function gets the addresses of two numbers and moves something from one to the other:
+
+```
+fn pour(from: &mut i32, to: &mut i32) {
+    *to += *from;
+    *from = 0;
+}
+
+fn main() {
+    let mut jug = 7;
+    let mut glass = 1;
+    pour(&mut jug, &mut glass);
+    println!("{jug} {glass}"); // prints 0 8
+}
+```
+
+Every time you mean the number and not the address, write `*`. That goes for reading and for writing.
+
+For swapping, you know the trick with the third variable from the topic about variables. `let keep = *a;` copies the number out, because `i32` is a `Copy` type.
+
+First ask whether a swap is needed at all. If the numbers are already in order, or equal, the function has nothing to do.
+
+What about `pour(&mut jug, &mut jug)`? That would be two writers for one value, and Rust refuses it.
+@th
+ฟังก์ชันนี้รับที่อยู่ของตัวเลขสองตัว แล้วย้ายของจากตัวหนึ่งไปอีกตัว:
+
+[1]
+
+ทุกครั้งที่หมายถึงตัวเลข ไม่ใช่ที่อยู่ ให้เขียน `*` ทั้งตอนอ่านและตอนเขียน
+
+เรื่องการสลับ เคยเจอเคล็ดลับตัวแปรที่สามแล้วในหัวข้อตัวแปร `let keep = *a;` คัดลอกตัวเลขออกมา เพราะ `i32` เป็นชนิด `Copy`
+
+ให้ถามก่อนว่าต้องสลับไหม ถ้าตัวเลขเรียงถูกอยู่แล้วหรือเท่ากัน ฟังก์ชันก็ไม่ต้องทำอะไร
+
+แล้ว `pour(&mut jug, &mut jug)` ล่ะ แบบนั้นคือมีคนเขียนสองคนกับค่าเดียว Rust จะไม่ยอม
+
+#more borrowing-hard-1
+Walk through the bytes with an index until you meet a space. The index is then exactly the place where the first word ends:
+
+```
+let text = "sea star";
+let bytes = text.as_bytes();
+println!("{}", bytes[0] == b's'); // prints true
+println!("{}", bytes[3] == b' '); // prints true
+println!("{}", &text[..3]);       // prints sea
+```
+
+`b' '` with the small `b` in front is a single byte, the number 32. A normal `' '` is a `char`, which is a different type and cannot be compared with a byte.
+
+The function has two ways out:
+
+- A space was found: `return` the slice from the start to this place.
+- The loop ended without one: the whole text is one word.
+
+The result is a view of the input, so no letters are copied. Rust remembers this connection. As long as somebody uses the word, the original text can neither be changed nor dropped.
+@th
+เดินผ่านไบต์ด้วย index จนเจอช่องว่าง index ตรงนั้นก็คือจุดที่คำแรกจบพอดี:
+
+[1]
+
+`b' '` ที่มี `b` เล็กอยู่ข้างหน้าคือหนึ่งไบต์ หรือเลข 32 ส่วน `' '` ธรรมดาเป็น `char` ซึ่งคนละชนิดและเอามาเทียบกับไบต์ไม่ได้
+
+ฟังก์ชันมีทางออกสองทาง:
+
+- เจอช่องว่าง ให้ `return` slice ตั้งแต่ต้นถึงตรงนั้น
+- ลูปจบโดยไม่เจอ แปลว่าข้อความทั้งหมดเป็นคำเดียว
+
+ผลลัพธ์เป็นมุมมองของข้อความที่ส่งเข้ามา จึงไม่มีการคัดลอกตัวอักษร Rust จำความเชื่อมโยงนี้ไว้ ตราบใดที่ยังมีคนใช้คำนั้น ข้อความเดิมจะถูกแก้หรือ drop ไม่ได้
+
+#more borrowing-hard-2
+Follow the life of the text in this broken function:
+
+```error E0106
+fn make() -> &String {
+    let text = String::from("ghost");
+    &text
+}
+
+fn main() {
+    println!("{}", make());
+}
+```
+
+`text` is made inside and dropped at the `}`. The reference would leave the function and point at memory that belongs to nobody. This is called a *dangling reference*. In C such code compiles and then shows garbage or crashes, sometimes only weeks later.
+
+Rust's message says `missing lifetime specifier` and explains: `this function's return type contains a borrowed value, but there is no value for it to be borrowed from`. The second part is the important one.
+
+When you return the `String` itself, it moves out. The caller becomes the owner, and nothing is dropped.
+
+A simple rule: what was made inside a function goes out as a value. A reference can only go out if it came in as a reference.
+@th
+ลองตามชีวิตของข้อความในฟังก์ชันที่พังนี้:
+
+[1]
+
+`text` ถูกสร้างข้างในและถูก drop ที่ `}` reference จะออกจากฟังก์ชันไปโดยชี้หน่วยความจำที่ไม่เป็นของใคร เรียกว่า *dangling reference* ในภาษา C โค้ดแบบนี้คอมไพล์ผ่าน แล้วแสดงค่ามั่วหรือพัง บางทีก็หลายสัปดาห์ให้หลัง
+
+ข้อความของ Rust บอกว่า `missing lifetime specifier` และอธิบายว่า `this function's return type contains a borrowed value, but there is no value for it to be borrowed from` ส่วนหลังคือส่วนสำคัญ
+
+ถ้าส่ง `String` กลับทั้งตัว มันจะย้ายออกมา คนเรียกเป็นเจ้าของคนใหม่ และไม่มีอะไรถูก drop
+
+กฎง่าย ๆ คือ สิ่งที่สร้างในฟังก์ชันให้ส่งออกเป็นค่า ส่วน reference จะออกไปได้ก็ต่อเมื่อเข้ามาเป็น reference
+
+#more borrowing-hard-3
+The question is always: does the thing I took out still hold on to the text?
+
+- A slice such as `&text[..2]` does. While you keep it, the text cannot change.
+- A number such as `text.len()` does not. It is copied out, and the loan is over at once.
+
+```
+let mut name = String::from("ray");
+let letters = name.len();
+name.push_str(" has ");
+name.push_str(&letters.to_string());
+println!("{name}"); // prints ray has 3
+```
+
+Another point is *when* you measure. After the first `push_str` the text is longer. The task wants the old length, so it has to be read before anything is added.
+
+`push_str` takes a text, not a number. You can turn a number into text with `format!("{n}")` or with `n.to_string()`. Both give a `String`, and the `&` in front lends it to `push_str`.
+@th
+คำถามคือสิ่งที่หยิบออกมายังยึดข้อความไว้หรือเปล่า:
+
+- slice อย่าง `&text[..2]` ยังยึดอยู่ ตราบใดที่ถือไว้ ข้อความจะเปลี่ยนไม่ได้
+- ตัวเลขอย่าง `text.len()` ไม่ยึด มันถูกคัดลอกออกมาและการยืมจบทันที
+
+[1]
+
+อีกเรื่องคือวัด *เมื่อไร* หลัง `push_str` ครั้งแรกข้อความยาวขึ้นแล้ว ภารกิจต้องการความยาวเดิม จึงต้องอ่านก่อนเติมอะไรลงไป
+
+`push_str` รับข้อความ ไม่รับตัวเลข แปลงตัวเลขเป็นข้อความได้ด้วย `format!("{n}")` หรือ `n.to_string()` ทั้งสองแบบได้ `String` และ `&` ข้างหน้าคือการให้ `push_str` ยืม
+
+#more borrowing-hard-4
+Picture a frame that slides over the row. For 5 values and a frame of 2 there are 4 places to stand:
+
+```
+let row = [4, 1, 8, 3, 5];
+for i in 0..=row.len() - 2 {
+    println!("{:?}", &row[i..i + 2]);
+}
+```
+
+```text
+[4, 1]
+[1, 8]
+[8, 3]
+[3, 5]
+```
+
+The last start is `5 - 2 = 3`. If you went further, the end of the frame would stick out over the end of the row, and the program would stop.
+
+Finding the best frame is the same as finding the largest value in an array. Begin with the first one as your champion and replace it when a better one comes. Only the comparison is new: you compare the sums.
+
+For a tie the first frame should win. So replace the champion only if the new sum is really larger (`>`), not if it is equal.
+
+`best` is a slice into the original row. Keeping it costs nothing.
+@th
+นึกถึงกรอบที่เลื่อนไปบนแถว ถ้ามี 5 ค่าและกรอบกว้าง 2 จะวางได้ 4 ที่:
+
+[1]
+
+[2]
+
+จุดเริ่มสุดท้ายคือ `5 - 2 = 3` ถ้าไปไกลกว่านั้น ปลายกรอบจะเลยท้ายแถวและโปรแกรมจะหยุด
+
+การหากรอบที่ดีที่สุดเหมือนกับการหาค่ามากที่สุดใน array เริ่มจากให้กรอบแรกเป็นแชมป์ แล้วเปลี่ยนเมื่อเจออันที่ดีกว่า ที่ใหม่มีแค่การเปรียบเทียบ คือเทียบผลรวม
+
+ถ้าเสมอกันให้กรอบแรกชนะ จึงเปลี่ยนแชมป์เมื่อผลรวมใหม่มากกว่าจริง ๆ (`>`) ไม่ใช่เมื่อเท่ากัน
+
+`best` เป็น slice ที่ชี้เข้าไปในแถวเดิม การเก็บมันไว้จึงไม่เสียอะไร
+
+#more borrowing-hard-5
+Decide for each function what it needs:
+
+- `weakest` only looks. It takes `&[i32]` and returns a position, a `usize`.
+- `repair` changes something. It takes `&mut [i32]`.
+
+`repair` can call `weakest(reef)` directly. Whoever may write may also read, so Rust turns the `&mut` into a `&` for the length of that call. The returned position is a plain number, and the loan is over.
+
+```
+fn longest_at(lengths: &[i32]) -> usize {
+    let mut at = 0;
+    for i in 0..lengths.len() {
+        if lengths[i] > lengths[at] {
+            at = i;
+        }
+    }
+    at
+}
+
+fn main() {
+    println!("{}", longest_at(&[3, 9, 2])); // prints 1
+}
+```
+
+This pattern remembers the *position* of the best one instead of its value. From the position you can always get the value, but not the other way round.
+
+Return the new value at the end by reading the same place once more.
+@th
+ให้ตัดสินใจก่อนว่าแต่ละฟังก์ชันต้องการอะไร:
+
+- `weakest` แค่ดู จึงรับ `&[i32]` แล้วส่งตำแหน่งเป็น `usize` กลับ
+- `repair` แก้ค่า จึงรับ `&mut [i32]`
+
+`repair` เรียก `weakest(reef)` ได้เลย คนที่เขียนได้ย่อมอ่านได้ Rust จึงเปลี่ยน `&mut` เป็น `&` ให้ชั่วคราวระหว่างการเรียกนั้น ตำแหน่งที่ได้กลับมาเป็นแค่ตัวเลข การยืมก็จบแล้ว
+
+[1]
+
+รูปแบบนี้จำ *ตำแหน่ง* ของตัวที่ดีที่สุดแทนการจำค่า จากตำแหน่งหาค่าได้เสมอ แต่จากค่าหาตำแหน่งไม่ได้
+
+ตอนจบให้ส่งค่าใหม่กลับโดยอ่านที่เดิมอีกครั้ง

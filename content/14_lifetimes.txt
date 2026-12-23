@@ -1,0 +1,622 @@
+key: lifetimes
+title: Lifetimes | lifetime
+blurb: Tell Rust how long borrowed things stay around. | บอก Rust ว่าของที่ยืมมาอยู่ได้นานแค่ไหน
+book: Chapter 10.3
+link: https://doc.rust-lang.org/book/ch10-03-lifetime-syntax.html
+
+#stage Gone too soon | หายไปก่อนเวลา
+@learn
+Every reference has a **lifetime**: the stretch of code in which it is valid. It can never be longer than the life of the value it points to.
+
+The error *does not live long enough* means exactly that.
+@learn.th
+reference ทุกตัวมี **lifetime** คือช่วงของโค้ดที่มันยังใช้ได้ และยาวกว่าอายุของค่าที่มันชี้ไปไม่ได้
+
+error ที่บอกว่า *does not live long enough* หมายถึงเรื่องนี้พอดี
+@task
+`shell` is dropped too early. Move its `let` line so it lives long enough.
+@task.th
+`shell` ถูกทิ้งเร็วเกินไป ย้ายบรรทัด `let` ของมันให้อยู่นานพอ
+@code
+fn main() {
+    let home;
+    {
+        let shell = String::from("spiral shell");
+        home = &shell;
+    }
+    println!("living in a {home}");
+}
+@solution
+fn main() {
+    let home;
+    let shell = String::from("spiral shell");
+    {
+        home = &shell;
+    }
+    println!("living in a {home}");
+}
+@output
+living in a spiral shell
+@need home = &shell
+@ban clone
+@hint
+The value must be created outside the inner block.
+@hint.th
+ต้องสร้างค่าไว้นอกบล็อกด้านใน
+
+#stage Name a lifetime | ตั้งชื่อ lifetime
+@learn
+When a function takes two references and returns one, Rust must know which one the result depends on. You say so with a lifetime name such as `'a`:
+
+```
+fn pick<'a>(x: &'a str, y: &'a str) -> &'a str
+```
+
+It reads: the result is valid as long as both inputs are.
+@learn.th
+เมื่อฟังก์ชันรับ reference สองตัวแล้วคืนหนึ่งตัว Rust ต้องรู้ว่าผลลัพธ์ขึ้นกับตัวไหน บอกได้ด้วยชื่อ lifetime เช่น `'a`:
+
+```
+fn pick<'a>(x: &'a str, y: &'a str) -> &'a str
+```
+
+อ่านว่า ผลลัพธ์ใช้ได้ตราบที่ input ทั้งสองยังใช้ได้
+@task
+Add the lifetime to `longer`.
+@task.th
+เติม lifetime ให้ `longer`
+@code
+fn longer(x: &str, y: &str) -> &str {
+    if x.len() >= y.len() {
+        x
+    } else {
+        y
+    }
+}
+@solution
+fn longer<'a>(x: &'a str, y: &'a str) -> &'a str {
+    if x.len() >= y.len() {
+        x
+    } else {
+        y
+    }
+}
+@checks
+check!(longer("whale", "eel"), "whale");
+check!(longer("eel", "whale"), "whale");
+check!(longer("one", "two"), "one");
+@need <'a>
+@hint
+The signature has the same shape as the example. The body stays.
+@hint.th
+signature หน้าตาเหมือนตัวอย่าง ส่วนเนื้อในไม่ต้องแก้
+
+#stage When you need none | ตอนที่ไม่ต้องเขียน
+@learn
+With just one reference going in, the result can only come from there. Rust fills in the lifetime by itself. That is why most functions show no `'a` at all.
+@learn.th
+ถ้ามี reference เข้ามาแค่ตัวเดียว ผลลัพธ์ย่อมมาจากตัวนั้น Rust จะเติม lifetime ให้เอง ฟังก์ชันส่วนใหญ่จึงไม่มี `'a` ให้เห็น
+@task
+Remove everything that is not needed, so no lifetime is written, and make the function return the text without its first character. All the characters are plain ASCII.
+@task.th
+ลบส่วนที่ไม่จำเป็นออกให้ไม่เหลือ lifetime และให้ฟังก์ชันคืนข้อความโดยตัดอักขระแรกออก ทุกตัวเป็น ASCII ธรรมดา
+@code
+fn tail<'a>(text: &'a str) -> &'a str {
+    text
+}
+@solution
+fn tail(text: &str) -> &str {
+    &text[1..]
+}
+@checks
+check!(tail("crab"), "rab");
+check!(tail("a"), "");
+@ban 'a
+@hint
+Delete `<'a>` and both `'a`. The body is a slice: `&text[1..]`.
+@hint.th
+ลบ `<'a>` และ `'a` ทั้งสองที่ ส่วนเนื้อในเป็น slice: `&text[1..]`
+
+#stage A struct that borrows | struct ที่ยืม
+@learn
+A struct can hold a reference, but then it cannot outlive the thing it borrows. The lifetime goes into the type:
+
+```
+struct Label<'a> {
+    text: &'a str,
+}
+```
+@learn.th
+struct เก็บ reference ได้ แต่จะอยู่นานกว่าของที่ยืมไม่ได้ lifetime จึงอยู่ใน type ด้วย:
+
+```
+struct Label<'a> {
+    text: &'a str,
+}
+```
+@task
+Give `Quote` its lifetime.
+@task.th
+เติม lifetime ให้ `Quote`
+@code
+struct Quote {
+    words: &str,
+    page: u32,
+}
+@solution
+struct Quote<'a> {
+    words: &'a str,
+    page: u32,
+}
+@checks
+let book = String::from("The sea is deep. The end.");
+let q = Quote { words: &book[..16], page: 1 };
+check!(q.words, "The sea is deep.");
+check!(q.page, 1);
+@need Quote<'a>
+@hint
+`<'a>` after the name and `&'a str` for the field.
+@hint.th
+`<'a>` หลังชื่อ และ `&'a str` ที่ field
+
+#stage For ever | ตลอดไป
+@learn
+`'static` is the longest lifetime: valid for the whole program. Texts written in the code have it, because they are part of the program itself.
+@learn.th
+`'static` คือ lifetime ที่ยาวที่สุด ใช้ได้ตลอดทั้งโปรแกรม ข้อความที่เขียนในโค้ดเป็นแบบนี้ เพราะมันเป็นส่วนหนึ่งของตัวโปรแกรม
+@task
+This function takes no reference, so Rust cannot guess the lifetime. Write the right one.
+@task.th
+ฟังก์ชันนี้ไม่ได้รับ reference เลย Rust จึงเดา lifetime ไม่ได้ เขียนตัวที่ถูกต้องลงไป
+@code
+fn zone(depth: u32) -> &str {
+    if depth < 200 {
+        "sunlight"
+    } else {
+        "twilight"
+    }
+}
+@solution
+fn zone(depth: u32) -> &'static str {
+    if depth < 200 {
+        "sunlight"
+    } else {
+        "twilight"
+    }
+}
+@checks
+check!(zone(10), "sunlight");
+check!(zone(200), "twilight");
+@need &'static str
+@ban String
+@hint
+`-> &'static str`
+@hint.th
+`-> &'static str`
+
+#stage Only one matters | สำคัญแค่ตัวเดียว
+@learn
+Do not tie the result to more than you must. When it only ever comes from `x`, only `x` gets the `'a`. Then the caller may drop the other one early.
+@learn.th
+อย่าผูกผลลัพธ์กับสิ่งที่ไม่จำเป็น ถ้าผลมาจาก `x` เสมอ ให้ใส่ `'a` แค่ที่ `x` ผู้เรียกจะได้ทิ้งอีกตัวก่อนได้
+@task
+Fix the signature, so the game may drop `mark` before it uses the result.
+@task.th
+แก้ signature ให้เกมทิ้ง `mark` ก่อนใช้ผลลัพธ์ได้
+@code
+fn before<'a>(text: &'a str, mark: &'a str) -> &'a str {
+    match text.find(mark) {
+        Some(i) => &text[..i],
+        None => text,
+    }
+}
+@solution
+fn before<'a>(text: &'a str, mark: &str) -> &'a str {
+    match text.find(mark) {
+        Some(i) => &text[..i],
+        None => text,
+    }
+}
+@checks
+let text = String::from("key=value");
+let result;
+{
+    let mark = String::from("=");
+    result = before(&text, &mark);
+}
+check!(result, "key", "result, used after mark is gone");
+check!(before("abc", "?"), "abc");
+@hint
+Remove the `'a` from the type of `mark`.
+@hint.th
+เอา `'a` ออกจาก type ของ `mark`
+
+#stage Methods of a borrower | method ของผู้ยืม
+@learn
+The `impl` of a type with a lifetime repeats it: `impl<'a> Label<'a> { … }`, just like `<T>`.
+@learn.th
+`impl` ของ type ที่มี lifetime ต้องเขียนซ้ำด้วย: `impl<'a> Label<'a> { … }` เหมือนกับ `<T>`
+@task
+Write the `impl` with `word_count(&self) -> usize`.
+@task.th
+เขียน `impl` ที่มี `word_count(&self) -> usize`
+@code
+struct Page<'a> {
+    text: &'a str,
+}
+
+// impl ...
+@solution
+struct Page<'a> {
+    text: &'a str,
+}
+
+impl<'a> Page<'a> {
+    fn word_count(&self) -> usize {
+        self.text.split_whitespace().count()
+    }
+}
+@checks
+let page = Page { text: "down in the deep" };
+check!(page.word_count(), 4);
+check!(Page { text: "" }.word_count(), 0);
+@need .split_whitespace()
+@hint
+`self.text.split_whitespace().count()` counts the words. `impl Page<'_>` is a shorter way to begin, if you like.
+@hint.th
+`self.text.split_whitespace().count()` นับคำให้ และขึ้นต้นแบบสั้นว่า `impl Page<'_>` ก็ได้
+
+#stage A list of borrowed words | รายการคำที่ยืมมา
+@learn
+A Vec can hold references: `Vec<&str>`. It contains no text, only views into the original. That is fast, and safe as long as the original lives.
+@learn.th
+Vec เก็บ reference ได้: `Vec<&str>` ข้างในไม่มีข้อความจริง มีแค่มุมมองไปยังต้นฉบับ จึงเร็ว และปลอดภัยตราบที่ต้นฉบับยังอยู่
+@task
+Return all words of `text` that are longer than `min` bytes, without copying any text.
+@task.th
+คืนทุกคำใน `text` ที่ยาวกว่า `min` ไบต์ โดยไม่คัดลอกข้อความ
+@code
+fn long_words(text: &str, min: usize) -> Vec<String> {
+
+}
+@solution
+fn long_words(text: &str, min: usize) -> Vec<&str> {
+    let mut out = Vec::new();
+    for word in text.split_whitespace() {
+        if word.len() > min {
+            out.push(word);
+        }
+    }
+    out
+}
+@checks
+let list: Vec<&str> = long_words("the giant squid is shy", 3);
+check!(list, vec!["giant", "squid"], "long_words(\"the giant squid is shy\", 3)");
+let none: Vec<&str> = long_words("a b", 5);
+check!(none.len(), 0);
+@need Vec<&str>
+@ban to_string ;; String
+@hint
+Change the return type to `Vec<&str>` and push the words as they are.
+@hint.th
+เปลี่ยน type ที่คืนเป็น `Vec<&str>` แล้ว push คำลงไปตรง ๆ
+
+#stage Best of a list | ตัวเด่นของรายการ
+@learn
+`&[&'a str]` is a slice of texts that all live for `'a`. The slice itself may be gone sooner. The result only depends on the texts.
+@learn.th
+`&[&'a str]` คือ slice ของข้อความที่ทุกตัวอยู่ได้นาน `'a` ตัว slice เองอาจหายไปก่อนได้ ผลลัพธ์ขึ้นกับข้อความเท่านั้น
+@task
+Return the shortest text, or `None` for an empty list. The game drops the list before it uses the result.
+@task.th
+คืนข้อความที่สั้นที่สุด หรือ `None` ถ้ารายการว่าง โดยเกมจะทิ้งรายการก่อนใช้ผลลัพธ์
+@code
+fn shortest(list: &[&str]) -> Option<&str> {
+    let mut best = *list.first()?;
+    for text in list {
+        if text.len() < best.len() {
+            best = text;
+        }
+    }
+    Some(best)
+}
+@solution
+fn shortest<'a>(list: &[&'a str]) -> Option<&'a str> {
+    let mut best = *list.first()?;
+    for text in list {
+        if text.len() < best.len() {
+            best = text;
+        }
+    }
+    Some(best)
+}
+@checks
+let a = String::from("octopus");
+let b = String::from("eel");
+let result;
+{
+    let list = vec![a.as_str(), b.as_str()];
+    result = shortest(&list);
+}
+check!(result, Some("eel"), "result, used after the list is gone");
+check!(shortest(&[]), None);
+@need <'a>
+@hint
+Only the signature changes: `fn shortest<'a>(list: &[&'a str]) -> Option<&'a str>`
+@hint.th
+แก้แค่ signature: `fn shortest<'a>(list: &[&'a str]) -> Option<&'a str>`
+
+#stage Own it instead | เป็นเจ้าของเลยดีกว่า
+@learn
+Lifetimes are not always the answer. If a struct should live on its own, let it own its data with `String` instead of `&str`. No `'a`, no worries.
+@learn.th
+lifetime ไม่ใช่คำตอบเสมอไป ถ้า struct ควรอยู่ได้ด้วยตัวเอง ให้มันเป็นเจ้าของข้อมูลด้วย `String` แทน `&str` ไม่ต้องมี `'a` ไม่ต้องกังวล
+@task
+`make` cannot return a `Note` that borrows from inside. Change `Note` so it owns its text.
+@task.th
+`make` คืน `Note` ที่ยืมของข้างในไม่ได้ เปลี่ยน `Note` ให้เป็นเจ้าของข้อความเอง
+@code
+struct Note<'a> {
+    text: &'a str,
+}
+
+fn make<'a>(day: u32) -> Note<'a> {
+    let text = format!("day {day}: calm sea");
+    Note { text: &text }
+}
+@solution
+struct Note {
+    text: String,
+}
+
+fn make(day: u32) -> Note {
+    let text = format!("day {day}: calm sea");
+    Note { text }
+}
+@checks
+check!(make(3).text, "day 3: calm sea");
+check!(make(12).text, "day 12: calm sea");
+@ban 'a ;; 'static
+@hint
+Make the field a `String`, delete every `'a` and return `Note { text }`.
+@hint.th
+ให้ field เป็น `String` ลบ `'a` ทุกที่ แล้วคืน `Note { text }`
+
+#stage A reader that moves on | ตัวอ่านที่เดินหน้า
+@learn
+A method can return a view of the *original* text, not of the struct. Then write `-> Option<&'a str>`. Without the `'a` the result would keep the whole reader borrowed.
+@learn.th
+method คืนมุมมองของข้อความ *ต้นฉบับ* ได้ ไม่ใช่ของ struct ให้เขียน `-> Option<&'a str>` ถ้าไม่มี `'a` ผลลัพธ์จะยืมตัวอ่านทั้งตัวค้างไว้
+@task
+`take(n)` returns the next `n` bytes and moves forward, or `None` if too few are left. The game holds two results at once.
+@task.th
+`take(n)` คืน `n` ไบต์ถัดไปแล้วเดินหน้า หรือ `None` ถ้าเหลือไม่พอ โดยเกมจะถือผลลัพธ์สองตัวพร้อมกัน
+@code
+struct Reader<'a> {
+    rest: &'a str,
+}
+
+impl<'a> Reader<'a> {
+    fn take(&mut self, n: usize) -> Option<&str> {
+        None
+    }
+}
+@solution
+struct Reader<'a> {
+    rest: &'a str,
+}
+
+impl<'a> Reader<'a> {
+    fn take(&mut self, n: usize) -> Option<&'a str> {
+        if n > self.rest.len() {
+            return None;
+        }
+        let (front, back) = self.rest.split_at(n);
+        self.rest = back;
+        Some(front)
+    }
+}
+@checks
+let mut r = Reader { rest: "deepsea" };
+let first = r.take(4);
+let second = r.take(3);
+check!(first, Some("deep"), "first take(4)");
+check!(second, Some("sea"), "then take(3)");
+check!(r.take(1), None);
+@need Option<&'a str>
+@hint
+`self.rest.split_at(n)` gives both halves. Keep the second in `self.rest`, return the first.
+@hint.th
+`self.rest.split_at(n)` ให้ทั้งสองส่วน เก็บส่วนหลังไว้ใน `self.rest` แล้วคืนส่วนแรก
+
+#stage Two lifetimes | สอง lifetime
+@learn
+Two inputs that live differently long can each have a name: `<'a, 'b>`. A struct may keep both apart, so that one part can outlive the other.
+@learn.th
+input สองตัวที่อยู่ไม่เท่ากันตั้งชื่อแยกกันได้: `<'a, 'b>` struct เก็บแยกกันไว้ได้ ส่วนหนึ่งจึงอยู่นานกว่าอีกส่วนได้
+@task
+Give `Pair` two lifetimes. The game takes `left` out and drops the owner of `right` first.
+@task.th
+ให้ `Pair` มีสอง lifetime โดยเกมจะหยิบ `left` ออกมาแล้วทิ้งเจ้าของของ `right` ก่อน
+@code
+struct Pair<'a> {
+    left: &'a str,
+    right: &'a str,
+}
+@solution
+struct Pair<'a, 'b> {
+    left: &'a str,
+    right: &'b str,
+}
+@checks
+let long = String::from("ocean");
+let kept;
+let sum;
+{
+    let short = String::from("foam");
+    let pair = Pair { left: &long, right: &short };
+    kept = pair.left;
+    sum = pair.left.len() + pair.right.len();
+}
+check!(kept, "ocean", "left, used after right is gone");
+check!(sum, 9);
+@need <'a, 'b>
+@hint
+`struct Pair<'a, 'b>` with `&'a str` on the left and `&'b str` on the right.
+@hint.th
+`struct Pair<'a, 'b>` โดยซ้ายเป็น `&'a str` ขวาเป็น `&'b str`
+
+#stage Together with T | ใช้ร่วมกับ T
+@learn
+Lifetimes and generics share the same brackets, lifetimes first: `fn f<'a, T: PartialOrd>(…)`.
+@learn.th
+lifetime กับ generic อยู่ในวงเล็บเดียวกัน โดย lifetime มาก่อน: `fn f<'a, T: PartialOrd>(…)`
+@task
+Write `bigger`, which returns a reference to the larger of two values of any comparable type. On a tie return `a`. Do not copy or clone.
+@task.th
+เขียน `bigger` ที่คืน reference ไปยังค่าที่มากกว่าของ type ใดก็ได้ที่เปรียบเทียบได้ ถ้าเท่ากันคืน `a` ห้ามคัดลอกหรือ clone
+@code
+// fn bigger ...
+@solution
+fn bigger<'a, T: PartialOrd>(a: &'a T, b: &'a T) -> &'a T {
+    if b > a {
+        b
+    } else {
+        a
+    }
+}
+@checks
+check!(bigger(&3, &8), &8);
+check!(bigger(&2.5, &1.0), &2.5);
+let (x, y) = (String::from("kelp"), String::from("krill"));
+check!(bigger(&x, &y), &String::from("krill"));
+@need 'a
+@ban clone ;; Clone ;; Copy
+@hint
+`fn bigger<'a, T: PartialOrd>(a: &'a T, b: &'a T) -> &'a T`
+@hint.th
+`fn bigger<'a, T: PartialOrd>(a: &'a T, b: &'a T) -> &'a T`
+
+#stage Borrowed settings | การตั้งค่าที่ยืมมา
+@learn
+A parser that copies nothing: it keeps a list of pairs that all point into the original text. Real, very fast programs are built this way.
+@learn.th
+ตัวแยกข้อความที่ไม่คัดลอกอะไรเลย: เก็บรายการของคู่ที่ชี้ไปยังข้อความต้นฉบับ โปรแกรมจริงที่เร็วมาก ๆ ก็สร้างแบบนี้
+@task
+`Config::parse(text)` reads lines like `key=value` and skips lines without `=`. `get(key)` returns the value for a key, as a view of the original text.
+@task.th
+`Config::parse(text)` อ่านบรรทัดแบบ `key=value` และข้ามบรรทัดที่ไม่มี `=` ส่วน `get(key)` คืนค่าของ key เป็นมุมมองของข้อความต้นฉบับ
+@code
+struct Config<'a> {
+    pairs: Vec<(&'a str, &'a str)>,
+}
+
+// impl ...
+@solution
+struct Config<'a> {
+    pairs: Vec<(&'a str, &'a str)>,
+}
+
+impl<'a> Config<'a> {
+    fn parse(text: &'a str) -> Self {
+        let mut pairs = Vec::new();
+        for line in text.lines() {
+            if let Some(pair) = line.split_once('=') {
+                pairs.push(pair);
+            }
+        }
+        Self { pairs }
+    }
+
+    fn get(&self, key: &str) -> Option<&'a str> {
+        for (k, v) in &self.pairs {
+            if *k == key {
+                return Some(v);
+            }
+        }
+        None
+    }
+}
+@checks
+let text = String::from("name=Ferro\n# note\nlegs=10");
+let name;
+{
+    let config = Config::parse(&text);
+    check!(config.pairs.len(), 2);
+    check!(config.get("legs"), Some("10"));
+    check!(config.get("wings"), None);
+    name = config.get("name");
+}
+check!(name, Some("Ferro"), "name, used after the config is gone");
+@ban to_string ;; String ;; clone
+@hint
+`parse` takes `text: &'a str`. `line.split_once('=')` gives exactly the pair to push. `get` returns `Option<&'a str>`.
+@hint.th
+`parse` รับ `text: &'a str` ส่วน `line.split_once('=')` ให้คู่ที่ push ได้พอดี และ `get` คืน `Option<&'a str>`
+
+#stage The highlighter | ปากกาเน้นข้อความ
+@learn
+The last one: a struct with a lifetime, methods that change it, and results that outlive it.
+@learn.th
+ด่านสุดท้าย: struct ที่มี lifetime, method ที่แก้มัน และผลลัพธ์ที่อยู่นานกว่ามัน
+@task
+Write `Highlighter` for one text. `new(text)` starts it. `mark(word) -> bool` finds `word` in the text and remembers that slice *of the text*, or returns `false`. `longest()` returns the longest marked slice, or `None`. `finish(self)` gives back the Vec of all slices.
+@task.th
+เขียน `Highlighter` สำหรับหนึ่งข้อความ `new(text)` เริ่มต้น `mark(word) -> bool` หา `word` ในข้อความแล้วจำ slice *ของข้อความนั้น* ไว้ หรือคืน `false` ส่วน `longest()` คืน slice ที่ยาวที่สุดที่เน้นไว้ หรือ `None` และ `finish(self)` คืน Vec ของทุก slice
+@code
+// struct Highlighter and its impl
+@solution
+struct Highlighter<'a> {
+    text: &'a str,
+    marks: Vec<&'a str>,
+}
+
+impl<'a> Highlighter<'a> {
+    fn new(text: &'a str) -> Self {
+        Self { text, marks: Vec::new() }
+    }
+
+    fn mark(&mut self, word: &str) -> bool {
+        match self.text.find(word) {
+            Some(i) => {
+                self.marks.push(&self.text[i..i + word.len()]);
+                true
+            }
+            None => false,
+        }
+    }
+
+    fn longest(&self) -> Option<&'a str> {
+        let mut best = *self.marks.first()?;
+        for m in &self.marks {
+            if m.len() > best.len() {
+                best = m;
+            }
+        }
+        Some(best)
+    }
+
+    fn finish(self) -> Vec<&'a str> {
+        self.marks
+    }
+}
+@checks
+let text = String::from("the blue whale sings");
+let long;
+let all;
+{
+    let mut h = Highlighter::new(&text);
+    check!(h.longest(), None);
+    let word = String::from("whale");
+    check!(h.mark("blue"), true);
+    check!(h.mark(&word), true);
+    check!(h.mark("shark"), false);
+    long = h.longest();
+    all = h.finish();
+}
+check!(long, Some("whale"), "longest, used after the highlighter is gone");
+check!(all, vec!["blue", "whale"], "finish()");
+@hint
+`self.text.find(word)` gives the position. Push `&self.text[i..i + word.len()]`, not `word` itself.
+@hint.th
+`self.text.find(word)` ให้ตำแหน่ง ให้ push `&self.text[i..i + word.len()]` ไม่ใช่ตัว `word` เอง

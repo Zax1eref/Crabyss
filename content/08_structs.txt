@@ -1,0 +1,710 @@
+key: structs
+title: Structs & methods | struct และ method
+blurb: Build your own types and give them things to do. | สร้าง type ของตัวเอง แล้วให้มันทำงานได้
+book: Chapter 5
+link: https://doc.rust-lang.org/book/ch05-00-structs.html
+
+#stage Your own type | type ของคุณเอง
+@learn
+A `struct` groups values under names, called **fields**. Type names start with a capital letter.
+
+```
+struct Fish {
+    name: String,
+    length: u32,
+}
+```
+
+Create one with `Fish { name: …, length: … }` and read a field with a dot: `fish.length`.
+@learn.th
+`struct` รวมหลายค่าไว้ด้วยกันโดยแต่ละค่ามีชื่อ เรียกว่า **field** ชื่อ type ขึ้นต้นด้วยตัวพิมพ์ใหญ่
+
+```
+struct Fish {
+    name: String,
+    length: u32,
+}
+```
+
+สร้างด้วย `Fish { name: …, length: … }` และอ่าน field ด้วยจุด: `fish.length`
+@task
+Add the missing field `legs` of type `u32` to `Crab`.
+@task.th
+เพิ่ม field ที่ขาดชื่อ `legs` type `u32` ลงใน `Crab`
+@code
+struct Crab {
+    name: String,
+}
+
+fn main() {
+    let crab = Crab {
+        name: String::from("Ferro"),
+        legs: 10,
+    };
+    println!("{} has {} legs", crab.name, crab.legs);
+}
+@solution
+struct Crab {
+    name: String,
+    legs: u32,
+}
+
+fn main() {
+    let crab = Crab {
+        name: String::from("Ferro"),
+        legs: 10,
+    };
+    println!("{} has {} legs", crab.name, crab.legs);
+}
+@output
+Ferro has 10 legs
+@need legs: u32
+@hint
+One more line inside `struct Crab { … }`: `legs: u32,`
+@hint.th
+เพิ่มอีกบรรทัดใน `struct Crab { … }`: `legs: u32,`
+
+#stage Fill it in | ใส่ค่าให้ครบ
+@learn
+When you create a struct, every field needs a value. The order does not matter, the names do.
+@learn.th
+ตอนสร้าง struct ต้องใส่ค่าให้ครบทุก field ลำดับไม่สำคัญ แต่ชื่อต้องตรง
+@task
+Return a `Boat` called `"Rusty"` with 4 seats that is afloat.
+@task.th
+คืน `Boat` ชื่อ `"Rusty"` มี 4 ที่นั่ง และลอยน้ำอยู่
+@code
+struct Boat {
+    name: String,
+    seats: u32,
+    afloat: bool,
+}
+
+fn build() -> Boat {
+
+}
+@solution
+struct Boat {
+    name: String,
+    seats: u32,
+    afloat: bool,
+}
+
+fn build() -> Boat {
+    Boat {
+        name: String::from("Rusty"),
+        seats: 4,
+        afloat: true,
+    }
+}
+@checks
+let b = build();
+check!(b.name, "Rusty");
+check!(b.seats, 4);
+check!(b.afloat, true);
+@hint
+`Boat { name: String::from("Rusty"), seats: 4, … }` as the last line, without `;`.
+@hint.th
+`Boat { name: String::from("Rusty"), seats: 4, … }` เป็นบรรทัดสุดท้าย โดยไม่มี `;`
+
+#stage Change a field | แก้ field
+@learn
+To change a field the whole variable must be `mut`. Then assign with a dot: `crab.age = 3;`. There is no `mut` for a single field.
+@learn.th
+ถ้าจะแก้ field ตัวแปรทั้งตัวต้องเป็น `mut` แล้วกำหนดค่าผ่านจุด: `crab.age = 3;` ใส่ `mut` ให้แค่บาง field ไม่ได้
+@task
+Let the diver sink by 5 and use 20 air.
+@task.th
+ให้นักดำน้ำลงลึกอีก 5 และใช้อากาศไป 20
+@code
+struct Diver {
+    depth: i32,
+    air: i32,
+}
+
+fn main() {
+    let diver = Diver { depth: 10, air: 100 };
+
+    println!("depth {}, air {}", diver.depth, diver.air);
+}
+@solution
+struct Diver {
+    depth: i32,
+    air: i32,
+}
+
+fn main() {
+    let mut diver = Diver { depth: 10, air: 100 };
+    diver.depth += 5;
+    diver.air -= 20;
+    println!("depth {}, air {}", diver.depth, diver.air);
+}
+@output
+depth 15, air 80
+@need diver.depth ;; diver.air -= 20
+@hint
+`diver.depth += 5;` and something similar for the air. And one `mut`.
+@hint.th
+`diver.depth += 5;` และอีกบรรทัดคล้ายกันสำหรับอากาศ พร้อม `mut` หนึ่งที่
+
+#stage Look inside | ดูข้างใน
+@learn
+Rust does not know how to print your type. `#[derive(Debug)]` above the struct writes that code for you, and then `{:?}` works.
+
+`{:#?}` prints it over several lines.
+@learn.th
+Rust ไม่รู้ว่าจะพิมพ์ type ของคุณอย่างไร ใส่ `#[derive(Debug)]` ไว้เหนือ struct ให้มันเขียนโค้ดส่วนนั้นให้ แล้ว `{:?}` จะใช้ได้
+
+ส่วน `{:#?}` พิมพ์แบบหลายบรรทัด
+@task
+Make the `println!` work without changing `main`.
+@task.th
+ทำให้ `println!` ทำงานได้โดยไม่แก้ `main`
+@code
+struct Point {
+    x: i32,
+    y: i32,
+}
+
+fn main() {
+    let p = Point { x: 3, y: -4 };
+    println!("{:?}", p);
+}
+@solution
+#[derive(Debug)]
+struct Point {
+    x: i32,
+    y: i32,
+}
+
+fn main() {
+    let p = Point { x: 3, y: -4 };
+    println!("{:?}", p);
+}
+@output
+Point { x: 3, y: -4 }
+@need derive(Debug) ;; println!("{:?}", p)
+@hint
+It is one line, right above `struct Point`.
+@hint.th
+เพิ่มบรรทัดเดียว อยู่เหนือ `struct Point` พอดี
+
+#stage A method | method
+@learn
+Functions that belong to a type go in an `impl` block. A **method** takes `&self`, the value it is called on, and reaches the fields through it.
+
+```
+impl Fish {
+    fn is_big(&self) -> bool {
+        self.length > 100
+    }
+}
+```
+@learn.th
+ฟังก์ชันของ type เขียนไว้ในบล็อก `impl` **method** รับ `&self` คือค่าที่มันถูกเรียกใช้ และเข้าถึง field ผ่าน `self`
+
+```
+impl Fish {
+    fn is_big(&self) -> bool {
+        self.length > 100
+    }
+}
+```
+@task
+Write the method `area` for `Net`.
+@task.th
+เขียน method `area` ให้ `Net`
+@code
+struct Net {
+    width: u32,
+    height: u32,
+}
+
+impl Net {
+    fn area(&self) -> u32 {
+        0
+    }
+}
+@solution
+struct Net {
+    width: u32,
+    height: u32,
+}
+
+impl Net {
+    fn area(&self) -> u32 {
+        self.width * self.height
+    }
+}
+@checks
+let net = Net { width: 4, height: 6 };
+check!(net.area(), 24);
+check!(Net { width: 1, height: 9 }.area(), 9);
+@need self.width
+@hint
+`self.width` times `self.height`.
+@hint.th
+`self.width` คูณ `self.height`
+
+#stage A constructor | ตัวสร้าง
+@learn
+A function in `impl` without `self` belongs to the type, not to one value. You call it with `::`, as in `String::new()`.
+
+By habit, `new` creates a value. `Self` is short for the type's own name, and `Fish { name }` is short for `Fish { name: name }`.
+@learn.th
+ฟังก์ชันใน `impl` ที่ไม่มี `self` เป็นของตัว type ไม่ใช่ของค่าใดค่าหนึ่ง เรียกด้วย `::` เหมือน `String::new()`
+
+ตามธรรมเนียม `new` ใช้สร้างค่า `Self` คือชื่อ type นั้นแบบย่อ และ `Fish { name }` ย่อมาจาก `Fish { name: name }`
+@task
+Write `Crab::new(name)`. A new crab has 0 shells.
+@task.th
+เขียน `Crab::new(name)` ปูตัวใหม่มีเปลือกหอย 0 อัน
+@code
+struct Crab {
+    name: String,
+    shells: u32,
+}
+
+impl Crab {
+    // fn new ...
+}
+@solution
+struct Crab {
+    name: String,
+    shells: u32,
+}
+
+impl Crab {
+    fn new(name: String) -> Self {
+        Self { name, shells: 0 }
+    }
+}
+@checks
+let c = Crab::new(String::from("Ferro"));
+check!(c.name, "Ferro");
+check!(c.shells, 0);
+@need fn new
+@hint
+`fn new(name: String) -> Self { Self { name, shells: 0 } }`
+@hint.th
+`fn new(name: String) -> Self { Self { name, shells: 0 } }`
+
+#stage A method that changes | method ที่แก้ค่า
+@learn
+A method that changes its value takes `&mut self`. The variable it is called on must be `mut`.
+@learn.th
+method ที่แก้ค่าตัวเองต้องรับ `&mut self` และตัวแปรที่เรียกใช้ต้องเป็น `mut`
+@task
+`breathe` uses 10 air but never goes below 0. `refill` sets the air to 100.
+@task.th
+`breathe` ใช้อากาศ 10 แต่ไม่ต่ำกว่า 0 ส่วน `refill` ตั้งอากาศเป็น 100
+@code
+struct Tank {
+    air: i32,
+}
+
+impl Tank {
+    fn breathe(&self) {
+
+    }
+
+    fn refill(&self) {
+
+    }
+}
+@solution
+struct Tank {
+    air: i32,
+}
+
+impl Tank {
+    fn breathe(&mut self) {
+        self.air = (self.air - 10).max(0);
+    }
+
+    fn refill(&mut self) {
+        self.air = 100;
+    }
+}
+@checks
+let mut t = Tank { air: 15 };
+t.breathe();
+check!(t.air, 5, "15 air, one breath");
+t.breathe();
+check!(t.air, 0, "then another breath");
+t.refill();
+check!(t.air, 100, "after refill");
+@need &mut self
+@hint
+Change both to `&mut self`. `(self.air - 10).max(0)` never goes below 0.
+@hint.th
+เปลี่ยนทั้งคู่เป็น `&mut self` ส่วน `(self.air - 10).max(0)` จะไม่ต่ำกว่า 0
+
+#stage Compare two | เทียบสองตัว
+@learn
+A method can take other values too, even of its own type: `fn beats(&self, other: &Crab) -> bool`. You call it as `a.beats(&b)`.
+@learn.th
+method รับค่าอื่นเพิ่มได้ แม้แต่ type เดียวกับตัวเอง: `fn beats(&self, other: &Crab) -> bool` เรียกใช้แบบ `a.beats(&b)`
+@task
+Write `fits_in`: a box fits when it is smaller than the other in both width and height.
+@task.th
+เขียน `fits_in` กล่องจะใส่ในอีกกล่องได้เมื่อเล็กกว่าทั้งความกว้างและความสูง
+@code
+struct Crate {
+    width: u32,
+    height: u32,
+}
+
+impl Crate {
+
+}
+@solution
+struct Crate {
+    width: u32,
+    height: u32,
+}
+
+impl Crate {
+    fn fits_in(&self, other: &Crate) -> bool {
+        self.width < other.width && self.height < other.height
+    }
+}
+@checks
+let small = Crate { width: 2, height: 3 };
+let big = Crate { width: 5, height: 5 };
+let flat = Crate { width: 9, height: 1 };
+check!(small.fits_in(&big), true);
+check!(big.fits_in(&small), false);
+check!(flat.fits_in(&big), false);
+check!(small.fits_in(&small), false);
+@hint
+Compare both fields with `<` and join them with `&&`.
+@hint.th
+เทียบทั้งสอง field ด้วย `<` แล้วเชื่อมด้วย `&&`
+
+#stage Most of it the same | ส่วนใหญ่เหมือนเดิม
+@learn
+`..other` at the end fills all the fields you did not mention from another value.
+
+```
+let b = Point { x: 9, ..a };
+```
+
+Watch out: a `String` field taken this way is moved out of `a`.
+@learn.th
+`..other` ที่ท้ายจะเติมทุก field ที่ไม่ได้เขียนจากค่าอื่น
+
+```
+let b = Point { x: 9, ..a };
+```
+
+ระวัง: field ที่เป็น `String` ซึ่งหยิบมาแบบนี้จะถูกย้ายออกจาก `a`
+@task
+Return the same settings but muted: `volume` is 0, everything else stays. Name only `volume`.
+@task.th
+คืนการตั้งค่าเดิมแต่ปิดเสียง คือ `volume` เป็น 0 ส่วนอื่นเหมือนเดิม โดยเขียนชื่อแค่ `volume`
+@code
+struct Settings {
+    volume: u32,
+    brightness: u32,
+    language: String,
+}
+
+fn mute(s: Settings) -> Settings {
+    s
+}
+@solution
+struct Settings {
+    volume: u32,
+    brightness: u32,
+    language: String,
+}
+
+fn mute(s: Settings) -> Settings {
+    Settings { volume: 0, ..s }
+}
+@checks
+let m = mute(Settings { volume: 80, brightness: 40, language: String::from("th") });
+check!(m.volume, 0);
+check!(m.brightness, 40);
+check!(m.language, "th");
+@need ..s
+@hint
+`Settings { volume: 0, ..s }`
+@hint.th
+`Settings { volume: 0, ..s }`
+
+#stage Types without names | type ที่ไม่มีชื่อ field
+@learn
+A **tuple struct** has a name but no field names: `struct Metres(f64);`. You reach the inside with `.0`.
+
+It keeps you from mixing up numbers that mean different things.
+@learn.th
+**tuple struct** มีชื่อ type แต่ไม่มีชื่อ field: `struct Metres(f64);` เข้าถึงข้างในด้วย `.0`
+
+ช่วยกันไม่ให้สับสนตัวเลขที่มีความหมายต่างกัน
+@task
+Write `to_feet`. One metre is 3.28 feet.
+@task.th
+เขียน `to_feet` หนึ่งเมตรเท่ากับ 3.28 ฟุต
+@code
+struct Metres(f64);
+struct Feet(f64);
+
+fn to_feet(m: Metres) -> Feet {
+
+}
+@solution
+struct Metres(f64);
+struct Feet(f64);
+
+fn to_feet(m: Metres) -> Feet {
+    Feet(m.0 * 3.28)
+}
+@checks
+check!(to_feet(Metres(100.0)).0.round(), 328.0);
+check!(to_feet(Metres(0.0)).0, 0.0);
+@need Feet( ;; m.0
+@hint
+Take the number out with `m.0` and wrap the result in `Feet( … )`.
+@hint.th
+หยิบตัวเลขออกด้วย `m.0` แล้วห่อผลลัพธ์ด้วย `Feet( … )`
+
+#stage A bank of pearls | ธนาคารไข่มุก
+@learn
+Methods protect the rules of a type. If every change goes through a method, a wrong state cannot happen.
+@learn.th
+method ช่วยรักษากฎของ type ถ้าการเปลี่ยนแปลงทุกอย่างผ่าน method สถานะที่ผิดก็เกิดขึ้นไม่ได้
+@task
+`deposit` adds pearls. `withdraw` takes them out and returns `true`, but if there are too few it changes nothing and returns `false`.
+@task.th
+`deposit` เพิ่มไข่มุก `withdraw` ถอนออกแล้วคืน `true` แต่ถ้ามีไม่พอจะไม่เปลี่ยนอะไรและคืน `false`
+@code
+struct Bank {
+    pearls: u32,
+}
+
+impl Bank {
+
+}
+@solution
+struct Bank {
+    pearls: u32,
+}
+
+impl Bank {
+    fn deposit(&mut self, amount: u32) {
+        self.pearls += amount;
+    }
+
+    fn withdraw(&mut self, amount: u32) -> bool {
+        if amount > self.pearls {
+            return false;
+        }
+        self.pearls -= amount;
+        true
+    }
+}
+@checks
+let mut b = Bank { pearls: 10 };
+b.deposit(5);
+check!(b.pearls, 15, "10 pearls, deposit 5");
+check!(b.withdraw(6), true);
+check!(b.pearls, 9, "pearls after that");
+check!(b.withdraw(10), false);
+check!(b.pearls, 9, "pearls did not change");
+@hint
+In `withdraw` check first and `return false`. `u32` cannot go below zero, so never subtract before checking.
+@hint.th
+ใน `withdraw` ให้เช็กก่อนแล้ว `return false` เพราะ `u32` ต่ำกว่าศูนย์ไม่ได้ ห้ามลบก่อนเช็ก
+
+#stage Struct in a struct | struct ซ้อน struct
+@learn
+A field can be another struct. You follow the dots: `line.start.x`.
+@learn.th
+field เป็น struct อื่นได้ แล้วไล่ตามจุดไป: `line.start.x`
+@task
+Write `Line::length`, the distance between its two points.
+@task.th
+เขียน `Line::length` คือระยะห่างระหว่างสองจุดของเส้น
+@code
+struct Point {
+    x: f64,
+    y: f64,
+}
+
+struct Line {
+    start: Point,
+    end: Point,
+}
+
+// impl Line ...
+@solution
+struct Point {
+    x: f64,
+    y: f64,
+}
+
+struct Line {
+    start: Point,
+    end: Point,
+}
+
+impl Line {
+    fn length(&self) -> f64 {
+        let dx = self.end.x - self.start.x;
+        let dy = self.end.y - self.start.y;
+        (dx * dx + dy * dy).sqrt()
+    }
+}
+@checks
+let line = Line { start: Point { x: 1.0, y: 2.0 }, end: Point { x: 4.0, y: 6.0 } };
+check!(line.length(), 5.0);
+let dot = Line { start: Point { x: 7.0, y: 7.0 }, end: Point { x: 7.0, y: 7.0 } };
+check!(dot.length(), 0.0);
+@hint
+`let dx = self.end.x - self.start.x;`, the same for y, then the square root as in the functions topic.
+@hint.th
+`let dx = self.end.x - self.start.x;` ทำแบบเดียวกันกับ y แล้วถอดรากที่สองเหมือนในหัวข้อฟังก์ชัน
+
+#stage Method chain | ต่อ method เป็นสาย
+@learn
+A method can take `self` itself, change it, and return it. Then calls can be chained: `Order::new().add(3).add(4)`. Taking `mut self` means the method owns the value.
+@learn.th
+method รับ `self` ทั้งตัว แก้ แล้วคืนกลับได้ ทำให้เรียกต่อกันเป็นสายได้: `Order::new().add(3).add(4)` การรับ `mut self` คือ method เป็นเจ้าของค่านั้น
+@task
+Write `new`, `forward(n)` (adds to `x`) and `down(n)` (adds to `y`), so they chain.
+@task.th
+เขียน `new`, `forward(n)` (บวกเข้า `x`) และ `down(n)` (บวกเข้า `y`) ให้เรียกต่อกันได้
+@code
+struct Sub {
+    x: i32,
+    y: i32,
+}
+
+impl Sub {
+
+}
+@solution
+struct Sub {
+    x: i32,
+    y: i32,
+}
+
+impl Sub {
+    fn new() -> Self {
+        Self { x: 0, y: 0 }
+    }
+
+    fn forward(mut self, n: i32) -> Self {
+        self.x += n;
+        self
+    }
+
+    fn down(mut self, n: i32) -> Self {
+        self.y += n;
+        self
+    }
+}
+@checks
+let s = Sub::new().forward(5).down(3).forward(2);
+check!(s.x, 7, "x after forward 5, down 3, forward 2");
+check!(s.y, 3, "y after the same trip");
+check!(Sub::new().x, 0);
+@hint
+`fn forward(mut self, n: i32) -> Self { self.x += n; self }`
+@hint.th
+`fn forward(mut self, n: i32) -> Self { self.x += n; self }`
+
+#stage Borrow a field | ยืม field
+@learn
+A method with `&self` must not move a `String` out of the struct. It can lend it instead: return `&str` and write `&self.name`.
+@learn.th
+method ที่รับ `&self` ย้าย `String` ออกจาก struct ไม่ได้ แต่ให้ยืมได้: คืน `&str` แล้วเขียน `&self.name`
+@task
+Fix `title`, and write `rename`, which replaces the name. No cloning.
+@task.th
+แก้ `title` และเขียน `rename` ที่เปลี่ยนชื่อใหม่ ห้าม clone
+@code
+struct Book {
+    name: String,
+}
+
+impl Book {
+    fn title(&self) -> String {
+        self.name
+    }
+
+    // fn rename(..., name: String)
+}
+@solution
+struct Book {
+    name: String,
+}
+
+impl Book {
+    fn title(&self) -> &str {
+        &self.name
+    }
+
+    fn rename(&mut self, name: String) {
+        self.name = name;
+    }
+}
+@checks
+let mut b = Book { name: String::from("Tides") };
+check!(b.title(), "Tides");
+b.rename(String::from("Deep Tides"));
+check!(b.title(), "Deep Tides", "title after rename");
+@need &self.name
+@ban clone
+@hint
+`title` returns `&str`. `rename` takes `&mut self` and assigns `self.name = name;`
+@hint.th
+`title` คืน `&str` ส่วน `rename` รับ `&mut self` แล้วกำหนด `self.name = name;`
+
+#stage The aquarium | ตู้ปลา
+@learn
+Design time. Think about which methods only read, which ones change, and what each should return.
+@learn.th
+ได้เวลาออกแบบ คิดดูว่า method ไหนแค่อ่าน ตัวไหนแก้ค่า และแต่ละตัวควรคืนอะไร
+@task
+Write `Aquarium` with fields `size: u32` and `fish: u32`. `new(size)` starts empty. `add(n)` adds as many of the `n` fish as fit (one per unit of size) and returns how many did not fit. `is_full()` answers with a `bool`.
+@task.th
+เขียน `Aquarium` ที่มี field `size: u32` และ `fish: u32` โดย `new(size)` เริ่มจากว่าง `add(n)` ใส่ปลาจาก `n` ตัวให้มากที่สุดเท่าที่ใส่ได้ (หนึ่งตัวต่อขนาดหนึ่งหน่วย) แล้วคืนจำนวนที่ใส่ไม่ได้ ส่วน `is_full()` ตอบเป็น `bool`
+@code
+// struct and impl go here
+@solution
+struct Aquarium {
+    size: u32,
+    fish: u32,
+}
+
+impl Aquarium {
+    fn new(size: u32) -> Self {
+        Self { size, fish: 0 }
+    }
+
+    fn add(&mut self, n: u32) -> u32 {
+        let fits = n.min(self.size - self.fish);
+        self.fish += fits;
+        n - fits
+    }
+
+    fn is_full(&self) -> bool {
+        self.fish == self.size
+    }
+}
+@checks
+let mut a = Aquarium::new(10);
+check!(a.fish, 0);
+check!(a.add(7), 0);
+check!(a.is_full(), false);
+check!(a.add(5), 2);
+check!(a.fish, 10, "fish after adding 7 and 5");
+check!(a.is_full(), true);
+check!(a.add(1), 1);
+@hint
+The free space is `self.size - self.fish`. What fits is `n.min(free)`, and `n` minus that is returned.
+@hint.th
+ที่ว่างคือ `self.size - self.fish` จำนวนที่ใส่ได้คือ `n.min(free)` แล้วคืน `n` ลบด้วยจำนวนนั้น

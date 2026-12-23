@@ -1,0 +1,605 @@
+#more traits-easy-1
+Without generics you would need `swap_i32`, `swap_bool`, `swap_string` and so on, all with the same body. `T` is a gap in the types, just as a parameter is a gap for a value.
+
+```
+fn first<T>(a: T, _b: T) -> T {
+    a
+}
+
+fn main() {
+    println!("{}", first(1, 2));         // prints 1
+    println!("{}", first("sea", "sky")); // prints sea
+}
+```
+
+`<T>` behind the name introduces the placeholder. After that you can use `T` wherever a type may stand. The name is up to you, but a single capital letter is the custom.
+
+In one call, `T` always means the same type. `first(1, "sky")` does not compile, because `T` cannot be both.
+
+Generics cost nothing when the program runs. The compiler writes a special version of the function for each type that you really use.
+@th
+ถ้าไม่มี generic เราต้องมี `swap_i32`, `swap_bool`, `swap_string` และอีกมากมายที่ข้างในเหมือนกันหมด `T` คือช่องว่างสำหรับชนิด เหมือนที่พารามิเตอร์เป็นช่องว่างสำหรับค่า
+
+[1]
+
+`<T>` หลังชื่อเป็นการแนะนำตัวแทน หลังจากนั้นใช้ `T` ตรงไหนก็ได้ที่ใส่ชนิดได้ จะตั้งชื่ออื่นก็ได้ แต่ธรรมเนียมคือใช้ตัวพิมพ์ใหญ่ตัวเดียว
+
+ในการเรียกครั้งหนึ่ง `T` หมายถึงชนิดเดียวกันเสมอ `first(1, "sky")` จึงไม่คอมไพล์ เพราะ `T` เป็นสองอย่างไม่ได้
+
+generic ไม่ทำให้โปรแกรมช้าลง คอมไพเลอร์เขียนฟังก์ชันฉบับเฉพาะให้แต่ละชนิดที่เราใช้จริง
+
+#more traits-easy-2
+The placeholder stands behind the name of the struct and is then used in the fields:
+
+```
+struct Gift<T> {
+    inside: T,
+    ribbon: bool,
+}
+
+fn main() {
+    let a = Gift { inside: 5, ribbon: true };
+    let b = Gift { inside: String::from("book"), ribbon: false };
+    println!("{} {}", a.inside + 1, b.inside); // prints 6 book
+    println!("{} {}", a.ribbon, b.ribbon);     // prints true false
+}
+```
+
+`a` has the type `Gift<i32>`, `b` the type `Gift<String>`. These are two different types, and Rust remembers for each what is inside. That is why `a.inside + 1` works.
+
+Only the field that varies becomes a `T`. `ribbon` is a `bool` in every gift.
+
+When you create a value you do not have to write the type. Rust sees it from the content.
+
+If you leave out `<T>` behind the name, you get `cannot find type T in this scope`.
+@th
+ตัวแทนอยู่หลังชื่อ struct แล้วนำไปใช้ใน field:
+
+[1]
+
+`a` เป็นชนิด `Gift<i32>` ส่วน `b` เป็นชนิด `Gift<String>` เป็นคนละชนิดกัน และ Rust จำได้ว่าแต่ละอันข้างในเป็นอะไร `a.inside + 1` จึงใช้ได้
+
+เฉพาะ field ที่เปลี่ยนไปได้เท่านั้นที่เป็น `T` ส่วน `ribbon` เป็น `bool` ในของขวัญทุกกล่อง
+
+ตอนสร้างค่าไม่ต้องเขียนชนิด Rust ดูจากของข้างในเอง
+
+ถ้าลืม `<T>` หลังชื่อ จะเจอ `cannot find type T in this scope`
+
+#more traits-easy-3
+A crab and a dolphin are different types with different fields. But both can make a sound. A trait names this common ability without saying how it is done:
+
+```
+trait Wash {
+    fn minutes(&self) -> u32;
+}
+
+struct Shirt;
+struct Carpet {
+    size: u32,
+}
+
+impl Wash for Shirt {
+    fn minutes(&self) -> u32 { 30 }
+}
+
+impl Wash for Carpet {
+    fn minutes(&self) -> u32 { self.size * 20 }
+}
+
+fn main() {
+    println!("{} {}", Shirt.minutes(), Carpet { size: 4 }.minutes()); // prints 30 80
+}
+```
+
+In the trait, the method ends with `;` instead of a body. It is only a demand. Each `impl … for …` block then fulfils it in its own way.
+
+The signature has to be exactly the one from the trait. If you forget a method, Rust tells you which: `not all trait items implemented, missing: minutes`.
+
+`struct Shirt;` is a struct without any fields. It is enough when the type itself is all you need to know.
+@th
+ปูกับโลมาเป็นคนละชนิดและมี field ต่างกัน แต่ทั้งคู่ส่งเสียงได้ trait ตั้งชื่อให้ความสามารถร่วมนี้โดยไม่บอกว่าทำอย่างไร:
+
+[1]
+
+ใน trait เมธอดจบด้วย `;` แทนที่จะมีเนื้อใน มันเป็นแค่ข้อเรียกร้อง แล้วบล็อก `impl … for …` แต่ละอันทำตามในแบบของตัวเอง
+
+บรรทัดแรกของเมธอดต้องตรงกับใน trait ทุกอย่าง ถ้าลืมเมธอด Rust จะบอกว่าตัวไหน คือ `not all trait items implemented, missing: minutes`
+
+`struct Shirt;` คือ struct ที่ไม่มี field เลย พอใช้ได้เมื่อรู้แค่ชนิดก็พอแล้ว
+
+#more traits-easy-4
+A trait becomes really useful when a function asks for it. The function does not care *what* you are, only what you *can do*:
+
+```
+trait Loud {
+    fn volume(&self) -> u32;
+}
+
+struct Drum;
+struct Flute;
+
+impl Loud for Drum {
+    fn volume(&self) -> u32 { 9 }
+}
+
+impl Loud for Flute {
+    fn volume(&self) -> u32 { 3 }
+}
+
+fn too_loud(thing: &impl Loud) -> bool {
+    thing.volume() > 5
+}
+
+fn main() {
+    println!("{} {}", too_loud(&Drum), too_loud(&Flute)); // prints true false
+}
+```
+
+If somebody invents a trumpet next year and gives it `Loud`, `too_loud` works with it at once. You do not have to touch the function.
+
+If you pass something without the trait, the program does not compile: `the trait bound i32: Loud is not satisfied`.
+
+Inside the function you only know what the trait promises. You cannot reach the fields of the drum, because the next caller may send a flute.
+@th
+trait มีประโยชน์จริง ๆ ตอนที่ฟังก์ชันขอมัน ฟังก์ชันไม่สนใจว่าคุณ *เป็นอะไร* สนแค่ว่า *ทำอะไรได้*:
+
+[1]
+
+ถ้าปีหน้ามีคนคิดทรัมเป็ตขึ้นมาแล้วให้ความสามารถ `Loud` กับมัน `too_loud` ก็ใช้กับมันได้ทันทีโดยไม่ต้องแก้ฟังก์ชัน
+
+ถ้าส่งสิ่งที่ไม่มี trait นี้เข้าไป โปรแกรมจะไม่คอมไพล์ คือ `the trait bound i32: Loud is not satisfied`
+
+ในฟังก์ชันเรารู้แค่สิ่งที่ trait สัญญาไว้ จะแตะ field ของกลองไม่ได้ เพราะคนเรียกครั้งถัดไปอาจส่งขลุ่ยมา
+
+#more traits-easy-5
+Some skills are so common and so boring to write that Rust does it for you. Comparing two spots simply means comparing all their fields. That is what `PartialEq` writes.
+
+The compiler tells you which one is missing:
+
+- `doesn't implement Debug` appears with `{:?}`.
+- `binary operation == cannot be applied` means that `PartialEq` is missing.
+- `no method named clone` means that `Clone` is missing.
+- `borrow of moved value` may mean that `Copy` is missing.
+
+```
+#[derive(Debug, Clone, PartialEq)]
+struct Song {
+    title: String,
+}
+
+fn main() {
+    let a = Song { title: String::from("Waves") };
+    let b = a.clone();
+    println!("{:?} {}", b, a == b); // prints Song { title: "Waves" } true
+}
+```
+
+Not everything can be `Copy`. `Song` cannot, because a `String` owns memory. A type with nothing but numbers can. `Copy` changes what `let b = a;` does: it copies instead of moving, just as with an `i32`.
+
+`Copy` needs `Clone` beside it, because every value that copies itself must also be able to do it on demand.
+@th
+ความสามารถบางอย่างพบบ่อยและน่าเบื่อที่จะเขียนเอง Rust จึงเขียนให้ การเทียบจุดสองจุดก็แค่เทียบทุก field ซึ่งเป็นสิ่งที่ `PartialEq` เขียนให้
+
+คอมไพเลอร์จะบอกว่าขาดตัวไหน:
+
+- `doesn't implement Debug` เจอตอนใช้ `{:?}`
+- `binary operation == cannot be applied` แปลว่าขาด `PartialEq`
+- `no method named clone` แปลว่าขาด `Clone`
+- `borrow of moved value` อาจแปลว่าขาด `Copy`
+
+[1]
+
+ไม่ใช่ทุกอย่างจะเป็น `Copy` ได้ `Song` เป็นไม่ได้เพราะ `String` เป็นเจ้าของหน่วยความจำ แต่ชนิดที่มีแค่ตัวเลขเป็นได้ `Copy` เปลี่ยนความหมายของ `let b = a;` ให้เป็นการคัดลอกแทนการย้าย เหมือนกับ `i32`
+
+`Copy` ต้องมี `Clone` คู่กัน เพราะค่าที่คัดลอกตัวเองได้ก็ต้องทำได้ตอนถูกสั่งด้วย
+
+#more traits-medium-1
+Rust checks the body of a generic function once, for *every* possible `T`. A `T` could be something that has no order at all, so `>` is refused:
+
+```error E0369
+fn is_more<T>(a: T, b: T) -> bool {
+    a > b
+}
+
+fn main() {
+    println!("{}", is_more(2, 1));
+}
+```
+
+`binary operation > cannot be applied to type T`. The help line says what to add.
+
+A bound is a deal. The function gets more rights, and the caller has to bring a type that can do it.
+
+`PartialOrd` is the trait for `<` and `>`. Numbers, characters and texts have it. The word *partial* is there because a few values cannot be compared, such as the `f64` that stands for "not a number".
+
+In this stage no `Copy` is needed. The two values are moved in, one of them is moved out, and the other is dropped. The comparison itself only borrows.
+@th
+Rust ตรวจเนื้อในของฟังก์ชัน generic ครั้งเดียวสำหรับ `T` *ทุกแบบ* ที่เป็นไปได้ `T` อาจเป็นสิ่งที่ไม่มีลำดับเลย จึงใช้ `>` ไม่ได้:
+
+[1]
+
+`binary operation > cannot be applied to type T` และบรรทัด help บอกว่าต้องเติมอะไร
+
+bound คือข้อตกลง ฟังก์ชันได้สิทธิ์มากขึ้น ส่วนคนเรียกต้องเอาชนิดที่ทำได้มาให้
+
+`PartialOrd` คือ trait ของ `<` กับ `>` ตัวเลข ตัวอักษร และข้อความมีอยู่แล้ว คำว่า *partial* มีเพราะบางค่าเทียบกันไม่ได้ เช่น `f64` ที่หมายถึง "ไม่ใช่ตัวเลข"
+
+ด่านนี้ไม่ต้องใช้ `Copy` ค่าสองตัวถูกย้ายเข้ามา ตัวหนึ่งถูกย้ายออกไป อีกตัวถูก drop ส่วนการเปรียบเทียบแค่ยืม
+
+#more traits-medium-2
+A default method is written in the trait itself, with a body. It may call methods that have no body there, because every type has to supply them:
+
+```
+trait Pet {
+    fn name(&self) -> String;
+
+    fn call(&self) -> String {
+        format!("Come here, {}!", self.name())
+    }
+}
+
+struct Dog;
+
+impl Pet for Dog {
+    fn name(&self) -> String { String::from("Rex") }
+}
+
+fn main() {
+    println!("{}", Dog.call()); // prints Come here, Rex!
+}
+```
+
+`Dog` wrote only `name` and got `call` as a present.
+
+A type that wants something else writes the method in its own `impl` block. This version then wins for this type.
+
+So a trait can ask for very little and give a lot. The best example is `Iterator` in the standard library. You write one method, `next`, and get more than seventy others for free. You will use many of them soon.
+@th
+เมธอดสำเร็จรูปเขียนไว้ใน trait เลยโดยมีเนื้อใน มันเรียกเมธอดที่ไม่มีเนื้อในได้ เพราะทุกชนิดต้องเขียนมาให้อยู่แล้ว:
+
+[1]
+
+`Dog` เขียนแค่ `name` แล้วได้ `call` มาเป็นของแถม
+
+ถ้าชนิดไหนอยากได้แบบอื่น ก็เขียนเมธอดนั้นในบล็อก `impl` ของตัวเอง แล้วแบบนี้จะชนะสำหรับชนิดนั้น
+
+trait จึงขอน้อยแต่ให้มากได้ ตัวอย่างที่ดีที่สุดคือ `Iterator` ในไลบรารีมาตรฐาน เราเขียนเมธอดเดียวคือ `next` แล้วได้อีกกว่าเจ็ดสิบตัวฟรี อีกไม่นานจะได้ใช้หลายตัว
+
+#more traits-medium-3
+`Debug` can be derived, `Display` cannot. How a value should look to people is a decision that only you can make.
+
+```
+use std::fmt;
+
+struct Time {
+    h: u32,
+    m: u32,
+}
+
+impl fmt::Display for Time {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(f, "{}:{:02}", self.h, self.m)
+    }
+}
+
+fn main() {
+    let t = Time { h: 9, m: 5 };
+    println!("The boat leaves at {t}"); // prints The boat leaves at 9:05
+}
+```
+
+The signature looks heavy, but it is always the same, and you can copy it. `f` is the place where the text goes. `write!` puts something there and gives back whether it worked, which is exactly what `fmt` has to return. So there is no `;` behind it.
+
+You get `.to_string()` for free with it, and `format!` works too.
+
+`{:02}` means: 2 wide, filled with zeros.
+@th
+`Debug` ใช้ derive ได้ แต่ `Display` ไม่ได้ เพราะค่าควรมีหน้าตาอย่างไรสำหรับคนอ่าน เป็นเรื่องที่เราต้องตัดสินใจเอง
+
+[1]
+
+บรรทัดแรกของ `fmt` ดูหนัก แต่เหมือนเดิมทุกครั้ง คัดลอกมาใช้ได้เลย `f` คือที่ที่ข้อความจะไป `write!` เขียนลงไปแล้วบอกว่าสำเร็จไหม ซึ่งเป็นสิ่งที่ `fmt` ต้องส่งกลับพอดี จึงไม่มี `;` ต่อท้าย
+
+พอมีแล้วจะได้ `.to_string()` มาฟรีด้วย และ `format!` ก็ใช้ได้
+
+`{:02}` แปลว่ากว้าง 2 เติมด้วยศูนย์
+
+#more traits-medium-4
+There are two `T`s in the first line, and each has its job: `impl<T>` introduces the placeholder, `Stack<T>` uses it. If you leave out the first one, Rust thinks that `T` is a real type and cannot find it.
+
+```
+struct Slot<T> {
+    content: Option<T>,
+}
+
+impl<T> Slot<T> {
+    fn new() -> Self {
+        Self { content: None }
+    }
+
+    fn put(&mut self, item: T) {
+        self.content = Some(item);
+    }
+
+    fn is_empty(&self) -> bool {
+        self.content.is_none()
+    }
+}
+
+fn main() {
+    let mut s = Slot::new();
+    println!("{}", s.is_empty()); // prints true
+    s.put("key");
+    println!("{}", s.is_empty()); // prints false
+}
+```
+
+At `Slot::new()` Rust does not know yet what will be inside. It waits until `put("key")` and then concludes that it is a `Slot<&str>`.
+
+Your `Stack` has a Vec inside that can already do most of the work. The methods pass the task on. Pay attention to what each one needs: `push` and `pop` change something, `len` only looks.
+@th
+ในบรรทัดแรกมี `T` สองตัวและแต่ละตัวมีหน้าที่ `impl<T>` แนะนำตัวแทน `Stack<T>` นำไปใช้ ถ้าลืมตัวแรก Rust จะคิดว่า `T` เป็นชนิดจริงแล้วหาไม่เจอ
+
+[1]
+
+ตอน `Slot::new()` Rust ยังไม่รู้ว่าข้างในจะเป็นอะไร มันรอจนถึง `put("key")` แล้วสรุปว่าเป็น `Slot<&str>`
+
+`Stack` ของคุณมี Vec อยู่ข้างในที่ทำงานส่วนใหญ่ได้อยู่แล้ว เมธอดแค่ส่งงานต่อ ให้ดูว่าแต่ละตัวต้องการอะไร `push` กับ `pop` แก้ค่า ส่วน `len` แค่ดู
+
+#more traits-medium-5
+When Rust reads `a + b`, it looks for the trait `Add` on the type of `a`. Numbers have it, your type does not until you write it.
+
+```
+use std::ops::Add;
+
+#[derive(Debug)]
+struct Money {
+    baht: u32,
+}
+
+impl Add for Money {
+    type Output = Money;
+
+    fn add(self, other: Money) -> Money {
+        Money { baht: self.baht + other.baht }
+    }
+}
+
+fn main() {
+    let sum = Money { baht: 20 } + Money { baht: 5 };
+    println!("{sum:?}"); // prints Money { baht: 25 }
+}
+```
+
+`type Output` is the type of the result. Usually it is the same type again, but it does not have to be. A date minus a date gives a number of days, for example.
+
+`add` takes both values by value. For a small type that is `Copy`, as in the task, you can go on using `a` and `b` after the addition.
+
+There are such traits for `-`, `*`, `/`, `+=` and others: `Sub`, `Mul`, `Div`, `AddAssign`. Use them only where the meaning is obvious to everybody.
+@th
+เวลา Rust อ่าน `a + b` มันจะหา trait `Add` ในชนิดของ `a` ตัวเลขมีอยู่แล้ว แต่ชนิดของเราไม่มีจนกว่าจะเขียนให้
+
+[1]
+
+`type Output` คือชนิดของผลลัพธ์ ส่วนใหญ่เป็นชนิดเดิม แต่ไม่จำเป็น เช่น วันที่ลบวันที่ได้จำนวนวัน
+
+`add` รับทั้งสองค่ามาเป็นเจ้าของ ถ้าเป็นชนิดเล็ก ๆ ที่เป็น `Copy` เหมือนในภารกิจ ก็ใช้ `a` กับ `b` ต่อได้หลังการบวก
+
+มี trait แบบนี้สำหรับ `-`, `*`, `/`, `+=` และอื่น ๆ ด้วย คือ `Sub`, `Mul`, `Div`, `AddAssign` ให้ใช้เฉพาะเมื่อความหมายชัดเจนสำหรับทุกคน
+
+#more traits-hard-1
+Ask of every line in the body what `T` has to be able to do:
+
+- Comparing with `>` needs `PartialOrd`.
+- Taking a value out of a borrowed slice with `*item` needs `Copy`. Otherwise it would be a move, and you cannot move something that is only lent to you.
+
+`where` changes nothing about the meaning. It moves the conditions to their own lines, so the signature stays readable:
+
+```
+fn count_same<T>(items: &[T], wanted: T) -> usize
+where
+    T: PartialEq,
+{
+    let mut n = 0;
+    for item in items {
+        if *item == wanted {
+            n += 1;
+        }
+    }
+    n
+}
+
+fn main() {
+    println!("{}", count_same(&[1, 2, 1], 1));       // prints 2
+    println!("{}", count_same(&['a', 'b'], 'x'));    // prints 0
+}
+```
+
+The search itself is the one you know: begin with the first, replace when something better comes.
+
+For an empty slice there is no first item. `items.first()?` ends the function with `None` in this case, so you need no separate `if`.
+@th
+ให้ถามทุกบรรทัดในเนื้อในว่า `T` ต้องทำอะไรได้บ้าง:
+
+- การเทียบด้วย `>` ต้องมี `PartialOrd`
+- การหยิบค่าออกจาก slice ที่ยืมมาด้วย `*item` ต้องมี `Copy` ไม่อย่างนั้นจะเป็นการย้าย ซึ่งย้ายของที่แค่ยืมมาไม่ได้
+
+`where` ไม่ได้เปลี่ยนความหมาย มันแค่ย้ายเงื่อนไขไปอยู่บรรทัดของตัวเอง บรรทัดแรกจึงอ่านง่าย:
+
+[1]
+
+ส่วนการค้นหาเป็นแบบที่รู้จักแล้ว เริ่มจากตัวแรก แล้วเปลี่ยนเมื่อเจอตัวที่ดีกว่า
+
+ถ้า slice ว่าง จะไม่มีตัวแรก `items.first()?` จะจบฟังก์ชันพร้อม `None` ในกรณีนี้ จึงไม่ต้องมี `if` แยก
+
+#more traits-hard-2
+In many languages a type is closed once it is written. In Rust you can add methods to numbers and texts, as long as the methods come from a trait of yours:
+
+```
+trait Double {
+    fn double(&self) -> Self;
+}
+
+impl Double for i32 {
+    fn double(&self) -> i32 {
+        self * 2
+    }
+}
+
+impl Double for String {
+    fn double(&self) -> String {
+        format!("{self}{self}")
+    }
+}
+
+fn main() {
+    println!("{}", 21.double());                  // prints 42
+    println!("{}", String::from("ha").double()); // prints haha
+}
+```
+
+There is one limit, the *orphan rule*: either the trait or the type must be yours. Otherwise two libraries could teach `i32` the same skill in different ways, and nobody would know which one counts.
+
+`impl Shout for str` is written without `&`. `str` is the text itself. The `&self` in the method makes the `&str` out of it. A `String` can use the method as well, because Rust can view it as a `str`.
+@th
+ในหลายภาษา ชนิดที่เขียนเสร็จแล้วจะปิดตาย แต่ใน Rust เราเพิ่มเมธอดให้ตัวเลขและข้อความได้ ตราบใดที่เมธอดมาจาก trait ของเรา:
+
+[1]
+
+มีข้อจำกัดหนึ่งข้อ คือ *orphan rule* ไม่ trait ก็ชนิดต้องเป็นของเรา ไม่อย่างนั้นไลบรารีสองตัวอาจสอนความสามารถเดียวกันให้ `i32` คนละแบบ แล้วไม่มีใครรู้ว่าต้องใช้แบบไหน
+
+`impl Shout for str` เขียนโดยไม่มี `&` เพราะ `str` คือตัวข้อความเอง ส่วน `&self` ในเมธอดทำให้มันเป็น `&str` `String` ก็ใช้เมธอดนี้ได้ เพราะ Rust มองมันเป็น `str` ได้
+
+#more traits-hard-3
+A default method can only use what the trait knows for certain. Without the addition `: Display`, Rust would not know if `{self}` can be printed at all.
+
+```
+use std::fmt::Display;
+
+trait Tagged: Display {
+    fn tagged(&self) -> String {
+        format!("#{self}")
+    }
+}
+
+impl Tagged for char {}
+impl Tagged for u8 {}
+
+fn main() {
+    println!("{} {}", 'x'.tagged(), 7u8.tagged()); // prints #x #7
+}
+```
+
+`trait Tagged: Display` looks like inheritance, but it is a condition: whoever wants to be `Tagged` must be `Display` already.
+
+The two `impl` blocks are empty. All that is needed is already there, and the block only says: this type takes part.
+
+What if you wrote `impl Tagged for Vec<i32> {}`? Rust refuses, because a Vec has no `Display`.
+
+For the task, look at the example `[ 7 ]` closely. There is a space on each side.
+@th
+เมธอดสำเร็จรูปใช้ได้แค่สิ่งที่ trait รู้แน่ ถ้าไม่มี `: Display` ต่อท้าย Rust จะไม่รู้ว่า `{self}` พิมพ์ได้หรือเปล่า
+
+[1]
+
+`trait Tagged: Display` ดูเหมือนการสืบทอด แต่จริง ๆ เป็นเงื่อนไข ใครอยากเป็น `Tagged` ต้องเป็น `Display` อยู่ก่อน
+
+บล็อก `impl` ทั้งสองว่างเปล่า เพราะทุกอย่างที่ต้องใช้มีอยู่แล้ว บล็อกนี้แค่บอกว่าชนิดนี้เข้าร่วมด้วย
+
+ถ้าเขียน `impl Tagged for Vec<i32> {}` ล่ะ Rust จะไม่ยอม เพราะ Vec ไม่มี `Display`
+
+สำหรับภารกิจ ดูตัวอย่าง `[ 7 ]` ให้ดี มีช่องว่างข้างละหนึ่งช่อง
+
+#more traits-hard-4
+What do adding numbers and joining texts have in common? There is a value that changes nothing (0, or the empty text), and a way to make one out of two. That is all a total needs.
+
+A trait function without `self` is called on the type:
+
+```
+trait Start {
+    fn start() -> Self;
+}
+
+impl Start for bool {
+    fn start() -> Self { true }
+}
+
+impl Start for char {
+    fn start() -> Self { 'a' }
+}
+
+fn begin<T: Start>() -> T {
+    T::start()
+}
+
+fn main() {
+    let letter: char = begin();
+    println!("{letter}"); // prints a
+}
+```
+
+In `begin`, nobody knows yet what `T` is. The caller decides it, here through the type of `letter`.
+
+`Self` with a capital S is the type that the trait is implemented for: `i32` in one block, `String` in the other. `self` with a small s is the value.
+
+`plus` takes both values by value. For `String` that is good, because `self + &other` can go on using the memory of the first text. In the loop of `total`, the old sum moves in and the new one comes out.
+@th
+การบวกตัวเลขกับการต่อข้อความมีอะไรเหมือนกัน มีค่าหนึ่งที่ไม่เปลี่ยนอะไรเลย (0 หรือข้อความว่าง) และมีวิธีรวมสองอย่างเป็นหนึ่ง ผลรวมต้องการแค่นี้
+
+ฟังก์ชันใน trait ที่ไม่มี `self` เรียกจากชนิด:
+
+[1]
+
+ใน `begin` ยังไม่มีใครรู้ว่า `T` คืออะไร คนเรียกเป็นคนกำหนด ในที่นี้ผ่านชนิดของ `letter`
+
+`Self` ตัว S ใหญ่คือชนิดที่กำลังเขียน trait ให้ คือ `i32` ในบล็อกหนึ่งและ `String` ในอีกบล็อก ส่วน `self` ตัว s เล็กคือตัวค่า
+
+`plus` รับทั้งสองค่ามาเป็นเจ้าของ สำหรับ `String` เป็นเรื่องดี เพราะ `self + &other` ใช้หน่วยความจำของข้อความแรกต่อได้ ในลูปของ `total` ผลรวมเดิมย้ายเข้าไปแล้วผลรวมใหม่ออกมา
+
+#more traits-hard-5
+Build it in the order in which you can check it:
+
+- The trait with one method, without a body.
+- The struct with `items: Vec<T>` and `limit: u32`.
+- `impl<T: Weighed> Hold<T>` with `new`. The bound stands here because the methods below call `weight()`.
+- A helper that adds up all weights. Then `load` is only one comparison and a `push`.
+- `heaviest`.
+
+The return type `Option<&T>` says that the hold only *shows* its heaviest item. It keeps it. So `best` is a reference the whole time, and no `Copy` is needed:
+
+```
+fn longest(words: &[String]) -> Option<&String> {
+    let mut best = words.first()?;
+    for w in words {
+        if w.len() > best.len() {
+            best = w;
+        }
+    }
+    Some(best)
+}
+
+fn main() {
+    let words = vec![String::from("sun"), String::from("moon")];
+    println!("{:?}", longest(&words)); // prints Some("moon")
+}
+```
+
+Compare this with the largest item from the first hard stage. There you copied the value, here you only point at it. This also works for things that cannot be copied.
+
+"Stays within the limit" includes a total that is exactly the limit.
+@th
+ให้สร้างตามลำดับที่ตรวจได้:
+
+- trait ที่มีเมธอดเดียวและไม่มีเนื้อใน
+- struct ที่มี `items: Vec<T>` และ `limit: u32`
+- `impl<T: Weighed> Hold<T>` ที่มี `new` ส่วน bound อยู่ตรงนี้เพราะเมธอดข้างล่างเรียก `weight()`
+- ตัวช่วยที่รวมน้ำหนักทั้งหมด แล้ว `load` จะเหลือแค่การเปรียบเทียบหนึ่งครั้งกับ `push`
+- `heaviest`
+
+ชนิด `Option<&T>` ที่ส่งกลับบอกว่าห้องเก็บของแค่ *ชี้ให้ดู* ชิ้นที่หนักที่สุด แต่ยังเก็บไว้เอง `best` จึงเป็น reference ตลอด และไม่ต้องใช้ `Copy`:
+
+[1]
+
+ลองเทียบกับการหาตัวที่มากที่สุดในด่านยากด่านแรก ที่นั่นเราคัดลอกค่า ที่นี่แค่ชี้ไป จึงใช้กับสิ่งที่คัดลอกไม่ได้ได้ด้วย
+
+"ไม่เกินขีดจำกัด" รวมถึงกรณีที่ผลรวมเท่ากับขีดจำกัดพอดี

@@ -1,0 +1,630 @@
+#more goal-hello
+Every big program starts with a small piece that works. That is why the first part is only one line long.
+
+A function is a named piece of work. You write it once, and it runs whenever somebody calls it by its name:
+
+```
+fn greet() {
+    println!("Good morning");
+}
+
+fn main() {
+    greet(); // prints Good morning
+}
+```
+
+You write only `banner`. The `main` of the finished program is there already and calls it as its very first step.
+
+The text has to match exactly, with capital letters and spaces, because the test compares it letter by letter.
+@th
+โปรแกรมใหญ่ทุกตัวเริ่มจากชิ้นเล็ก ๆ ที่ใช้ได้ ชิ้นส่วนแรกจึงมีแค่บรรทัดเดียว
+
+ฟังก์ชันคืองานหนึ่งชิ้นที่มีชื่อ เราเขียนครั้งเดียว แล้วมันทำงานทุกครั้งที่มีคนเรียกชื่อ:
+
+[1]
+
+คุณเขียนแค่ `banner` ส่วน `main` ของโปรแกรมที่เสร็จแล้วมีอยู่แล้ว และจะเรียกมันเป็นขั้นแรกสุด
+
+ข้อความต้องตรงทุกตัว ทั้งตัวพิมพ์ใหญ่และช่องว่าง เพราะการทดสอบเทียบทีละตัวอักษร
+
+#more goal-variables
+Three numbers decide everything that follows: how wide, how high, how many. If they stood as plain numbers in twenty places, you would have to find all twenty to make the sea bigger. As constants they stand in one place.
+
+```
+const SEATS: usize = 12_500;
+const PRICE: f32 = 9.5;
+
+fn main() {
+    println!("{}", SEATS as f32 * PRICE); // prints 118750
+}
+```
+
+A constant always needs its type. The sea is measured in `f32`, because fish also swim half steps. So write `1600.0` with a point. `FISH` is a `usize`, the type for amounts and positions in lists.
+
+The underscores in `12_500` are only for our eyes. Rust ignores them.
+
+Why `f32` and not the more exact `f64`? It takes half the memory, and with a million fish that is worth it: twice as many of them fit into the fast memory of the processor.
+@th
+ตัวเลขสามตัวกำหนดทุกอย่างหลังจากนี้ คือกว้างเท่าไร สูงเท่าไร กี่ตัว ถ้าเขียนเป็นตัวเลขเปล่า ๆ ไว้ยี่สิบที่ พอจะขยายทะเลก็ต้องหาให้ครบทั้งยี่สิบ ถ้าเป็นค่าคงที่จะอยู่ที่เดียว
+
+[1]
+
+ค่าคงที่ต้องเขียนชนิดเสมอ ทะเลวัดเป็น `f32` เพราะปลาว่ายเป็นเศษได้ด้วย จึงต้องเขียน `1600.0` แบบมีจุด ส่วน `FISH` เป็น `usize` ซึ่งเป็นชนิดสำหรับจำนวนและตำแหน่งในลิสต์
+
+ขีดล่างใน `12_500` มีไว้ให้คนอ่าน Rust ไม่สนใจ
+
+ทำไมใช้ `f32` ไม่ใช้ `f64` ที่ละเอียดกว่า เพราะมันใช้หน่วยความจำแค่ครึ่งเดียว กับปลาหนึ่งล้านตัวถือว่าคุ้ม หน่วยความจำความเร็วสูงของหน่วยประมวลผลจะเก็บปลาได้มากขึ้นสองเท่า
+
+#more goal-types
+If every fish asked every other fish, that would be a million times a million questions. At a billion questions a second, one single step would take more than fifteen minutes. With the grid, each fish asks only once, in its own cell. This idea makes the program fast, not the language.
+
+The number of cells is a division. Both sides are `f32`, and so is the answer. But you count cells with whole numbers, therefore the conversion:
+
+```
+const ROAD: f32 = 250.0;
+const CAR: f32 = 4.0;
+const CARS: usize = (ROAD / CAR) as usize;
+
+fn main() {
+    println!("{CARS}"); // prints 62
+}
+```
+
+`as usize` cuts off everything behind the point. 62.5 becomes 62.
+
+The round brackets are needed. Without them only `CAR` would be converted, and Rust would refuse to divide an `f32` by a `usize`.
+
+All of this is worked out while compiling. The finished program contains only the results.
+@th
+ถ้าปลาทุกตัวถามปลาทุกตัว จะเป็นหนึ่งล้านคูณหนึ่งล้านคำถาม ถ้าถามได้พันล้านครั้งต่อวินาที ก้าวเดียวก็ใช้เวลาเกินสิบห้านาที พอมีตาราง ปลาแต่ละตัวถามแค่ครั้งเดียวในช่องของตัวเอง สิ่งที่ทำให้เร็วตรงนี้คือแนวคิด ไม่ใช่ภาษา
+
+จำนวนช่องมาจากการหาร ทั้งสองข้างเป็น `f32` คำตอบก็เป็น `f32` แต่ช่องต้องนับเป็นจำนวนเต็ม จึงต้องแปลง:
+
+[1]
+
+`as usize` ตัดทุกอย่างหลังจุดทิ้ง 62.5 กลายเป็น 62
+
+วงเล็บจำเป็น ถ้าไม่มี จะแปลงแค่ `CAR` แล้ว Rust จะไม่ยอมหาร `f32` ด้วย `usize`
+
+ทั้งหมดนี้คำนวณตอนคอมไพล์ ในโปรแกรมที่เสร็จแล้วมีแค่ผลลัพธ์
+
+#more goal-functions
+The sea is flat, with left and right, up and down. The list in memory is one long row. `cell_of` translates between the two.
+
+Think of the seats in a cinema with 10 seats per row. Seat 3 in row 2 (both counted from 0) has 2 full rows before it, so it is number `2 * 10 + 3`:
+
+```
+fn seat_number(row: usize, seat: usize) -> usize {
+    row * 10 + seat
+}
+
+fn main() {
+    println!("{}", seat_number(2, 3)); // prints 23
+}
+```
+
+In your part you first have to find out the row and the column. Divide the position by the size of a cell and cut off the rest.
+
+What about the far edge? At `x` equal to `WIDTH` the division gives `COLUMNS`, but the last column is `COLUMNS - 1`. In Rust, a wrong position in a list does not damage foreign memory. It stops the program. `.min(…)` takes the smaller of two numbers and so keeps the fish inside.
+
+Take care not to swap the two: `x` belongs to the column, `y` to the row.
+@th
+ทะเลเป็นแผ่นแบน มีซ้ายขวาบนล่าง แต่ลิสต์ในหน่วยความจำเป็นแถวยาวแถวเดียว `cell_of` แปลระหว่างสองแบบนี้
+
+ให้นึกถึงที่นั่งในโรงหนังที่มีแถวละ 10 ที่ ที่นั่ง 3 ในแถว 2 (นับจาก 0 ทั้งคู่) มีแถวเต็มอยู่ข้างหน้า 2 แถว จึงเป็นหมายเลข `2 * 10 + 3`:
+
+[1]
+
+ในชิ้นส่วนของคุณต้องหาแถวกับคอลัมน์ก่อน ให้หารตำแหน่งด้วยขนาดของช่องแล้วตัดเศษทิ้ง
+
+แล้วขอบไกลสุดล่ะ ถ้า `x` เท่ากับ `WIDTH` การหารจะได้ `COLUMNS` แต่คอลัมน์สุดท้ายคือ `COLUMNS - 1` ใน Rust ตำแหน่งที่ผิดในลิสต์ไม่ได้ทำให้หน่วยความจำส่วนอื่นเสียหาย แต่จะหยุดโปรแกรม `.min(…)` เลือกตัวที่น้อยกว่าของสองจำนวน ปลาจึงอยู่ข้างในเสมอ
+
+ระวังอย่าสลับ `x` เป็นของคอลัมน์ `y` เป็นของแถว
+
+#more goal-flow
+Do you know the old games where you leave the screen on the right and come back on the left? That is what `wrap` does. It has the pleasant effect that every spot in the sea is as good as any other. There are no corners where the fish would pile up.
+
+There are three cases, and `if` is an expression, so each branch simply gives its number:
+
+```
+fn clock(hour: i32) -> i32 {
+    if hour >= 24 {
+        hour - 24
+    } else if hour < 0 {
+        hour + 24
+    } else {
+        hour
+    }
+}
+
+fn main() {
+    println!("{} {} {}", clock(25), clock(-1), clock(12)); // prints 1 23 12
+}
+```
+
+Mind the edge: exactly at `size` the fish is already outside, so `>=` and not `>`.
+
+Is adding `size` once enough? Yes, because no fish swims farther than a small bit of the sea in one step.
+@th
+รู้จักเกมเก่า ๆ ที่ออกจากจอทางขวาแล้วกลับเข้ามาทางซ้ายไหม นั่นคือสิ่งที่ `wrap` ทำ ผลดีคือทุกจุดในทะเลเหมือนกันหมด ไม่มีมุมให้ปลาไปกองรวมกัน
+
+มีสามกรณี และ `if` เป็นนิพจน์ แต่ละทางจึงให้ตัวเลขของมันได้เลย:
+
+[1]
+
+ระวังตรงขอบ ถ้าเท่ากับ `size` พอดี ปลาอยู่ข้างนอกแล้ว จึงใช้ `>=` ไม่ใช่ `>`
+
+บวก `size` ครั้งเดียวพอไหม พอ เพราะไม่มีปลาตัวไหนว่ายไกลเกินส่วนเล็ก ๆ ของทะเลในหนึ่งก้าว
+
+#more goal-ownership
+The title goes on a short trip: `main` gives it to `sign`, `sign` writes on it and gives it back. At every moment it has exactly one owner.
+
+```
+fn add_stamp(mut letter: String) -> String {
+    letter.push_str(" [stamp]");
+    letter
+}
+
+fn main() {
+    let letter = String::from("Dear Bo");
+    let letter = add_stamp(letter);
+    println!("{letter}"); // prints Dear Bo [stamp]
+}
+```
+
+`mut letter` in the parameter list is allowed, because the function owns the text now. What it does with its own things is up to it.
+
+Only the small part of the `String` moves, 24 bytes with the address, length and capacity. The letters stay where they are.
+
+What does that have to do with fish? In languages with a garbage collector, a helper has to look again and again at what is still needed, and the picture may stutter. In Rust it is clear from the code who cleans up what and when. So nothing ever stops the shoal.
+
+Do not forget the spaces around `by`.
+@th
+ชื่อเรื่องออกเดินทางสั้น ๆ `main` ส่งให้ `sign` แล้ว `sign` เขียนเพิ่มและส่งคืน ทุกขณะมันมีเจ้าของคนเดียวพอดี
+
+[1]
+
+เขียน `mut letter` ในรายการพารามิเตอร์ได้ เพราะตอนนี้ฟังก์ชันเป็นเจ้าของข้อความแล้ว จะทำอะไรกับของตัวเองก็ได้
+
+สิ่งที่ย้ายคือส่วนเล็ก ๆ ของ `String` เท่านั้น คือ 24 ไบต์ที่มีที่อยู่ ความยาว และความจุ ตัวอักษรอยู่ที่เดิม
+
+แล้วเกี่ยวอะไรกับปลา ในภาษาที่มี garbage collector ต้องมีผู้ช่วยคอยดูซ้ำ ๆ ว่าอะไรยังใช้อยู่ ภาพจึงอาจกระตุก ใน Rust รู้ชัดจากโค้ดว่าใครเก็บกวาดอะไรเมื่อไร จึงไม่มีอะไรมาหยุดฝูงปลา
+
+อย่าลืมช่องว่างรอบ `by`
+
+#more goal-borrowing
+The picture has 160 times 90 cells, so 14,400 numbers. Both functions work with it, but neither has to own it.
+
+- `&[u32]`: "Let me have a look." Good for counting.
+- `&mut [u32]`: "Let me have it for a moment, I will change it." Good for emptying.
+
+```
+fn lower_all(prices: &mut [u32]) {
+    for p in prices {
+        *p -= 1;
+    }
+}
+
+fn main() {
+    let mut prices = vec![5, 8];
+    lower_all(&mut prices);
+    println!("{prices:?}"); // prints [4, 7]
+}
+```
+
+In the loop, `p` is a `&mut u32`, the way to one place in the list. The `*` follows this way. Without it you would try to change the way itself.
+
+Why is the picture emptied and not made anew each time? Asking for new memory takes time, and it would be necessary for every single picture. In this way there is one piece of memory for the whole journey.
+
+`count_fish` is also the proof at the end. If the sum is a million, no fish has got lost.
+@th
+ภาพมี 160 คูณ 90 ช่อง คือ 14,400 ตัวเลข ทั้งสองฟังก์ชันทำงานกับมัน แต่ไม่มีใครต้องเป็นเจ้าของ
+
+- `&[u32]` คือ "ขอดูหน่อย" เหมาะกับการนับ
+- `&mut [u32]` คือ "ขอยืมแป๊บหนึ่ง ฉันจะแก้มัน" เหมาะกับการล้าง
+
+[1]
+
+ในลูป `p` เป็น `&mut u32` คือทางไปยังช่องหนึ่งในลิสต์ `*` เดินตามทางนั้นไป ถ้าไม่มี จะกลายเป็นพยายามแก้ตัวทางเอง
+
+ทำไมล้างภาพเดิมแทนที่จะสร้างใหม่ทุกครั้ง เพราะการขอหน่วยความจำใหม่ใช้เวลา และต้องทำทุกภาพ แบบนี้ใช้หน่วยความจำชิ้นเดียวตลอดการเดินทาง
+
+`count_fish` เป็นข้อพิสูจน์ตอนจบด้วย ถ้ารวมได้หนึ่งล้าน แปลว่าไม่มีปลาหาย
+
+#more goal-structs
+Now all the parts before come together: `wrap`, `WIDTH` and `HEIGHT` are used by the first real fish.
+
+In many languages, an object carries an invisible header, and a list holds only the addresses of its objects. The processor then has to jump through the whole memory for each fish. In Rust the fish lie directly beside each other, like eggs in a box, and the processor can fetch several at once.
+
+```
+struct Drone {
+    height: f32,
+    climb: f32,
+}
+
+impl Drone {
+    fn tick(&mut self) {
+        self.height = (self.height + self.climb).min(100.0);
+    }
+}
+
+fn main() {
+    println!("{}", std::mem::size_of::<Drone>()); // prints 8
+    let mut d = Drone { height: 99.0, climb: 3.0 };
+    d.tick();
+    println!("{}", d.height); // prints 100
+}
+```
+
+Two fields of 4 bytes make 8. Nothing is added.
+
+`swim` changes the fish, so it needs `&mut self`. First add, then `wrap`: the result goes back into the field. For left and right it is `x`, `vx` and `WIDTH`, for up and down `y`, `vy` and `HEIGHT`.
+@th
+ตอนนี้ชิ้นส่วนก่อนหน้ามารวมกัน ปลาตัวจริงตัวแรกใช้ `wrap`, `WIDTH` และ `HEIGHT`
+
+ในหลายภาษา วัตถุมีส่วนหัวที่มองไม่เห็น และลิสต์เก็บแค่ที่อยู่ของวัตถุ หน่วยประมวลผลจึงต้องกระโดดไปทั่วหน่วยความจำเพื่อหาปลาแต่ละตัว ใน Rust ปลานอนเรียงติดกันเหมือนไข่ในกล่อง หน่วยประมวลผลจึงหยิบได้ทีละหลายตัว
+
+[1]
+
+สอง field อย่างละ 4 ไบต์รวมเป็น 8 ไม่มีอะไรเพิ่ม
+
+`swim` เปลี่ยนปลา จึงต้องใช้ `&mut self` ให้บวกก่อนแล้วค่อย `wrap` ผลลัพธ์กลับเข้า field เดิม ซ้ายขวาใช้ `x`, `vx` และ `WIDTH` ส่วนบนล่างใช้ `y`, `vy` และ `HEIGHT`
+
+#more goal-enums
+Nobody leads a shoal. No fish knows the shape of the whole, and still a shape appears. All it takes is a simple rule that everybody follows for themselves.
+
+You could return a bare number for the mood. But what would 2 mean? An enum gives the cases names, and `match` watches over them:
+
+```
+#[derive(Debug, PartialEq)]
+enum Water {
+    Cold,
+    Nice,
+    Hot,
+}
+
+fn feel(degrees: u32, best: u32) -> Water {
+    if degrees < best {
+        Water::Cold
+    } else if degrees > best * 2 {
+        Water::Hot
+    } else {
+        Water::Nice
+    }
+}
+
+fn main() {
+    println!("{:?} {:?}", feel(12, 20), feel(40, 20)); // prints Cold Nice
+}
+```
+
+Look at the borders in the task. "Fewer than" does not include the number itself, "more than three times" neither. Both borders therefore belong to `Fine`.
+
+What do the numbers in `pull` mean? Positive pulls the fish towards the others, negative pushes it away. They are small so that the movement stays soft. Once your sea is running, you will see what they do.
+@th
+ฝูงปลาไม่มีหัวหน้า ไม่มีปลาตัวไหนรู้รูปร่างของทั้งฝูง แต่รูปร่างก็เกิดขึ้น แค่มีกฎง่าย ๆ ที่ทุกตัวทำตามเอง
+
+จะส่งตัวเลขเปล่า ๆ แทนอารมณ์ก็ได้ แต่ 2 แปลว่าอะไร enum ตั้งชื่อให้แต่ละกรณี และ `match` คอยดูแลให้ครบ:
+
+[1]
+
+ดูขอบเขตในภารกิจให้ดี "น้อยกว่า" ไม่รวมตัวเลขนั้นเอง "มากกว่าสามเท่า" ก็เช่นกัน ขอบทั้งสองจึงเป็นของ `Fine`
+
+ตัวเลขใน `pull` แปลว่าอะไร ค่าบวกดึงปลาเข้าหาตัวอื่น ค่าลบผลักออก ค่าเหล่านี้เล็กเพื่อให้การเคลื่อนไหวนุ่มนวล พอทะเลของคุณทำงานแล้วจะเห็นว่ามันทำอะไร
+
+#more goal-collections
+A `Vec` that grows step by step has to move house again and again: when the space is full, it asks for a larger one and carries everything over. If you know the size beforehand, it moves only once, namely in.
+
+```
+let mut list = Vec::with_capacity(3);
+println!("{} {}", list.len(), list.capacity() >= 3); // prints 0 true
+for n in 0..3 {
+    list.push(n * n);
+}
+println!("{list:?}"); // prints [0, 1, 4]
+```
+
+`with_capacity` only reserves. The list is still empty, and you fill it with `push`.
+
+How do you get the numbers you want out of `dice`? It gives something from 0 up to 1.
+
+- Times 10 gives 0 to 10.
+- Times 4 and minus 2 gives -2 to 2.
+
+`dice` wants `&mut seed`, because it changes the seed on every call. Otherwise each fish would get the same number.
+
+The numbers only look random. The same seed always gives the same shoal. That is an advantage here: everybody who solves this part sees the same journey, and a test can check it.
+@th
+`Vec` ที่ค่อย ๆ โตต้องย้ายบ้านซ้ำไปซ้ำมา พอที่เต็มก็ขอที่ใหญ่ขึ้นแล้วขนของทั้งหมดไป ถ้ารู้ขนาดล่วงหน้าก็ย้ายครั้งเดียว คือตอนย้ายเข้า
+
+[1]
+
+`with_capacity` แค่จองไว้ ลิสต์ยังว่างอยู่ และเราเติมด้วย `push`
+
+จะได้ตัวเลขที่ต้องการจาก `dice` อย่างไร มันให้ค่าตั้งแต่ 0 ถึงเกือบ 1
+
+- คูณ 10 ได้ 0 ถึง 10
+- คูณ 4 แล้วลบ 2 ได้ -2 ถึง 2
+
+`dice` ต้องการ `&mut seed` เพราะมันเปลี่ยน seed ทุกครั้งที่เรียก ไม่อย่างนั้นปลาทุกตัวจะได้เลขเดียวกัน
+
+ตัวเลขแค่ดูเหมือนสุ่ม seed เดิมให้ฝูงเดิมเสมอ ซึ่งเป็นข้อดีในที่นี้ ทุกคนที่ผ่านชิ้นส่วนนี้จะเห็นการเดินทางเดียวกัน และ test ก็ตรวจได้
+
+#more goal-modules
+What does the rest of the program need to know about the shark? Only where it is. How it finds its way (with `sin` and `cos`, which draw loops) is nobody else's business. If you want it to swim differently tomorrow, you change only the inside of the module.
+
+```
+mod clock {
+    use super::DAY;
+
+    fn minutes(hours: u32) -> u32 {
+        hours * 60
+    }
+
+    pub fn whole_day() -> u32 {
+        minutes(DAY)
+    }
+}
+
+const DAY: u32 = 24;
+
+fn main() {
+    println!("{}", clock::whole_day()); // prints 1440
+}
+```
+
+Everything in a module is private at first. `pub` opens a door. `minutes` has none, so it can be used only inside.
+
+A module does not see automatically what is outside. `super` means "one level up", and with `use super::…` you fetch the names you need.
+
+In the task you do not have to write any new calculation. Wrap both functions, add the `use` line, and put a `pub` in the right place.
+@th
+ส่วนอื่นของโปรแกรมต้องรู้อะไรเกี่ยวกับฉลามบ้าง แค่ว่ามันอยู่ที่ไหน ส่วนมันหาทางอย่างไร (ด้วย `sin` กับ `cos` ที่วาดเป็นวง) ไม่ใช่เรื่องของใคร ถ้าพรุ่งนี้อยากให้มันว่ายแบบอื่น ก็แก้แค่ข้างในโมดูล
+
+[1]
+
+ทุกอย่างในโมดูลเป็นส่วนตัวตั้งแต่แรก `pub` เปิดประตูให้ `minutes` ไม่มีประตู จึงใช้ได้แค่ข้างใน
+
+โมดูลไม่เห็นสิ่งที่อยู่ข้างนอกเอง `super` แปลว่า "ขึ้นไปหนึ่งชั้น" และ `use super::…` หยิบชื่อที่ต้องใช้เข้ามา
+
+ในภารกิจไม่ต้องเขียนการคำนวณใหม่ แค่ครอบสองฟังก์ชัน เพิ่มบรรทัด `use` แล้วใส่ `pub` ให้ถูกที่
+
+#more goal-errors
+Everything that comes from outside may be wrong. This is the only place in the whole program where a stranger can say something. So check here thoroughly, and the rest may rely on it.
+
+Go through the questions in order: Is it a number at all? Is it too small? Is it too large?
+
+```
+fn read_age(text: &str) -> Result<u32, String> {
+    let age: u32 = text.parse().map_err(|_| "no age".to_string())?;
+    if age > 150 {
+        return Err("too old".to_string());
+    }
+    Ok(age)
+}
+
+fn main() {
+    println!("{:?}", read_age("30"));  // prints Ok(30)
+    println!("{:?}", read_age("old")); // prints Err("no age")
+    println!("{:?}", read_age("200")); // prints Err("too old")
+}
+```
+
+`map_err` exchanges the error of `parse` for your own sentence, and `?` sends it on its way.
+
+"More than 20 million" leaves exactly 20 million allowed. Negative numbers need no question of their own: a `usize` cannot be negative, so `parse` refuses `-5` already.
+
+Why an upper limit? 20 million fish take 320 million bytes. Somebody who types a few zeros too many should get a clear answer and not a computer that stands still.
+@th
+ทุกอย่างที่มาจากข้างนอกอาจผิดได้ ตรงนี้เป็นที่เดียวในทั้งโปรแกรมที่คนแปลกหน้าพูดอะไรเข้ามาได้ จึงให้ตรวจให้ละเอียดตรงนี้ แล้วส่วนที่เหลือก็เชื่อใจได้
+
+ให้ถามตามลำดับ เป็นตัวเลขไหม น้อยเกินไปไหม มากเกินไปไหม
+
+[1]
+
+`map_err` เปลี่ยน error ของ `parse` เป็นประโยคของเราเอง แล้ว `?` ส่งมันออกไป
+
+"มากกว่า 20 ล้าน" แปลว่า 20 ล้านพอดียังใช้ได้ จำนวนลบไม่ต้องถามแยก เพราะ `usize` ติดลบไม่ได้ `parse` จึงปฏิเสธ `-5` อยู่แล้ว
+
+ทำไมต้องมีเพดาน ปลา 20 ล้านตัวใช้ 320 ล้านไบต์ คนที่พิมพ์ศูนย์เกินไปหลายตัวควรได้คำตอบที่ชัดเจน ไม่ใช่คอมพิวเตอร์ที่ค้าง
+
+#more goal-traits
+To draw something, the program needs to know only one thing: where is it? This is the demand that the trait makes. The drawing itself is the same for all, so it can stand in the trait as a finished method.
+
+```
+trait Weighs {
+    fn grams(&self) -> u32;
+
+    fn put_on(&self, scale: &mut u32) {
+        *scale += self.grams();
+    }
+}
+
+struct Apple;
+
+impl Weighs for Apple {
+    fn grams(&self) -> u32 { 120 }
+}
+
+fn main() {
+    let mut scale = 0;
+    Apple.put_on(&mut scale);
+    Apple.put_on(&mut scale);
+    println!("{scale}"); // prints 240
+}
+```
+
+`Apple` wrote only `grams` and got `put_on` for free.
+
+In `draw`, `self.place()` gives a pair. You can unpack it with `let (x, y) = …`. You have already written the question for the right cell: `cell_of`.
+
+Is a trait slow? Not in this form. The compiler knows that it is a `Fish` and puts the few instructions directly into the loop. This is what people mean when they say that abstractions in Rust cost nothing.
+@th
+ถ้าจะวาดอะไร โปรแกรมต้องรู้เรื่องเดียวคือมันอยู่ที่ไหน นี่คือสิ่งที่ trait เรียกร้อง ส่วนการวาดเหมือนกันหมด จึงใส่ไว้ใน trait เป็นเมธอดสำเร็จรูปได้
+
+[1]
+
+`Apple` เขียนแค่ `grams` แล้วได้ `put_on` มาฟรี
+
+ใน `draw` คำสั่ง `self.place()` ให้คู่มา แกะด้วย `let (x, y) = …` ได้ ส่วนการถามหาช่องที่ถูกเขียนไว้แล้ว คือ `cell_of`
+
+trait ช้าไหม แบบนี้ไม่ช้า คอมไพเลอร์รู้ว่าเป็น `Fish` แล้วใส่คำสั่งไม่กี่ตัวลงในลูปตรง ๆ นี่คือความหมายที่คนพูดว่า abstraction ใน Rust ไม่มีราคา
+
+#more goal-lifetimes
+A `View` is like a window frame that you hold in front of the picture. The frame owns nothing. When the picture is gone, there is nothing left to see in it, and Rust makes sure that nobody looks.
+
+```
+struct Pages<'a> {
+    text: &'a [char],
+}
+
+impl<'a> Pages<'a> {
+    fn page(&self, n: usize) -> &'a [char] {
+        &self.text[n * 2..(n + 1) * 2]
+    }
+}
+
+fn main() {
+    let text = ['a', 'b', 'c', 'd'];
+    let pages = Pages { text: &text };
+    println!("{:?}", pages.page(1)); // prints ['c', 'd']
+}
+```
+
+Each page here has 2 letters. Page 0 goes from 0 to 2, page 1 from 2 to 4. For your picture, one row has `COLUMNS` numbers.
+
+A row is only an address and a length, 16 bytes. The 160 numbers in it are not touched.
+
+Why `&'a [u32]` as the return type and not simply `&[u32]`? The row belongs to the picture, not to the window. With `'a` you can keep it even when the `View` is gone.
+@th
+`View` เหมือนกรอบหน้าต่างที่ถือไว้หน้าภาพ กรอบไม่ได้เป็นเจ้าของอะไร ถ้าภาพหายไปก็ไม่เหลืออะไรให้ดู และ Rust ดูแลไม่ให้ใครมองตอนนั้น
+
+[1]
+
+ในตัวอย่างแต่ละหน้ามี 2 ตัวอักษร หน้า 0 คือจาก 0 ถึง 2 หน้า 1 คือจาก 2 ถึง 4 สำหรับภาพของคุณ หนึ่งแถวมี `COLUMNS` ตัวเลข
+
+แถวหนึ่งเป็นแค่ที่อยู่กับความยาว รวม 16 ไบต์ ตัวเลข 160 ตัวในนั้นไม่ถูกแตะเลย
+
+ทำไมส่งกลับเป็น `&'a [u32]` ไม่ใช่แค่ `&[u32]` เพราะแถวเป็นของภาพ ไม่ใช่ของหน้าต่าง พอมี `'a` เราเก็บแถวไว้ได้แม้ `View` จะหายไปแล้ว
+
+#more goal-iterators
+How do you send a picture over a line that knows only text? You agree on a character for each brightness. `'0'` is number 48 in the ASCII table, and the characters after it follow in order. So "48 plus brightness" is already the right character.
+
+```
+let levels = [0, 2, 9];
+let text: String = levels
+    .iter()
+    .map(|n| (b'a' + *n as u8) as char)
+    .collect();
+println!("{text}"); // prints acj
+```
+
+`b'a'` is the number of the letter as a `u8`. `as char` turns the number back into a letter. And `collect` can also build a `String` when the items are characters.
+
+Watch the order in the calculation. First times 63, then divided. The other way round, `n / brightest` would almost always be 0, because whole numbers have nothing behind the point.
+
+`.min(63)` is necessary, because the shark is brighter than any crowd of fish.
+
+The closure has two steps here, so it needs braces: first work out the light, then make a character of it.
+@th
+จะส่งภาพผ่านสายที่รู้จักแค่ข้อความได้อย่างไร ให้ตกลงกันว่าความสว่างแต่ละระดับใช้ตัวอักษรอะไร `'0'` คือหมายเลข 48 ในตาราง ASCII และตัวหลังจากนั้นเรียงต่อกันไป "48 บวกความสว่าง" จึงเป็นตัวอักษรที่ถูกแล้ว
+
+[1]
+
+`b'a'` คือหมายเลขของตัวอักษรในแบบ `u8` ส่วน `as char` เปลี่ยนตัวเลขกลับเป็นตัวอักษร และ `collect` สร้าง `String` ได้ด้วยถ้าของแต่ละชิ้นเป็นตัวอักษร
+
+ระวังลำดับการคำนวณ คูณ 63 ก่อนแล้วค่อยหาร ถ้าทำกลับกัน `n / brightest` จะเป็น 0 แทบทุกครั้ง เพราะจำนวนเต็มไม่มีอะไรหลังจุด
+
+`.min(63)` จำเป็น เพราะฉลามสว่างกว่าปลาทุกกลุ่ม
+
+closure ในที่นี้มีสองขั้น จึงต้องใช้ปีกกา คือหาแสงก่อน แล้วทำให้เป็นตัวอักษร
+
+#more goal-pointers
+A list needs items of the same size. A `Shark` and a `Bubble` are different types. Boxes make them equal from outside, and `dyn Drawn` says what you can do with them.
+
+```
+trait Lamp {
+    fn watts(&self) -> u32;
+}
+
+struct Small(u32);
+struct Big;
+
+impl Lamp for Small { fn watts(&self) -> u32 { self.0 } }
+impl Lamp for Big { fn watts(&self) -> u32 { 100 } }
+
+fn main() {
+    let lamps: Vec<Box<dyn Lamp>> = vec![Box::new(Big), Box::new(Small(5))];
+    for lamp in &lamps {
+        println!("{}", lamp.watts());
+    }
+}
+// prints 100
+// prints 5
+```
+
+`Shark(x, y)` is a struct whose fields have no names, only places: `self.0` and `self.1`. You create it like a function call.
+
+On the screen, `y` grows downwards, as on a page. "Higher" therefore means *minus*.
+
+Compare the two ways that you have built now. The million fish lie side by side in a `Vec<Fish>`, and the compiler knows each call beforehand: fast. The four visitors sit in boxes, and the right `draw` is looked up while running: flexible. In Rust you see from the type which one you have chosen.
+@th
+ลิสต์ต้องมีของขนาดเท่ากัน `Shark` กับ `Bubble` เป็นคนละชนิด กล่องทำให้มันเหมือนกันจากข้างนอก และ `dyn Drawn` บอกว่าทำอะไรกับมันได้
+
+[1]
+
+`Shark(x, y)` เป็น struct ที่ field ไม่มีชื่อ มีแค่ลำดับ คือ `self.0` กับ `self.1` สร้างได้เหมือนเรียกฟังก์ชัน
+
+บนจอ `y` เพิ่มขึ้นลงข้างล่างเหมือนบนหน้ากระดาษ "สูงขึ้น" จึงแปลว่า *ลบ*
+
+ลองเทียบสองวิธีที่สร้างมา ปลาหนึ่งล้านตัวเรียงติดกันใน `Vec<Fish>` และคอมไพเลอร์รู้ทุกการเรียกล่วงหน้า จึงเร็ว ส่วนแขกสี่ตัวอยู่ในกล่อง และหา `draw` ที่ถูกตอนโปรแกรมทำงาน จึงยืดหยุ่น ใน Rust มองจากชนิดก็รู้ว่าเลือกแบบไหน
+
+#more goal-threads
+Everything was preparation for this moment. A processor with eight cores can move eight parts of the shoal at once. The question is only how to divide them so that nobody gets in anybody's way.
+
+`chunks_mut` hands out pieces that you may change and that never overlap:
+
+```
+use std::thread;
+
+fn main() {
+    let mut lamps = vec![0; 5];
+    let bonus = 7;
+    thread::scope(|scope| {
+        for part in lamps.chunks_mut(2) {
+            scope.spawn(move || {
+                for lamp in part {
+                    *lamp += bonus;
+                }
+            });
+        }
+    });
+    println!("{lamps:?}"); // prints [7, 7, 7, 7, 7]
+}
+```
+
+There are two kinds of loan at work. `lamps` is given out in pieces as `&mut`, one for each thread. `bonus` is only read, by all of them. In your part, `shoal` plays the first role, and `grid` the second.
+
+The size of a piece is ready for you: the number of fish divided by the teams, rounded up. The `.max(1)` is for an empty shoal, because pieces of size 0 do not exist.
+
+Inside the thread there are two steps per fish: first `steer`, which decides, and then `swim`, which moves. `fish` is a `&mut Fish` already, so you pass it on as it is.
+
+At the end of the scope everybody waits for the slowest team. Then the next picture begins.
+
+When this part is done, launch your million fish. You have written every important line of it yourself.
+@th
+ทุกอย่างที่ผ่านมาเป็นการเตรียมตัวเพื่อตอนนี้ หน่วยประมวลผลที่มีแปดคอร์ขยับฝูงปลาได้แปดส่วนพร้อมกัน เหลือแค่คำถามว่าจะแบ่งอย่างไรไม่ให้ใครขวางใคร
+
+`chunks_mut` แจกชิ้นที่แก้ได้และไม่ทับกันเลย:
+
+[1]
+
+มีการยืมสองแบบทำงานอยู่ `lamps` ถูกแบ่งแจกเป็นชิ้นแบบ `&mut` ชิ้นละ thread ส่วน `bonus` ถูกอ่านอย่างเดียวโดยทุกคน ในชิ้นส่วนของคุณ `shoal` รับบทแรก และ `grid` รับบทที่สอง
+
+ขนาดของชิ้นเตรียมไว้ให้แล้ว คือจำนวนปลาหารด้วยจำนวนทีมแล้วปัดขึ้น `.max(1)` มีไว้สำหรับฝูงที่ว่าง เพราะชิ้นขนาด 0 ไม่มีอยู่จริง
+
+ใน thread มีสองขั้นต่อปลาหนึ่งตัว คือ `steer` ที่ตัดสินใจก่อน แล้ว `swim` ที่ขยับ `fish` เป็น `&mut Fish` อยู่แล้ว ส่งต่อไปได้เลย
+
+ตอนจบ scope ทุกคนรอทีมที่ช้าที่สุด แล้วภาพถัดไปก็เริ่ม
+
+พอชิ้นส่วนนี้เสร็จ ให้ปล่อยปลาหนึ่งล้านตัวของคุณ ทุกบรรทัดที่สำคัญคุณเขียนเอง
