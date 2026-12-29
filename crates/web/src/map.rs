@@ -1,11 +1,13 @@
 //! The dive: every topic on the way from the surface to the deepest trench.
 
 use crate::art::{creature, Crab, Mood};
-use crate::state::{self, depth_at, stage_href, thousands, BOTTOM, ZONES};
+use crate::state::{self, depth_at, review_href, stage_href, thousands, BOTTOM, ZONES};
 use crate::LangSwitch;
 use crabyss_core::goal;
 use crabyss_core::content::{self, Level, Stage, Topic, STAGES_PER_LEVEL, STAGES_PER_TOPIC};
 use leptos::prelude::*;
+use leptos::task::spawn_local;
+use wasm_bindgen::JsCast;
 
 #[component]
 pub fn Map() -> impl IntoView {
@@ -115,10 +117,35 @@ fn Surface() -> impl IntoView {
     }
 }
 
+/// Hands the player a file with all progress and code.
+fn save_file() {
+    let parts = web_sys::js_sys::Array::of1(&state::backup().into());
+    let Ok(blob) = web_sys::Blob::new_with_str_sequence(&parts) else { return };
+    let Ok(url) = web_sys::Url::create_object_url_with_blob(&blob) else { return };
+    if let Ok(link) = document().create_element("a") {
+        let link: web_sys::HtmlAnchorElement = link.unchecked_into();
+        link.set_href(&url);
+        link.set_download("crabyss-backup.json");
+        // The address stays valid until the page closes: some browsers read it late.
+        link.click();
+    }
+}
+
 #[component]
 fn Settings() -> impl IntoView {
     let game = state::game();
     let asking = RwSignal::new(false);
+    let bad_file = RwSignal::new(false);
+    let load_file = move |e: web_sys::Event| {
+        let input: web_sys::HtmlInputElement = event_target(&e);
+        let Some(file) = input.files().and_then(|f| f.get(0)) else { return };
+        // So that choosing the same file again counts as a change.
+        input.set_value("");
+        spawn_local(async move {
+            let text = wasm_bindgen_futures::JsFuture::from(file.text()).await.ok().and_then(|t| t.as_string());
+            bad_file.set(!text.is_some_and(|t| state::restore(&t)));
+        });
+    };
     view! {
         <details class="settings">
             <summary>{move || game.t("Settings", "ตั้งค่า")}</summary>
@@ -131,6 +158,12 @@ fn Settings() -> impl IntoView {
                     <input type="checkbox" prop:checked=move || game.unlock_all.get() on:change=move |e| game.unlock_all.set(event_target_checked(&e))/>
                     {move || game.t("Open all stages", "เปิดทุกด่าน")}
                 </label>
+                <button type="button" class="btn" on:click=move |_| save_file()>{move || game.t("Save a backup", "บันทึกไฟล์สำรอง")}</button>
+                <label class="btn file">
+                    {move || game.t("Load a backup (replaces this progress)", "เปิดไฟล์สำรอง (แทนที่ความคืบหน้านี้)")}
+                    <input type="file" accept=".json,application/json" on:change=load_file/>
+                </label>
+                {move || bad_file.get().then(|| view! { <p role="alert">{game.t("This file is not a Crabyss backup. Nothing was changed.", "ไฟล์นี้ไม่ใช่ไฟล์สำรองของ Crabyss จึงไม่มีอะไรเปลี่ยน")}</p> })}
                 {move || {
                     if asking.get() {
                         view! {
@@ -156,11 +189,17 @@ fn Settings() -> impl IntoView {
 fn Status() -> impl IntoView {
     let game = state::game();
     let total = content::course().len() * STAGES_PER_TOPIC;
+    let review = move || {
+        let due = game.reviews();
+        due.first().map(|s| view! { <a class="btn" href=review_href(s)>{format!("{} ({})", game.t("Review", "ทบทวน"), due.len())}</a> })
+    };
     view! {
         <aside class="status" aria-label=move || game.t("Your progress", "ความคืบหน้าของคุณ")>
-            <span><b>{move || thousands(depth_at(game.cleared_count()))} " m"</b>{move || game.t("deep", "ความลึก")}</span>
+            <span><b>{move || thousands(depth_at(game.cleared_count()))} " m"</b><span class="word">{move || game.t("deep", "ความลึก")}</span></span>
             <span><b>{move || format!("{}/{total}", game.cleared_count())}</b>{move || game.t("stages", "ด่าน")}</span>
             <span><b>{move || game.pearl_count()}</b>{move || game.t("pearls", "ไข่มุก")}</span>
+            {move || (game.streak() > 0).then(|| view! { <span><b>{game.streak()}</b>{game.t("days in a row", "วันติดกัน")}</span> })}
+            {review}
         </aside>
     }
 }

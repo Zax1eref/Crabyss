@@ -109,6 +109,53 @@ fn close_brace(area: &HtmlTextAreaElement) -> bool {
     true
 }
 
+// Without `{`: whoever types the `}` of a block too would end up with one too many.
+const PAIRS: [(&str, &str); 3] = [("(", ")"), ("[", "]"), ("\"", "\"")];
+
+/// Opening brackets and quotes bring their partner along, and typing the
+/// partner steps over it. Says whether it took care of the key.
+fn type_pair(area: &HtmlTextAreaElement, key: &str) -> bool {
+    let (text, from, to) = parts(area);
+    if from != to {
+        return false;
+    }
+    let at = from as usize;
+    let letter = |i: usize| text.get(i).and_then(|c| char::from_u32(u32::from(*c)));
+    let before = at.checked_sub(1).and_then(letter);
+    let after = letter(at);
+    if PAIRS.iter().any(|(_, close)| *close == key) && after.is_some_and(|c| key.starts_with(c)) {
+        select(area, from + 1, from + 1);
+        return true;
+    }
+    let Some((open, close)) = PAIRS.iter().find(|(open, _)| *open == key) else { return false };
+    let room = after.is_none_or(|c| c.is_whitespace() || ")]},;".contains(c));
+    // A quote after a letter or another quote ends a text, it does not start one.
+    let ends_text = key == "\"" && before.is_some_and(|c| c.is_alphanumeric() || c == '"' || c == '\\');
+    // `'('` is one letter, not the start of a pair.
+    if !room || ends_text || before == Some('\'') {
+        return false;
+    }
+    insert(area, &format!("{open}{close}"));
+    select(area, from + 1, from + 1);
+    true
+}
+
+/// Backspace inside an empty pair removes both halves.
+fn delete_pair(area: &HtmlTextAreaElement) -> bool {
+    let (text, from, to) = parts(area);
+    let at = from as usize;
+    let inside = from == to && at > 0 && at < text.len();
+    let empty = inside && PAIRS.iter().any(|(o, c)| text[at - 1] == u16::from(o.as_bytes()[0]) && text[at] == u16::from(c.as_bytes()[0]));
+    if empty {
+        select(area, from - 1, from + 1);
+        insert(area, "");
+    }
+    empty
+}
+
+/// Signs that hide two layers deep on a phone keyboard.
+const KEYS: [&str; 20] = ["{", "}", "(", ")", ";", "\"", "&", "!", "=", "<", ">", ":", "[", "]", "|", "*", "_", "'", "#", "+"];
+
 #[component]
 pub fn Editor(
     code: RwSignal<String>,
@@ -147,10 +194,22 @@ pub fn Editor(
                 }
             }
             "}" if close_brace(&area) => e.prevent_default(),
+            "Backspace" if !command && delete_pair(&area) => e.prevent_default(),
+            key if !command && type_pair(&area, key) => e.prevent_default(),
             _ => {}
         }
         if !matches!(e.key().as_str(), "Shift" | "Tab") {
             leaving.set_value(e.key() == "Escape");
+        }
+    };
+
+    // The keyboard of the phone stays open while signs are tapped.
+    let keep_focus = |e: web_sys::PointerEvent| e.prevent_default();
+    let press = move |key: &'static str| {
+        let Some(area) = area.get_untracked() else { return };
+        let _ = area.focus();
+        if !(key == "}" && close_brace(&area)) && !type_pair(&area, key) {
+            insert(&area, key);
         }
     };
 
@@ -182,6 +241,10 @@ pub fn Editor(
                     on:keydown=on_key
                 ></textarea>
             </div>
+        </div>
+        <div class="signs" role="group" aria-label=move || game.t("Signs", "สัญลักษณ์")>
+            <button type="button" aria-label=move || game.t("Indent", "ย่อหน้า") on:pointerdown=keep_focus on:click=move |_| press(INDENT)>"⇥"</button>
+            {KEYS.map(|key| view! { <button type="button" on:pointerdown=keep_focus on:click=move |_| press(key)>{key}</button> })}
         </div>
     }
 }

@@ -4,7 +4,7 @@ use crate::art::{Crab, Mood};
 use crate::compiler::Compiler;
 use crate::editor::Editor;
 use crate::map::{level_name, Pearls};
-use crate::state::{self, stage_href};
+use crate::state::{self, depth_at, review_href, stage_href, thousands};
 use crate::{sound, LangSwitch};
 use crabyss_core::content::{self, Goal, Level, Stage, STAGES_PER_LEVEL};
 use crabyss_core::judge::{Case, Outcome, Verdict};
@@ -20,11 +20,12 @@ enum Run {
     Busy,
     /// No compiler could be reached.
     Offline(String),
-    Judged { verdict: Verdict, pearls: u8 },
+    /// `first`: this win cleared the stage, it was not cleared before.
+    Judged { verdict: Verdict, pearls: u8, first: bool },
 }
 
 #[component]
-pub fn StageScreen(index: usize) -> impl IntoView {
+pub fn StageScreen(index: usize, review: bool) -> impl IntoView {
     let game = state::game();
     // The address decides the index, and it only names stages that exist.
     let stage = content::stage_at(index).expect("a stage from the course");
@@ -41,14 +42,33 @@ pub fn StageScreen(index: usize) -> impl IntoView {
         .into_any();
     }
 
-    let code = RwSignal::new(state::saved_code(stage).unwrap_or_else(|| stage.starter.clone()));
+    let review = review && !stage.is_part() && untrack(|| game.is_cleared(stage));
+    // A review starts from nothing and leaves the first answer as it is.
+    let saved = if review { None } else { state::saved_code(stage) };
+    let code = RwSignal::new(saved.unwrap_or_else(|| stage.starter.clone()));
     let run = RwSignal::new(Run::Idle);
     let misses = RwSignal::new(0u32);
+    // Help opened on this visit. After a win, looking is free and not stored.
+    let peek = RwSignal::new(0u8);
     let compiler = StoredValue::new(Compiler::find());
     let alive = StoredValue::new(true);
     on_cleanup(move || alive.set_value(false));
 
-    Effect::new(move |_| code.with(|c| state::save_code(stage, c)));
+    if !review {
+        Effect::new(move |_| code.with(|c| state::save_code(stage, c)));
+    }
+    // On a phone the answer appears below the screen.
+    Effect::new(move |_| {
+        if run.with(|r| matches!(r, Run::Judged { .. } | Run::Offline(_))) {
+            request_animation_frame(|| {
+                if let Ok(Some(answer)) = document().query_selector(".console") {
+                    let how = web_sys::ScrollIntoViewOptions::new();
+                    how.set_block(web_sys::ScrollLogicalPosition::Start);
+                    answer.scroll_into_view_with_scroll_into_view_options(&how);
+                }
+            });
+        }
+    });
 
     let start = Callback::new(move |()| {
         if run.with_untracked(|r| *r == Run::Busy) {
@@ -69,7 +89,15 @@ pub fn StageScreen(index: usize) -> impl IntoView {
             };
             let verdict = stage.judge(&source, &result);
             let passed = verdict.passed();
-            let pearls = if passed { game.clear(stage) } else { 0 };
+            let first = passed && !game.pearls.with_untracked(|p| p.contains_key(&stage.id));
+            let pearls = match passed {
+                true if review => {
+                    game.finish_review(stage, peek.get_untracked() < 2);
+                    0
+                }
+                true => game.clear(stage),
+                false => 0,
+            };
             if passed && stage.is_part() {
                 state::keep_part(stage, &source);
             }
@@ -83,7 +111,7 @@ pub fn StageScreen(index: usize) -> impl IntoView {
                     sound::miss();
                 }
             }
-            run.set(Run::Judged { verdict, pearls });
+            run.set(Run::Judged { verdict, pearls, first });
         });
     });
 
@@ -102,7 +130,7 @@ pub fn StageScreen(index: usize) -> impl IntoView {
                 <LangSwitch/>
             </header>
             <main class="desk">
-                <Lesson stage=stage misses=misses/>
+                <Lesson stage=stage misses=misses peek=peek review=review/>
                 <section class="work" aria-label=move || game.t("Your code", "โค้ดของคุณ")>
                     <Editor code=code marked=marked on_run=start/>
                     <div class="tools">
@@ -123,7 +151,7 @@ pub fn StageScreen(index: usize) -> impl IntoView {
                                 <p>{game.t("Check your internet connection and run it again. Your code is saved.", "เช็กอินเทอร์เน็ตแล้วลองรันใหม่ โค้ดของคุณถูกบันทึกไว้แล้ว")}</p>
                                 <p class="dim">{why}</p>
                             }.into_any(),
-                            Run::Judged { verdict, pearls } => view! { <Report stage=stage verdict=verdict pearls=pearls/> }.into_any(),
+                            Run::Judged { verdict, pearls, first } => view! { <Report stage=stage verdict=verdict pearls=pearls first=first review=review/> }.into_any(),
                         }}
                     </div>
                 </section>
@@ -180,11 +208,9 @@ fn Steps(stage: &'static Stage) -> impl IntoView {
 }
 
 #[component]
-fn Lesson(stage: &'static Stage, misses: RwSignal<u32>) -> impl IntoView {
+fn Lesson(stage: &'static Stage, misses: RwSignal<u32>, peek: RwSignal<u8>, review: bool) -> impl IntoView {
     let game = state::game();
     let help = Memo::new(move |_| game.help_used(stage));
-    // Opened just now, on this visit. After a win, looking is free and not stored.
-    let peek = RwSignal::new(0u8);
     let shown = move || help.get().max(peek.get());
     let cleared = Memo::new(move |_| game.is_cleared(stage));
     let reveal = move |amount: u8| {
@@ -203,18 +229,31 @@ fn Lesson(stage: &'static Stage, misses: RwSignal<u32>) -> impl IntoView {
             {line(&stage.ban, "Do not use", "ห้ามใช้")}
         }
     };
+    let explanation = move || view! {
+        <Depth/>
+        <div class="learn" inner_html=move || {
+            let lang = game.lang.get();
+            let mut html = to_html(stage.learn.get(lang));
+            if let Some(more) = details::of(stage).filter(|_| game.detailed.get()) {
+                html += &to_html(more.get(lang));
+            }
+            html
+        }></div>
+    };
     view! {
         <article class="lesson">
             <h1>{move || stage.title.get(game.lang.get())}</h1>
-            <Depth/>
-            <div class="learn" inner_html=move || {
-                let lang = game.lang.get();
-                let mut html = to_html(stage.learn.get(lang));
-                if let Some(more) = details::of(stage).filter(|_| game.detailed.get()) {
-                    html += &to_html(more.get(lang));
-                }
-                html
-            }></div>
+            {if review {
+                view! {
+                    <p class="note">{move || game.t("Review: try it from memory. Open the explanation only if you need it.", "ทบทวน: ลองเขียนจากความจำ เปิดคำอธิบายดูเฉพาะเมื่อจำเป็น")}</p>
+                    <details class="again">
+                        <summary>{move || game.t("Explanation", "คำอธิบาย")}</summary>
+                        {explanation()}
+                    </details>
+                }.into_any()
+            } else {
+                explanation().into_any()
+            }}
             <section class="task">
                 <h2>{move || game.t("Your task", "ภารกิจ")}</h2>
                 <div inner_html=move || to_html(stage.task.get(game.lang.get()))></div>
@@ -315,7 +354,7 @@ fn Waiting(compiler: Compiler) -> impl IntoView {
 }
 
 #[component]
-fn Report(stage: &'static Stage, verdict: Verdict, pearls: u8) -> impl IntoView {
+fn Report(stage: &'static Stage, verdict: Verdict, pearls: u8, first: bool, review: bool) -> impl IntoView {
     let game = state::game();
     let passed = verdict.passed();
     let next = content::stage_at(stage.index + 1);
@@ -325,7 +364,27 @@ fn Report(stage: &'static Stage, verdict: Verdict, pearls: u8) -> impl IntoView 
     let part = goal::parts().get(stage.topic).filter(|p| {
         passed && !stage.is_part() && stage.level == Level::Easy && untrack(|| game.is_open(p) && !game.is_cleared(p))
     });
+    let level_done = first && !stage.is_part() && untrack(|| game.level_done(stage.topic, stage.level));
+    let topic_done = level_done && untrack(|| Level::ALL.iter().all(|l| game.level_done(stage.topic, *l)));
+    let depth = (first && !stage.is_part()).then(|| {
+        let metres = thousands(untrack(|| depth_at(game.cleared_count())));
+        let mut text = match game.lang.get() {
+            crabyss_core::Lang::En => format!("You are {metres} m deep."),
+            crabyss_core::Lang::Th => format!("คุณดำลงมาลึก {metres} เมตรแล้ว"),
+        };
+        let days = untrack(|| game.streak());
+        if days > 1 {
+            text += &match game.lang.get() {
+                crabyss_core::Lang::En => format!(" {days} days in a row."),
+                crabyss_core::Lang::Th => format!(" ดำติดต่อกัน {days} วัน"),
+            };
+        }
+        view! { <p class="dim">{text}</p> }
+    });
     let title = match &verdict.outcome {
+        Outcome::Passed if review => game.t("You still know it", "คุณยังจำได้"),
+        Outcome::Passed if topic_done => game.t("Topic complete", "จบหัวข้อนี้แล้ว"),
+        Outcome::Passed if level_done => game.t("Level complete", "จบระดับนี้แล้ว"),
         Outcome::Passed => game.t("Stage cleared", "ผ่านด่านแล้ว"),
         Outcome::CompileError => game.t("It does not compile yet", "ยังคอมไพล์ไม่ผ่าน"),
         Outcome::Panicked => game.t("It compiled, but stopped with a panic", "คอมไพล์ผ่าน แต่หยุดเพราะ panic"),
@@ -369,13 +428,20 @@ fn Report(stage: &'static Stage, verdict: Verdict, pearls: u8) -> impl IntoView 
     let mood = if passed { Mood::Happy } else { Mood::Puzzled };
 
     view! {
-        <div class="verdict" class:won=passed>
+        <div class="verdict" class:won=passed class:big=level_done>
+            // Bubbles that rise once. Only decoration.
+            {passed.then(|| view! { <span class="bubbles" aria-hidden="true">{(0..9).map(|_| view! { <i></i> }).collect_view()}</span> })}
             <Crab mood=mood/>
             <div>
                 <h3>{title}</h3>
-                {passed.then(|| view! { <Pearls count=pearls/> })}
+                {(pearls > 0).then(|| view! { <Pearls count=pearls/> })}
+                {depth}
             </div>
             {passed.then(|| match next {
+                _ if review => match untrack(|| game.reviews()).first() {
+                    Some(s) => view! { <a class="btn btn-main" href=review_href(s)>{game.t("Next review", "ทบทวนด่านต่อไป")}</a> }.into_any(),
+                    None => view! { <a class="btn btn-main" href="#/">{game.t("Done for today", "ครบแล้วสำหรับวันนี้")}</a> }.into_any(),
+                },
                 _ if stage.is_part() => view! { <a class="btn btn-main" href="#/goal">{game.t("Back to the goal", "กลับไปหน้าเป้าหมาย")}</a> }.into_any(),
                 Some(s) => view! { <a class="btn btn-main" href=stage_href(s)>{game.t("Next stage", "ด่านต่อไป")}</a> }.into_any(),
                 None => view! { <a class="btn btn-main" href="#/goal">{game.t("To the goal", "ไปที่เป้าหมาย")}</a> }.into_any(),

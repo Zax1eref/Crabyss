@@ -8,6 +8,7 @@ pub mod goal;
 pub mod judge;
 pub mod lexer;
 pub mod markup;
+pub mod review;
 
 /// A piece of text in both languages.
 #[derive(Clone, Debug, Default, PartialEq)]

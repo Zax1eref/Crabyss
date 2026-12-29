@@ -32,7 +32,8 @@ fn App() -> impl IntoView {
     move || match game.route.get() {
         Route::Map => view! { <map::Map/> }.into_any(),
         Route::Goal => view! { <goal::GoalScreen/> }.into_any(),
-        Route::Stage(index) => view! { <stage::StageScreen index=index/> }.into_any(),
+        Route::Stage(index) => view! { <stage::StageScreen index=index review=false/> }.into_any(),
+        Route::Review(index) => view! { <stage::StageScreen index=index review=true/> }.into_any(),
     }
 }
 

@@ -16,8 +16,8 @@ wasm-bindgen-futures = "0.4"
 [dependencies.web-sys]
 version = "0.3"
 features = [
-  "AudioContext", "AudioDestinationNode", "AudioNode", "AudioParam", "AudioScheduledSourceNode",
-  "CanvasRenderingContext2d", "Clipboard", "Document", "DomRect", "Element", "Event",
-  "GainNode", "HtmlCanvasElement", "HtmlDocument", "HtmlElement", "HtmlTextAreaElement", "ImageData", "KeyboardEvent", "Location", "MediaQueryList", "Navigator",
-  "OscillatorNode", "OscillatorType", "Performance", "PointerEvent", "ScrollIntoViewOptions", "ScrollLogicalPosition", "Storage", "Window",
+  "AudioContext", "AudioDestinationNode", "AudioNode", "AudioParam", "AudioScheduledSourceNode", "Blob",
+  "CanvasRenderingContext2d", "Clipboard", "Document", "DomRect", "Element", "Event", "File", "FileList",
+  "GainNode", "HtmlAnchorElement", "HtmlCanvasElement", "HtmlDocument", "HtmlElement", "HtmlInputElement", "HtmlTextAreaElement", "ImageData", "KeyboardEvent", "Location", "MediaQueryList", "Navigator",
+  "OscillatorNode", "OscillatorType", "Performance", "PointerEvent", "ScrollIntoViewOptions", "ScrollLogicalPosition", "Storage", "Url", "Window",
 ]

@@ -254,13 +254,37 @@ fn compile_errors(stderr: &str) -> Vec<String> {
         .into_iter()
         .filter(|b| b.starts_with("error"))
         .filter(|b| !b.starts_with("error: aborting due to") && !b.starts_with("error: could not compile"))
-        .map(|b| b.trim_end().to_string())
+        .map(|b| without_library_notes(&b))
         .collect();
     if errors.is_empty() {
         vec![stderr.trim().to_string()]
     } else {
         errors
     }
+}
+
+/// Leaves out the places in Rust's own library that a message points to. A
+/// beginner cannot do anything with that code.
+fn without_library_notes(error: &str) -> String {
+    let mut kept: Vec<&str> = Vec::new();
+    // Where the current note starts, and whether we are in library code.
+    let (mut note, mut foreign) = (None, false);
+    for line in error.lines() {
+        let place = line.trim_start();
+        if line.starts_with("note:") || line.starts_with("help:") {
+            note = line.starts_with("note:").then_some(kept.len());
+            foreign = false;
+        } else if place.starts_with("-->") || place.starts_with(":::") {
+            foreign = !line.contains("main.rs:");
+            if let Some(start) = note.filter(|_| foreign && place.starts_with("-->")) {
+                kept.truncate(start);
+            }
+        }
+        if !foreign {
+            kept.push(line);
+        }
+    }
+    kept.join("\n").trim_end().to_string()
 }
 
 /// Every check that calls a missing function repeats the same error.
@@ -315,6 +339,16 @@ mod tests {
         assert_eq!(errors.len(), 1);
         assert_eq!(error_codes(&errors), ["E0384"]);
         assert_eq!(first_line(&errors[0]), Some(3));
+    }
+
+    #[test]
+    fn notes_about_the_library_are_left_out() {
+        let error = "error: cannot find macro `printn`\n --> src/main.rs:3:5\n  |\nnote: similar macro defined here\n --> /lib/rustlib/src/macros.rs:86:1\n  |\nhelp: did you mean\n  |\n3 + print!";
+        assert_eq!(without_library_notes(error), "error: cannot find macro `printn`\n --> src/main.rs:3:5\n  |\nhelp: did you mean\n  |\n3 + print!");
+        let own = "error[E0382]: moved\n --> src/main.rs:3:5\nnote: moved here\n --> src/main.rs:9:1";
+        assert_eq!(without_library_notes(own), own);
+        let inline = "error: x\n --> main.rs:2:5\n  |\n ::: C:\\lib\\macros.rs:86:1\n86 | macro\nhelp: y";
+        assert_eq!(without_library_notes(inline), "error: x\n --> main.rs:2:5\n  |\nhelp: y");
     }
 
     #[test]

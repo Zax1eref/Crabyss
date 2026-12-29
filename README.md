@@ -18,6 +18,8 @@ The game opens at http://localhost:7878. Your own `rustc` compiles your code, so
 
 - **Pearls:** a stage gives 3. A hint costs 1, and looking at the solution leaves 1.
 - **Short or Detailed:** every stage has two explanations. The switch above the lesson changes between them, and the game remembers the choice.
+- **Review:** a cleared stage comes back after 1, 3, 10 and 30 days, at most five a day, to be written again from memory. "Review" at the bottom of the map opens the next one. Looking at the solution starts that stage again at 1 day.
+- **Backup:** Settings can save all progress and code to a file, and load it in another browser.
 - **Order:** the easy level of a topic opens the next topic. Settings has "Open all stages" if you want to jump around.
 
 ## The goal: a million fish
@@ -85,6 +87,10 @@ The local program runs the code you type as an ordinary program on your computer
 **เป้าหมาย:** ผู้เล่นเขียนโปรแกรมที่ขยับปลาหนึ่งล้านตัวด้วยตัวเอง หัวข้อละหนึ่งชิ้น ชิ้นส่วนจะเปิดเมื่อผ่านระดับง่ายของหัวข้อนั้น
 
 **คำอธิบายสองแบบ:** ทุกด่านมีแบบย่อและแบบละเอียด กดสลับได้เหนือบทเรียน แบบละเอียดอยู่ใน `content/more/`
+
+**ทบทวน:** ด่านที่ผ่านแล้วจะกลับมาให้เขียนใหม่จากความจำหลัง 1, 3, 10 และ 30 วัน วันละไม่เกิน 5 ด่าน กด "ทบทวน" ที่แถบด้านล่างของแผนที่
+
+**ไฟล์สำรอง:** บันทึกและเปิดไฟล์ความคืบหน้าได้ในตั้งค่า ใช้ย้ายไปเล่นในเครื่องอื่นได้
 
 **เอาขึ้นเว็บ:** อัปโหลดโฟลเดอร์ `dist/` ไปที่โฮสต์แบบ static ที่ไหนก็ได้ บนเว็บเกมจะส่งโค้ดของผู้เล่นไปคอมไพล์ที่ Rust Playground
 

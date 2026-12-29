@@ -1,11 +1,14 @@
 //! What the game remembers: progress, settings and where the player is.
 
 use crabyss_core::content::{self, Level, Stage, STAGES_PER_LEVEL, STAGES_PER_TOPIC};
+use crabyss_core::review::{Diary, Memory};
 use crabyss_core::{goal, Lang};
 use leptos::prelude::*;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
+/// Every key of the game starts with this. A backup holds them all.
+const PREFIX: &str = "crabyss.";
 const SAVE_KEY: &str = "crabyss.save";
 const CODE_KEY: &str = "crabyss.code.";
 /// Code of a goal part that passed. The player may go on editing the other copy.
@@ -17,6 +20,8 @@ pub enum Route {
     /// The final program and its parts.
     Goal,
     Stage(usize),
+    /// A cleared stage, once more and from memory.
+    Review(usize),
 }
 
 #[derive(Clone, Default, Serialize, Deserialize)]
@@ -33,6 +38,9 @@ struct Save {
     help: BTreeMap<String, u8>,
     /// The final program ran to its end.
     arrived: bool,
+    /// Stage id to when it comes back for review.
+    memory: BTreeMap<String, Memory>,
+    diary: Diary,
 }
 
 /// All shared state. It only holds signals, so it is cheap to copy around.
@@ -46,6 +54,8 @@ pub struct Game {
     pub pearls: RwSignal<BTreeMap<String, u8>>,
     pub help: RwSignal<BTreeMap<String, u8>>,
     pub arrived: RwSignal<bool>,
+    memory: RwSignal<BTreeMap<String, Memory>>,
+    diary: RwSignal<Diary>,
 }
 
 pub fn game() -> Game {
@@ -71,6 +81,8 @@ impl Game {
             pearls: RwSignal::new(save.pearls),
             help: RwSignal::new(save.help),
             arrived: RwSignal::new(save.arrived),
+            memory: RwSignal::new(save.memory),
+            diary: RwSignal::new(save.diary),
         };
         Effect::new(move |_| {
             let save = Save {
@@ -81,6 +93,8 @@ impl Game {
                 pearls: game.pearls.get(),
                 help: game.help.get(),
                 arrived: game.arrived.get(),
+                memory: game.memory.get(),
+                diary: game.diary.get(),
             };
             if let (Some(store), Ok(text)) = (storage(), serde_json::to_string(&save)) {
                 // Without storage the game still plays, it only forgets.
@@ -114,7 +128,7 @@ impl Game {
         self.pearls.with(|p| p.values().map(|n| u32::from(*n)).sum())
     }
 
-    fn level_done(&self, topic: usize, level: Level) -> bool {
+    pub fn level_done(&self, topic: usize, level: Level) -> bool {
         let start = topic * STAGES_PER_TOPIC + level.index() * STAGES_PER_LEVEL;
         (start..start + STAGES_PER_LEVEL).filter_map(content::stage_at).all(|s| self.is_cleared(s))
     }
@@ -163,6 +177,14 @@ impl Game {
     /// Records a win and returns the pearls it was worth.
     pub fn clear(&self, stage: &Stage) -> u8 {
         let won = 3 - self.help_used(stage).min(2);
+        let day = today();
+        self.diary.update(|d| d.dive(day));
+        // The parts of the goal build on each other, so they do not come back.
+        if !stage.is_part() && !self.pearls.with_untracked(|p| p.contains_key(&stage.id)) {
+            self.memory.update(|m| {
+                m.insert(stage.id.clone(), Memory::new(day));
+            });
+        }
         self.pearls.update(|p| {
             let best = p.entry(stage.id.clone()).or_insert(won);
             *best = won.max(*best);
@@ -170,7 +192,37 @@ impl Game {
         won
     }
 
+    pub fn streak(&self) -> u32 {
+        self.diary.with(|d| d.streak(today()))
+    }
+
+    /// Cleared stages to try again today, the longest overdue first.
+    pub fn reviews(&self) -> Vec<&'static Stage> {
+        let day = today();
+        let mut due: Vec<_> = self.memory.with(|memory| {
+            let when = |s: &Stage| memory.get(&s.id).copied().unwrap_or_default().due;
+            content::all_stages().filter(|s| self.is_cleared(s)).map(|s| (when(s), s)).filter(|(d, _)| *d <= day).collect()
+        });
+        due.sort_by_key(|(d, s)| (*d, s.index));
+        due.truncate(self.diary.with(|d| d.reviews_left(day)));
+        due.into_iter().map(|(_, s)| s).collect()
+    }
+
+    pub fn finish_review(&self, stage: &Stage, from_memory: bool) {
+        let day = today();
+        let memory = self.memory.with_untracked(|m| m.get(&stage.id).copied().unwrap_or_default());
+        // Running the same answer twice does not count twice.
+        if memory.due <= day {
+            self.diary.update(|d| d.review(day));
+            self.memory.update(|m| {
+                m.insert(stage.id.clone(), memory.reviewed(day, from_memory));
+            });
+        }
+    }
+
     pub fn reset(&self) {
+        self.memory.set(BTreeMap::new());
+        self.diary.set(Diary::default());
         self.pearls.set(BTreeMap::new());
         self.help.set(BTreeMap::new());
         self.arrived.set(false);
@@ -181,6 +233,43 @@ impl Game {
             }
         }
     }
+}
+
+/// Days since 1970 where the player is.
+fn today() -> u32 {
+    use web_sys::js_sys::Date;
+    let minutes = Date::now() / 60_000.0 - Date::new_0().get_timezone_offset();
+    (minutes / 1440.0) as u32
+}
+
+/// Everything the game remembers, as the text of a backup file.
+pub fn backup() -> String {
+    let all: BTreeMap<String, String> = storage()
+        .map(|store| {
+            let count = store.length().unwrap_or(0);
+            let keys = (0..count).filter_map(|i| store.key(i).ok().flatten()).filter(|k| k.starts_with(PREFIX));
+            keys.filter_map(|k| store.get_item(&k).ok().flatten().map(|v| (k, v))).collect()
+        })
+        .unwrap_or_default();
+    serde_json::to_string(&all).unwrap_or_default()
+}
+
+/// Replaces the progress with a backup and starts the game again. A file that
+/// is not a backup changes nothing.
+pub fn restore(text: &str) -> bool {
+    let Ok(all) = serde_json::from_str::<BTreeMap<String, String>>(text) else { return false };
+    let valid = all.get(SAVE_KEY).is_some_and(|save| serde_json::from_str::<Save>(save).is_ok());
+    let Some(store) = storage().filter(|_| valid && all.keys().all(|k| k.starts_with(PREFIX))) else { return false };
+    let old: BTreeMap<String, String> = serde_json::from_str(&backup()).unwrap_or_default();
+    let put = |items: &BTreeMap<String, String>| items.iter().all(|(k, v)| store.set_item(k, v).is_ok());
+    old.keys().for_each(|k| drop(store.remove_item(k)));
+    if !put(&all) {
+        // The storage is full. Go back to what was there.
+        all.keys().for_each(|k| drop(store.remove_item(k)));
+        put(&old);
+        return false;
+    }
+    window().location().reload().is_ok()
 }
 
 pub fn saved_code(stage: &Stage) -> Option<String> {
@@ -211,11 +300,18 @@ pub fn stage_href(stage: &Stage) -> String {
     format!("#/{}", stage.id)
 }
 
+pub fn review_href(stage: &Stage) -> String {
+    format!("#/review/{}", stage.id)
+}
+
 fn route_from_address() -> Route {
     let hash = window().location().hash().unwrap_or_default();
     let name = hash.trim_start_matches("#/");
     if name == "goal" {
         return Route::Goal;
+    }
+    if let Some(stage) = name.strip_prefix("review/").and_then(content::stage_by_id) {
+        return Route::Review(stage.index);
     }
     match content::stage_by_id(name) {
         Some(stage) => Route::Stage(stage.index),
